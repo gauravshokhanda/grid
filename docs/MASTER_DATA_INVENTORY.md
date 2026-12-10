@@ -1,0 +1,3 @@
+# Master data inventory
+
+Structured extraction is in `backend/prisma/seed-data/`, with the record-by-record audit in `docs/MASTER_DATA_EXTRACTION_REPORT.json`. Counts match the source: 22 primary + 37 extended plant types, 40 equipment rows (39 plus Other), 32 fuels, 27 fuel price-basis rows, five scoring factors, seven follow-up rules, and 927 Phase 2 catalog items across 17 categories / 121 subcategories. The 927-item catalog is preserved but excluded from Phase 1 seeds. Pricing values are reference/demo snapshots and are excluded from seeding. TEaaS mappings, retail masters and complete dated price history remain unextracted or are not represented as complete source tables.

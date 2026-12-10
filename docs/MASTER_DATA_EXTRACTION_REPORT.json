@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-09T18:05:09.042Z",
+  "sourceFile": "references/Grid V101 - Web.html",
+  "extractionNote": "Read-only extraction from the web prototype. Never insert demonstration statistics, sample leads or retail margin values into production without confirmation and role filtering.",
+  "datasets": [
+    {
+      "dataset": "Plant types and plant-to-equipment mappings",
+      "source": "references/Grid V101 - Web.html#masters table: plant type / extended plant types",
+      "extractedRecordCount": 59,
+      "expectedCountFromPrototype": 59,
+      "countMatches": true,
+      "duplicateRecords": [],
+      "missingValues": [],
+      "relationshipValidation": "59/59 rows have at least one mapped equipment; empty relationships: none.",
+      "classification": "prototype master data; includes the displayed Other row only when defined as a master record"
+    },
+    {
+      "dataset": "Equipment master",
+      "source": "references/Grid V101 - Web.html#masters table: equipment master",
+      "extractedRecordCount": 40,
+      "expectedCountFromPrototype": 40,
+      "countMatches": true,
+      "duplicateRecords": [],
+      "missingValues": [],
+      "relationshipValidation": "Names are preserved; plant mapping references are emitted separately in plant-types.json.",
+      "classification": "prototype master data; includes Other if provided as a selectable row"
+    },
+    {
+      "dataset": "Fuel master",
+      "source": "references/Grid V101 - Web.html#masters table: fuel master",
+      "extractedRecordCount": 32,
+      "expectedCountFromPrototype": 32,
+      "countMatches": true,
+      "duplicateRecords": [],
+      "missingValues": [
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit",
+        "missing fuel name or unit"
+      ],
+      "relationshipValidation": "Fuel rows are extracted as displayed. Estimate eligibility is determined by presence of kg LPG / unit; gaseous records remain in the dataset.",
+      "classification": "prototype master data; source includes operational examples and may contain benchmark/demo prices"
+    },
+    {
+      "dataset": "Priority price basis",
+      "source": "references/Grid V101 - Web.html#priority table: price basis",
+      "extractedRecordCount": 27,
+      "expectedCountFromPrototype": 27,
+      "countMatches": true,
+      "duplicateRecords": [],
+      "missingValues": [],
+      "relationshipValidation": "See extraction warnings below; relational coverage is not inferred where the source has no mapping.",
+      "classification": "prototype pricing values; some values are demonstration data and require operational confirmation"
+    },
+    {
+      "dataset": "Lead scoring parameters",
+      "source": "references/Grid V101 - Web.html#priority table: score rubric",
+      "extractedRecordCount": 5,
+      "expectedCountFromPrototype": null,
+      "countMatches": null,
+      "duplicateRecords": [],
+      "missingValues": [],
+      "relationshipValidation": "See extraction warnings below; relational coverage is not inferred where the source has no mapping.",
+      "classification": "prototype rule definitions; Admin-editable, not seed authorization"
+    },
+    {
+      "dataset": "Follow-up cadence",
+      "source": "references/Grid V101 - Web.html#lead form annotation: stage → follow-up → task",
+      "extractedRecordCount": 7,
+      "expectedCountFromPrototype": 7,
+      "countMatches": true,
+      "duplicateRecords": [],
+      "missingValues": [],
+      "relationshipValidation": "Stage labels normalized to the Prisma LeadStage enum; terminal stages without a prototype offset are not emitted as a scheduled follow-up rule.",
+      "classification": "prototype-specified suggested dates; confirm any additional lead-type-specific cadence before seeding"
+    },
+    {
+      "dataset": "Select option inventories (stages, fuels, locations, form pickers)",
+      "source": "references/Grid V101 - Web.html#all select controls",
+      "extractedRecordCount": 37,
+      "expectedCountFromPrototype": null,
+      "countMatches": null,
+      "duplicateRecords": [
+        "Items / services supplied — pick a Category, then a Sub-category, then tick the items14"
+      ],
+      "missingValues": [
+        "no options",
+        "no options",
+        "no options"
+      ],
+      "relationshipValidation": "See extraction warnings below; relational coverage is not inferred where the source has no mapping.",
+      "classification": "mixed reference options and sample/demo filter values; not all are production master values"
+    },
+    {
+      "dataset": "Zoho item catalog (Phase 2 reference only)",
+      "source": "references/Grid V101 - Web.html#items table grouped by category/subcategory",
+      "extractedRecordCount": 927,
+      "expectedCountFromPrototype": 927,
+      "countMatches": true,
+      "duplicateRecords": [
+        "Flame Right DuoBloc LPG/NG Burner with Single Stage operation with MultiBloc multi functional gas controls - VFDBPO1SLN1770",
+        "Ignition transformer",
+        "Socket Weld Fire Safe ball Valve, Y Strainer, Sight Flow Indicator with bypass for LPG Liquid Line 25MM",
+        "Material charges"
+      ],
+      "missingValues": [],
+      "relationshipValidation": "Category headers 17; subcategory labels 121.",
+      "classification": "prototype catalog for Phase 2; do not seed into Phase 1 database"
+    }
+  ],
+  "notFoundOrNotExtracted": [
+    "TEaaS industry-to-equipment mappings and equipment specifications: the prototype describes the relationship, but no complete structured master table was located in the extracted web masters section.",
+    "Retail business type master and cylinder type master: lead workflow examples are present, but a complete, authoritative master dataset was not identified.",
+    "Full dated price history is not represented as complete seed rows; the price basis table is a current snapshot only."
+  ],
+  "warnings": []
+}

@@ -1,0 +1,245 @@
+[
+  {
+    "fuelName": "Furnace oil (FO)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.600",
+    "benchmarkPrice": "73.30",
+    "adder": "2",
+    "co2KgPerUnit": "3.100"
+  },
+  {
+    "fuelName": "LSHS (low-sulphur heavy stock)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.642",
+    "benchmarkPrice": "70.00",
+    "adder": "2",
+    "co2KgPerUnit": "3.000"
+  },
+  {
+    "fuelName": "Light diesel oil (LDO)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.680",
+    "benchmarkPrice": "107.00",
+    "adder": "2",
+    "co2KgPerUnit": "2.676"
+  },
+  {
+    "fuelName": "HSD / diesel",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.650",
+    "benchmarkPrice": "95.65",
+    "adder": "0",
+    "co2KgPerUnit": "2.676"
+  },
+  {
+    "fuelName": "SKO / kerosene",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.650",
+    "benchmarkPrice": "80.00",
+    "adder": "0",
+    "co2KgPerUnit": "2.520"
+  },
+  {
+    "fuelName": "Tyre pyrolysis oil (sold as LDO)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.500",
+    "benchmarkPrice": "58.00",
+    "adder": "2",
+    "co2KgPerUnit": "2.676"
+  },
+  {
+    "fuelName": "Plastic pyrolysis oil",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.587",
+    "benchmarkPrice": "50.00",
+    "adder": "2",
+    "co2KgPerUnit": "2.700"
+  },
+  {
+    "fuelName": "Used / waste lube oil",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.603",
+    "benchmarkPrice": "40.00",
+    "adder": "2",
+    "co2KgPerUnit": "2.900"
+  },
+  {
+    "fuelName": "Biodiesel (B100)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.620",
+    "benchmarkPrice": "90.00",
+    "adder": "0",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Naphtha",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.582",
+    "benchmarkPrice": "75.00",
+    "adder": "0",
+    "co2KgPerUnit": "2.300"
+  },
+  {
+    "fuelName": "Spent solvent (co-fired)",
+    "group": "Liquid",
+    "unit": "L",
+    "kgLpgPerUnit": "0.471",
+    "benchmarkPrice": "10.00",
+    "adder": "0",
+    "co2KgPerUnit": "2.000"
+  },
+  {
+    "fuelName": "Indian coal (G-grade)",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.242",
+    "benchmarkPrice": "9.00",
+    "adder": "1",
+    "co2KgPerUnit": "1.610"
+  },
+  {
+    "fuelName": "Imported coal",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.363",
+    "benchmarkPrice": "13.00",
+    "adder": "1",
+    "co2KgPerUnit": "2.370"
+  },
+  {
+    "fuelName": "Lignite",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.168",
+    "benchmarkPrice": "4.00",
+    "adder": "1",
+    "co2KgPerUnit": "1.270"
+  },
+  {
+    "fuelName": "Pet coke",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.522",
+    "benchmarkPrice": "14.00",
+    "adder": "1",
+    "co2KgPerUnit": "3.270"
+  },
+  {
+    "fuelName": "Met / foundry coke",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.363",
+    "benchmarkPrice": "35.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "2.910"
+  },
+  {
+    "fuelName": "Firewood",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.154",
+    "benchmarkPrice": "6.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Biomass briquettes / pellets",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.230",
+    "benchmarkPrice": "8.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Rice husk",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.179",
+    "benchmarkPrice": "4.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Bagasse",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.123",
+    "benchmarkPrice": "2.50",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Saw dust / wood chips",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.168",
+    "benchmarkPrice": "4.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Groundnut / coconut shell",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.224",
+    "benchmarkPrice": "6.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Agro-waste (mustard husk, cotton stalk)",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.196",
+    "benchmarkPrice": "3.50",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Charcoal",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.363",
+    "benchmarkPrice": "30.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "Cow-dung cake",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.093",
+    "benchmarkPrice": "3.00",
+    "adder": "0.5",
+    "co2KgPerUnit": "biogenic"
+  },
+  {
+    "fuelName": "RDF / MSW pellets",
+    "group": "Solid",
+    "unit": "kg",
+    "kgLpgPerUnit": "0.168",
+    "benchmarkPrice": "2.00",
+    "adder": "1",
+    "co2KgPerUnit": "0.900"
+  },
+  {
+    "fuelName": "Electricity (resistance / induction heating)",
+    "group": "Electric",
+    "unit": "kWh",
+    "kgLpgPerUnit": "0.076",
+    "benchmarkPrice": "8.50",
+    "adder": "0",
+    "co2KgPerUnit": "0.716"
+  }
+]

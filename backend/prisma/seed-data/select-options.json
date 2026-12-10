@@ -1,0 +1,5286 @@
+[
+  {
+    "sourceIndex": 0,
+    "id": "ldState",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All states"
+      },
+      {
+        "value": "Telangana",
+        "label": "Telangana"
+      },
+      {
+        "value": "Andhra Pradesh",
+        "label": "Andhra Pradesh"
+      },
+      {
+        "value": "Karnataka",
+        "label": "Karnataka"
+      },
+      {
+        "value": "Odisha",
+        "label": "Odisha"
+      },
+      {
+        "value": "Maharashtra",
+        "label": "Maharashtra"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 1,
+    "id": "ldOwner",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All sales engineers"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 2,
+    "id": "ldStage",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All stages"
+      },
+      {
+        "value": "New",
+        "label": "New"
+      },
+      {
+        "value": "Contacted",
+        "label": "Contacted"
+      },
+      {
+        "value": "Qualified",
+        "label": "Qualified"
+      },
+      {
+        "value": "Site Survey",
+        "label": "Site Survey"
+      },
+      {
+        "value": "Proposal Sent",
+        "label": "Proposal Sent"
+      },
+      {
+        "value": "Negotiation",
+        "label": "Negotiation"
+      },
+      {
+        "value": "On Hold",
+        "label": "On Hold"
+      },
+      {
+        "value": "Won",
+        "label": "Won"
+      },
+      {
+        "value": "Lost",
+        "label": "Lost"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 3,
+    "id": "ldFuel",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All fuels"
+      },
+      {
+        "value": "Furnace oil (FO)",
+        "label": "Furnace oil (FO)"
+      },
+      {
+        "value": "LSHS (low-sulphur heavy stock)",
+        "label": "LSHS (low-sulphur heavy stock)"
+      },
+      {
+        "value": "Light diesel oil (LDO)",
+        "label": "Light diesel oil (LDO)"
+      },
+      {
+        "value": "HSD / diesel",
+        "label": "HSD / diesel"
+      },
+      {
+        "value": "SKO / kerosene",
+        "label": "SKO / kerosene"
+      },
+      {
+        "value": "Tyre pyrolysis oil (sold as LDO)",
+        "label": "Tyre pyrolysis oil (sold as LDO)"
+      },
+      {
+        "value": "Plastic pyrolysis oil",
+        "label": "Plastic pyrolysis oil"
+      },
+      {
+        "value": "Used / waste lube oil",
+        "label": "Used / waste lube oil"
+      },
+      {
+        "value": "Biodiesel (B100)",
+        "label": "Biodiesel (B100)"
+      },
+      {
+        "value": "Naphtha",
+        "label": "Naphtha"
+      },
+      {
+        "value": "Spent solvent (co-fired)",
+        "label": "Spent solvent (co-fired)"
+      },
+      {
+        "value": "Indian coal (G-grade)",
+        "label": "Indian coal (G-grade)"
+      },
+      {
+        "value": "Imported coal",
+        "label": "Imported coal"
+      },
+      {
+        "value": "Lignite",
+        "label": "Lignite"
+      },
+      {
+        "value": "Pet coke",
+        "label": "Pet coke"
+      },
+      {
+        "value": "Met / foundry coke",
+        "label": "Met / foundry coke"
+      },
+      {
+        "value": "Firewood",
+        "label": "Firewood"
+      },
+      {
+        "value": "Biomass briquettes / pellets",
+        "label": "Biomass briquettes / pellets"
+      },
+      {
+        "value": "Rice husk",
+        "label": "Rice husk"
+      },
+      {
+        "value": "Bagasse",
+        "label": "Bagasse"
+      },
+      {
+        "value": "Saw dust / wood chips",
+        "label": "Saw dust / wood chips"
+      },
+      {
+        "value": "Groundnut / coconut shell",
+        "label": "Groundnut / coconut shell"
+      },
+      {
+        "value": "Agro-waste (mustard husk, cotton stalk)",
+        "label": "Agro-waste (mustard husk, cotton stalk)"
+      },
+      {
+        "value": "Charcoal",
+        "label": "Charcoal"
+      },
+      {
+        "value": "Cow-dung cake",
+        "label": "Cow-dung cake"
+      },
+      {
+        "value": "RDF / MSW pellets",
+        "label": "RDF / MSW pellets"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 4,
+    "id": "ldPlant",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All plant types"
+      },
+      {
+        "value": "Asphalt / hot mix plants",
+        "label": "Asphalt / hot mix plants"
+      },
+      {
+        "value": "Hot-dip galvanizing",
+        "label": "Hot-dip galvanizing"
+      },
+      {
+        "value": "Pharma & bulk drugs",
+        "label": "Pharma & bulk drugs"
+      },
+      {
+        "value": "Food processing",
+        "label": "Food processing"
+      },
+      {
+        "value": "Bakery & biscuits",
+        "label": "Bakery & biscuits"
+      },
+      {
+        "value": "Dairy",
+        "label": "Dairy"
+      },
+      {
+        "value": "Edible oil refinery / solvent extraction",
+        "label": "Edible oil refinery / solvent extraction"
+      },
+      {
+        "value": "Textiles, dyeing & processing",
+        "label": "Textiles, dyeing & processing"
+      },
+      {
+        "value": "Chemicals, dyes & paints",
+        "label": "Chemicals, dyes & paints"
+      },
+      {
+        "value": "Powder coating & paint shops",
+        "label": "Powder coating & paint shops"
+      },
+      {
+        "value": "Forging & heat treatment",
+        "label": "Forging & heat treatment"
+      },
+      {
+        "value": "Foundry",
+        "label": "Foundry"
+      },
+      {
+        "value": "Steel re-rolling mills",
+        "label": "Steel re-rolling mills"
+      },
+      {
+        "value": "Aluminium & non-ferrous",
+        "label": "Aluminium & non-ferrous"
+      },
+      {
+        "value": "Ceramics, tiles & sanitaryware",
+        "label": "Ceramics, tiles & sanitaryware"
+      },
+      {
+        "value": "Glass",
+        "label": "Glass"
+      },
+      {
+        "value": "Rubber & tyre",
+        "label": "Rubber & tyre"
+      },
+      {
+        "value": "Paper & corrugated packaging",
+        "label": "Paper & corrugated packaging"
+      },
+      {
+        "value": "Distillery & brewery",
+        "label": "Distillery & brewery"
+      },
+      {
+        "value": "Hotels, hospitals & laundries",
+        "label": "Hotels, hospitals & laundries"
+      },
+      {
+        "value": "Agro processing (rice, spices, tea, seeds)",
+        "label": "Agro processing (rice, spices, tea, seeds)"
+      },
+      {
+        "value": "Plastics & PVC",
+        "label": "Plastics & PVC"
+      },
+      {
+        "value": "Other",
+        "label": "Other"
+      },
+      {
+        "value": "Bitumen emulsion / modified bitumen",
+        "label": "Bitumen emulsion / modified bitumen"
+      },
+      {
+        "value": "Ready-mix concrete / aggregate & sand drying",
+        "label": "Ready-mix concrete / aggregate & sand drying"
+      },
+      {
+        "value": "Precast concrete / AAC blocks",
+        "label": "Precast concrete / AAC blocks"
+      },
+      {
+        "value": "Cement & lime (mini kilns)",
+        "label": "Cement & lime (mini kilns)"
+      },
+      {
+        "value": "Wire drawing & annealing",
+        "label": "Wire drawing & annealing"
+      },
+      {
+        "value": "Steel pipe & tube",
+        "label": "Steel pipe & tube"
+      },
+      {
+        "value": "Lead / zinc / battery recycling",
+        "label": "Lead / zinc / battery recycling"
+      },
+      {
+        "value": "Auto components",
+        "label": "Auto components"
+      },
+      {
+        "value": "Electroplating / anodising",
+        "label": "Electroplating / anodising"
+      },
+      {
+        "value": "Agrochemicals & fertilisers",
+        "label": "Agrochemicals & fertilisers"
+      },
+      {
+        "value": "Resins, adhesives & polymers",
+        "label": "Resins, adhesives & polymers"
+      },
+      {
+        "value": "Soap, detergent & cosmetics",
+        "label": "Soap, detergent & cosmetics"
+      },
+      {
+        "value": "Lubricants & grease blending",
+        "label": "Lubricants & grease blending"
+      },
+      {
+        "value": "Solvent recovery / incineration",
+        "label": "Solvent recovery / incineration"
+      },
+      {
+        "value": "Snacks, namkeen & noodles",
+        "label": "Snacks, namkeen & noodles"
+      },
+      {
+        "value": "Beverages & bottling",
+        "label": "Beverages & bottling"
+      },
+      {
+        "value": "Sugar & jaggery",
+        "label": "Sugar & jaggery"
+      },
+      {
+        "value": "Cashew & nut processing",
+        "label": "Cashew & nut processing"
+      },
+      {
+        "value": "Feed mills (cattle / poultry / aqua)",
+        "label": "Feed mills (cattle / poultry / aqua)"
+      },
+      {
+        "value": "Seafood, meat & poultry processing",
+        "label": "Seafood, meat & poultry processing"
+      },
+      {
+        "value": "Tobacco curing",
+        "label": "Tobacco curing"
+      },
+      {
+        "value": "Cold storage / ice plants (absorption)",
+        "label": "Cold storage / ice plants (absorption)"
+      },
+      {
+        "value": "Spinning & weaving (sizing)",
+        "label": "Spinning & weaving (sizing)"
+      },
+      {
+        "value": "Garment laundry & finishing",
+        "label": "Garment laundry & finishing"
+      },
+      {
+        "value": "Leather tanning & finishing",
+        "label": "Leather tanning & finishing"
+      },
+      {
+        "value": "Printing & lamination",
+        "label": "Printing & lamination"
+      },
+      {
+        "value": "Refractory & insulation",
+        "label": "Refractory & insulation"
+      },
+      {
+        "value": "Enamel, frit & glaze",
+        "label": "Enamel, frit & glaze"
+      },
+      {
+        "value": "FRP & composites",
+        "label": "FRP & composites"
+      },
+      {
+        "value": "Foam, mattress & coir",
+        "label": "Foam, mattress & coir"
+      },
+      {
+        "value": "Plywood, timber & MDF",
+        "label": "Plywood, timber & MDF"
+      },
+      {
+        "value": "Match, agarbatti & candles",
+        "label": "Match, agarbatti & candles"
+      },
+      {
+        "value": "Crematoria",
+        "label": "Crematoria"
+      },
+      {
+        "value": "Laboratories & R&D",
+        "label": "Laboratories & R&D"
+      },
+      {
+        "value": "DG-set / captive power",
+        "label": "DG-set / captive power"
+      },
+      {
+        "value": "Captive steam / hot-water utility",
+        "label": "Captive steam / hot-water utility"
+      },
+      {
+        "value": "Cooling via absorption chiller",
+        "label": "Cooling via absorption chiller"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 5,
+    "id": "ldPrio",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "All priorities"
+      },
+      {
+        "value": "High",
+        "label": "High"
+      },
+      {
+        "value": "Medium",
+        "label": "Medium"
+      },
+      {
+        "value": "Low",
+        "label": "Low"
+      },
+      {
+        "value": "Won",
+        "label": "Won"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 6,
+    "id": "plantSel",
+    "label": "Plant type (industry)9",
+    "values": [
+      {
+        "value": "Asphalt / hot mix plants",
+        "label": "Asphalt / hot mix plants"
+      },
+      {
+        "value": "Hot-dip galvanizing",
+        "label": "Hot-dip galvanizing"
+      },
+      {
+        "value": "Pharma & bulk drugs",
+        "label": "Pharma & bulk drugs"
+      },
+      {
+        "value": "Food processing",
+        "label": "Food processing"
+      },
+      {
+        "value": "Bakery & biscuits",
+        "label": "Bakery & biscuits"
+      },
+      {
+        "value": "Dairy",
+        "label": "Dairy"
+      },
+      {
+        "value": "Edible oil refinery / solvent extraction",
+        "label": "Edible oil refinery / solvent extraction"
+      },
+      {
+        "value": "Textiles, dyeing & processing",
+        "label": "Textiles, dyeing & processing"
+      },
+      {
+        "value": "Chemicals, dyes & paints",
+        "label": "Chemicals, dyes & paints"
+      },
+      {
+        "value": "Powder coating & paint shops",
+        "label": "Powder coating & paint shops"
+      },
+      {
+        "value": "Forging & heat treatment",
+        "label": "Forging & heat treatment"
+      },
+      {
+        "value": "Foundry",
+        "label": "Foundry"
+      },
+      {
+        "value": "Steel re-rolling mills",
+        "label": "Steel re-rolling mills"
+      },
+      {
+        "value": "Aluminium & non-ferrous",
+        "label": "Aluminium & non-ferrous"
+      },
+      {
+        "value": "Ceramics, tiles & sanitaryware",
+        "label": "Ceramics, tiles & sanitaryware"
+      },
+      {
+        "value": "Glass",
+        "label": "Glass"
+      },
+      {
+        "value": "Rubber & tyre",
+        "label": "Rubber & tyre"
+      },
+      {
+        "value": "Paper & corrugated packaging",
+        "label": "Paper & corrugated packaging"
+      },
+      {
+        "value": "Distillery & brewery",
+        "label": "Distillery & brewery"
+      },
+      {
+        "value": "Hotels, hospitals & laundries",
+        "label": "Hotels, hospitals & laundries"
+      },
+      {
+        "value": "Agro processing (rice, spices, tea, seeds)",
+        "label": "Agro processing (rice, spices, tea, seeds)"
+      },
+      {
+        "value": "Plastics & PVC",
+        "label": "Plastics & PVC"
+      },
+      {
+        "value": "Other",
+        "label": "Other — write the name below"
+      },
+      {
+        "value": "Bitumen emulsion / modified bitumen",
+        "label": "Bitumen emulsion / modified bitumen"
+      },
+      {
+        "value": "Ready-mix concrete / aggregate & sand drying",
+        "label": "Ready-mix concrete / aggregate & sand drying"
+      },
+      {
+        "value": "Precast concrete / AAC blocks",
+        "label": "Precast concrete / AAC blocks"
+      },
+      {
+        "value": "Cement & lime (mini kilns)",
+        "label": "Cement & lime (mini kilns)"
+      },
+      {
+        "value": "Wire drawing & annealing",
+        "label": "Wire drawing & annealing"
+      },
+      {
+        "value": "Steel pipe & tube",
+        "label": "Steel pipe & tube"
+      },
+      {
+        "value": "Lead / zinc / battery recycling",
+        "label": "Lead / zinc / battery recycling"
+      },
+      {
+        "value": "Auto components",
+        "label": "Auto components"
+      },
+      {
+        "value": "Electroplating / anodising",
+        "label": "Electroplating / anodising"
+      },
+      {
+        "value": "Agrochemicals & fertilisers",
+        "label": "Agrochemicals & fertilisers"
+      },
+      {
+        "value": "Resins, adhesives & polymers",
+        "label": "Resins, adhesives & polymers"
+      },
+      {
+        "value": "Soap, detergent & cosmetics",
+        "label": "Soap, detergent & cosmetics"
+      },
+      {
+        "value": "Lubricants & grease blending",
+        "label": "Lubricants & grease blending"
+      },
+      {
+        "value": "Solvent recovery / incineration",
+        "label": "Solvent recovery / incineration"
+      },
+      {
+        "value": "Snacks, namkeen & noodles",
+        "label": "Snacks, namkeen & noodles"
+      },
+      {
+        "value": "Beverages & bottling",
+        "label": "Beverages & bottling"
+      },
+      {
+        "value": "Sugar & jaggery",
+        "label": "Sugar & jaggery"
+      },
+      {
+        "value": "Cashew & nut processing",
+        "label": "Cashew & nut processing"
+      },
+      {
+        "value": "Feed mills (cattle / poultry / aqua)",
+        "label": "Feed mills (cattle / poultry / aqua)"
+      },
+      {
+        "value": "Seafood, meat & poultry processing",
+        "label": "Seafood, meat & poultry processing"
+      },
+      {
+        "value": "Tobacco curing",
+        "label": "Tobacco curing"
+      },
+      {
+        "value": "Cold storage / ice plants (absorption)",
+        "label": "Cold storage / ice plants (absorption)"
+      },
+      {
+        "value": "Spinning & weaving (sizing)",
+        "label": "Spinning & weaving (sizing)"
+      },
+      {
+        "value": "Garment laundry & finishing",
+        "label": "Garment laundry & finishing"
+      },
+      {
+        "value": "Leather tanning & finishing",
+        "label": "Leather tanning & finishing"
+      },
+      {
+        "value": "Printing & lamination",
+        "label": "Printing & lamination"
+      },
+      {
+        "value": "Refractory & insulation",
+        "label": "Refractory & insulation"
+      },
+      {
+        "value": "Enamel, frit & glaze",
+        "label": "Enamel, frit & glaze"
+      },
+      {
+        "value": "FRP & composites",
+        "label": "FRP & composites"
+      },
+      {
+        "value": "Foam, mattress & coir",
+        "label": "Foam, mattress & coir"
+      },
+      {
+        "value": "Plywood, timber & MDF",
+        "label": "Plywood, timber & MDF"
+      },
+      {
+        "value": "Match, agarbatti & candles",
+        "label": "Match, agarbatti & candles"
+      },
+      {
+        "value": "Crematoria",
+        "label": "Crematoria"
+      },
+      {
+        "value": "Laboratories & R&D",
+        "label": "Laboratories & R&D"
+      },
+      {
+        "value": "DG-set / captive power",
+        "label": "DG-set / captive power"
+      },
+      {
+        "value": "Captive steam / hot-water utility",
+        "label": "Captive steam / hot-water utility"
+      },
+      {
+        "value": "Cooling via absorption chiller",
+        "label": "Cooling via absorption chiller"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 7,
+    "id": "",
+    "label": "Owner (sales engineer)",
+    "values": [
+      {
+        "value": "Sneha Verma",
+        "label": "Sneha Verma"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 8,
+    "id": "fuelSel",
+    "label": "Current fuel *8",
+    "values": [
+      {
+        "value": "Furnace oil (FO)",
+        "label": "Furnace oil (FO)"
+      },
+      {
+        "value": "LSHS (low-sulphur heavy stock)",
+        "label": "LSHS (low-sulphur heavy stock)"
+      },
+      {
+        "value": "Light diesel oil (LDO)",
+        "label": "Light diesel oil (LDO)"
+      },
+      {
+        "value": "HSD / diesel",
+        "label": "HSD / diesel"
+      },
+      {
+        "value": "SKO / kerosene",
+        "label": "SKO / kerosene"
+      },
+      {
+        "value": "Tyre pyrolysis oil (sold as LDO)",
+        "label": "Tyre pyrolysis oil (sold as LDO)"
+      },
+      {
+        "value": "Plastic pyrolysis oil",
+        "label": "Plastic pyrolysis oil"
+      },
+      {
+        "value": "Used / waste lube oil",
+        "label": "Used / waste lube oil"
+      },
+      {
+        "value": "Biodiesel (B100)",
+        "label": "Biodiesel (B100)"
+      },
+      {
+        "value": "Naphtha",
+        "label": "Naphtha"
+      },
+      {
+        "value": "Spent solvent (co-fired)",
+        "label": "Spent solvent (co-fired)"
+      },
+      {
+        "value": "Indian coal (G-grade)",
+        "label": "Indian coal (G-grade)"
+      },
+      {
+        "value": "Imported coal",
+        "label": "Imported coal"
+      },
+      {
+        "value": "Lignite",
+        "label": "Lignite"
+      },
+      {
+        "value": "Pet coke",
+        "label": "Pet coke"
+      },
+      {
+        "value": "Met / foundry coke",
+        "label": "Met / foundry coke"
+      },
+      {
+        "value": "Firewood",
+        "label": "Firewood"
+      },
+      {
+        "value": "Biomass briquettes / pellets",
+        "label": "Biomass briquettes / pellets"
+      },
+      {
+        "value": "Rice husk",
+        "label": "Rice husk"
+      },
+      {
+        "value": "Bagasse",
+        "label": "Bagasse"
+      },
+      {
+        "value": "Saw dust / wood chips",
+        "label": "Saw dust / wood chips"
+      },
+      {
+        "value": "Groundnut / coconut shell",
+        "label": "Groundnut / coconut shell"
+      },
+      {
+        "value": "Agro-waste (mustard husk, cotton stalk)",
+        "label": "Agro-waste (mustard husk, cotton stalk)"
+      },
+      {
+        "value": "Charcoal",
+        "label": "Charcoal"
+      },
+      {
+        "value": "Cow-dung cake",
+        "label": "Cow-dung cake"
+      },
+      {
+        "value": "RDF / MSW pellets",
+        "label": "RDF / MSW pellets"
+      },
+      {
+        "value": "Other",
+        "label": "Other — write the name below"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 9,
+    "id": "",
+    "label": "Plant is",
+    "values": [
+      {
+        "value": "Fixed at this site",
+        "label": "Fixed at this site"
+      },
+      {
+        "value": "Mobile (moves with project)",
+        "label": "Mobile (moves with project)"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 10,
+    "id": "equipSel",
+    "label": "Main equipment to change for LPG — list follows the plant type · tap an item to select it10",
+    "values": []
+  },
+  {
+    "sourceIndex": 11,
+    "id": "",
+    "label": "Stage",
+    "values": [
+      {
+        "value": "Qualified",
+        "label": "Qualified"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 12,
+    "id": "vmMode",
+    "label": "",
+    "values": [
+      {
+        "value": "at",
+        "label": "At the site (38 m from the pin)"
+      },
+      {
+        "value": "off",
+        "label": "Off site (2.4 km away)"
+      },
+      {
+        "value": "blocked",
+        "label": "Location permission blocked"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 13,
+    "id": "vmReason",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "Select a reason…"
+      },
+      {
+        "value": "Met the customer at another office",
+        "label": "Met the customer at another office"
+      },
+      {
+        "value": "Site gate is on a different road",
+        "label": "Site gate is on a different road"
+      },
+      {
+        "value": "GPS drift / weak signal",
+        "label": "GPS drift / weak signal"
+      },
+      {
+        "value": "Other (write below)",
+        "label": "Other (write below)"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 14,
+    "id": "vmOutcome",
+    "label": "",
+    "values": [
+      {
+        "value": "Positive — technical agreement, commercial pending",
+        "label": "Positive — technical agreement, commercial pending"
+      },
+      {
+        "value": "Positive — ready for proposal",
+        "label": "Positive — ready for proposal"
+      },
+      {
+        "value": "Neutral — more information needed",
+        "label": "Neutral — more information needed"
+      },
+      {
+        "value": "Customer not available",
+        "label": "Customer not available"
+      },
+      {
+        "value": "Negative — not interested",
+        "label": "Negative — not interested"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 15,
+    "id": "vmNext",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "Select the next step…"
+      },
+      {
+        "value": "Send revised commercial with 7-year TESA",
+        "label": "Send revised commercial with 7-year TESA"
+      },
+      {
+        "value": "Send quotation",
+        "label": "Send quotation"
+      },
+      {
+        "value": "Schedule technical meeting",
+        "label": "Schedule technical meeting"
+      },
+      {
+        "value": "Arrange detailed site survey",
+        "label": "Arrange detailed site survey"
+      },
+      {
+        "value": "Follow up on purchase order",
+        "label": "Follow up on purchase order"
+      },
+      {
+        "value": "Customer to revert",
+        "label": "Customer to revert"
+      },
+      {
+        "value": "Close lead — not interested",
+        "label": "Close lead — not interested"
+      },
+      {
+        "value": "__o",
+        "label": "Other (write below)"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 16,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "All categories (BOQ heads)",
+        "label": "All categories (BOQ heads)"
+      },
+      {
+        "value": "Burner",
+        "label": "Burner"
+      },
+      {
+        "value": "Vaporiser",
+        "label": "Vaporiser"
+      },
+      {
+        "value": "Cylinder manifold / LOT",
+        "label": "Cylinder manifold / LOT"
+      },
+      {
+        "value": "Gas detection",
+        "label": "Gas detection"
+      },
+      {
+        "value": "Fire protection",
+        "label": "Fire protection"
+      },
+      {
+        "value": "Pipeline & fittings",
+        "label": "Pipeline & fittings"
+      },
+      {
+        "value": "Valves & instrumentation",
+        "label": "Valves & instrumentation"
+      },
+      {
+        "value": "Civil & shed",
+        "label": "Civil & shed"
+      },
+      {
+        "value": "Electrical & cabling",
+        "label": "Electrical & cabling"
+      },
+      {
+        "value": "Installation contractor",
+        "label": "Installation contractor"
+      },
+      {
+        "value": "Scissor lift / equipment",
+        "label": "Scissor lift / equipment"
+      },
+      {
+        "value": "Transport",
+        "label": "Transport"
+      },
+      {
+        "value": "PESO / consultant",
+        "label": "PESO / consultant"
+      },
+      {
+        "value": "Other",
+        "label": "Other"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 17,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "All statuses",
+        "label": "All statuses"
+      },
+      {
+        "value": "Active",
+        "label": "Active"
+      },
+      {
+        "value": "On Hold",
+        "label": "On Hold"
+      },
+      {
+        "value": "Blacklisted",
+        "label": "Blacklisted"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 18,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "▼ Select item / service — all 927 items",
+        "label": "▼ Select item / service — all 927 items"
+      },
+      {
+        "value": "19 KG FILLED HP GAS RAZOR",
+        "label": "19 KG FILLED HP GAS RAZOR"
+      },
+      {
+        "value": "19 Kg Flame Plus",
+        "label": "19 Kg Flame Plus"
+      },
+      {
+        "value": "19Kg Empty HP Cylinder",
+        "label": "19Kg Empty HP Cylinder"
+      },
+      {
+        "value": "19Kg LPG",
+        "label": "19Kg LPG"
+      },
+      {
+        "value": "2 KG  FTL FILLED",
+        "label": "2 KG FTL FILLED"
+      },
+      {
+        "value": "2 KG REFILL FILLED",
+        "label": "2 KG REFILL FILLED"
+      },
+      {
+        "value": "2kg Filled LPG Cylinder",
+        "label": "2kg Filled LPG Cylinder"
+      },
+      {
+        "value": "2Kg LPG Cylinder",
+        "label": "2Kg LPG Cylinder"
+      },
+      {
+        "value": "35Kg LPG Cylinder",
+        "label": "35Kg LPG Cylinder"
+      },
+      {
+        "value": "425 KGS IN 450 FILLED LPG CYL",
+        "label": "425 KGS IN 450 FILLED LPG CYL"
+      },
+      {
+        "value": "425KG FILLED HP GAS FLAME PLUS",
+        "label": "425KG FILLED HP GAS FLAME PLUS"
+      },
+      {
+        "value": "425Kg Flameplus SUMO Cylinder",
+        "label": "425Kg Flameplus SUMO Cylinder"
+      },
+      {
+        "value": "425Kg LPG Cylinder",
+        "label": "425Kg LPG Cylinder"
+      },
+      {
+        "value": "47.5Kg LPG Cylinder",
+        "label": "47.5Kg LPG Cylinder"
+      },
+      {
+        "value": "5KG CYLINDER BLUE (NON DOM)FUL",
+        "label": "5KG CYLINDER BLUE (NON DOM)FUL"
+      },
+      {
+        "value": "5Kg Empty",
+        "label": "5Kg Empty"
+      },
+      {
+        "value": "5kg LPG Cylinder",
+        "label": "5kg LPG Cylinder"
+      },
+      {
+        "value": "5Kg ND New Connection",
+        "label": "5Kg ND New Connection"
+      },
+      {
+        "value": "Dummy 19 Kg Cylinder",
+        "label": "Dummy 19 Kg Cylinder"
+      },
+      {
+        "value": "Bulk Propane",
+        "label": "Bulk Propane"
+      },
+      {
+        "value": "LPG",
+        "label": "LPG"
+      },
+      {
+        "value": "Nitrogen Cylinders",
+        "label": "Nitrogen Cylinders"
+      },
+      {
+        "value": "Razor Metal Cutting Gas",
+        "label": "Razor Metal Cutting Gas"
+      },
+      {
+        "value": "19.8 MT (45.3m3) Propane Road Tanker with mounting on Primover - CA 1.0mm",
+        "label": "19.8 MT (45.3m3) Propane Road Tanker with mounting on Primover - CA 1.0mm"
+      },
+      {
+        "value": "LPG Bullet Tank - 28213.66 kg",
+        "label": "LPG Bullet Tank - 28213.66 kg"
+      },
+      {
+        "value": "LPG Bullet Tank :  47022.77 kg LPG Tank",
+        "label": "LPG Bullet Tank : 47022.77 kg LPG Tank"
+      },
+      {
+        "value": "LPG Shed",
+        "label": "LPG Shed"
+      },
+      {
+        "value": "20mm ID 1.2 Meter LPG Hose meets EN BS  4089 Type D",
+        "label": "20mm ID 1.2 Meter LPG Hose meets EN BS 4089 Type D"
+      },
+      {
+        "value": "3/4'' LPG Hose",
+        "label": "3/4'' LPG Hose"
+      },
+      {
+        "value": "3/8 unreduced pressure LPG adapter",
+        "label": "3/8 unreduced pressure LPG adapter"
+      },
+      {
+        "value": "7/8 unreduced pressure LPG adapter",
+        "label": "7/8 unreduced pressure LPG adapter"
+      },
+      {
+        "value": "Copper pipe for Domestic LPG",
+        "label": "Copper pipe for Domestic LPG"
+      },
+      {
+        "value": "LPG Adaptor",
+        "label": "LPG Adaptor"
+      },
+      {
+        "value": "SS316 3/8 inch LPG Hose Pipe",
+        "label": "SS316 3/8 inch LPG Hose Pipe"
+      },
+      {
+        "value": "Pressure Reducing Station up to 150 kg/hr  with Standby (L&T) for LPG",
+        "label": "Pressure Reducing Station up to 150 kg/hr with Standby (L&T) for LPG"
+      },
+      {
+        "value": "Pressure Reducing Station up to 150 kg/hr  with Standby for LPG",
+        "label": "Pressure Reducing Station up to 150 kg/hr with Standby for LPG"
+      },
+      {
+        "value": "Pressure Reducing Station up to 250 kg/hr  with Standby (L&T) for LPG",
+        "label": "Pressure Reducing Station up to 250 kg/hr with Standby (L&T) for LPG"
+      },
+      {
+        "value": "Pressure Reducing Station up to 30 kg/hr for LPG",
+        "label": "Pressure Reducing Station up to 30 kg/hr for LPG"
+      },
+      {
+        "value": "Pressure Reducing Station up to 500 kg/hr  with Standby (L&T) for LPG",
+        "label": "Pressure Reducing Station up to 500 kg/hr with Standby (L&T) for LPG"
+      },
+      {
+        "value": "FlowRight mini Plug & Use Self Standing Stationary LPG Liquid Off Take System Nos (FRMAA-430)",
+        "label": "FlowRight mini Plug & Use Self Standing Stationary LPG Liquid Off Take System Nos (FRMAA-430)"
+      },
+      {
+        "value": "FlowRight mini Plug & Use Self Standing Stationary LPG Liquid Off Take System Nos (FRMAA-6630)",
+        "label": "FlowRight mini Plug & Use Self Standing Stationary LPG Liquid Off Take System Nos (FRMAA-6630)"
+      },
+      {
+        "value": "FlowRight mini-AA Plug & Use Self Standing Stationary LPG Liquid Off Take System (FRMAA-515)",
+        "label": "FlowRight mini-AA Plug & Use Self Standing Stationary LPG Liquid Off Take System (FRMAA-515)"
+      },
+      {
+        "value": "FlowRight mini-FDAA Plug & Use Self Standing Stationary LPG Liquid Off Take System (FRMFDAA-7750)",
+        "label": "FlowRight mini-FDAA Plug & Use Self Standing Stationary LPG Liquid Off Take System (FRMFDAA-7750)"
+      },
+      {
+        "value": "LPG VAPOURISER MINIVAP 30KG/HR",
+        "label": "LPG VAPOURISER MINIVAP 30KG/HR"
+      },
+      {
+        "value": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 0.01 MICRON",
+        "label": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 0.01 MICRON"
+      },
+      {
+        "value": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 0.1 TO 0.2 MICRON",
+        "label": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 0.1 TO 0.2 MICRON"
+      },
+      {
+        "value": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 05 TO 10 MICRON",
+        "label": "LPG GAS FILTRATION SYSTEMS - FILTRATION LEVEL: 05 TO 10 MICRON"
+      },
+      {
+        "value": "LPG Liquid Trap",
+        "label": "LPG Liquid Trap"
+      },
+      {
+        "value": "Elevating Dock for loading and unloading ofLPG 425/450 kg cylinders",
+        "label": "Elevating Dock for loading and unloading ofLPG 425/450 kg cylinders"
+      },
+      {
+        "value": "Manual Stacker for loading and unloading ofLPG 425/450 kg cylinders",
+        "label": "Manual Stacker for loading and unloading ofLPG 425/450 kg cylinders"
+      },
+      {
+        "value": "Cylinder Deposit",
+        "label": "Cylinder Deposit"
+      },
+      {
+        "value": "DEF RETURN LPG IN 19 KG CYL",
+        "label": "DEF RETURN LPG IN 19 KG CYL"
+      },
+      {
+        "value": "DEF RETURN LPG IN 35 KG CYL",
+        "label": "DEF RETURN LPG IN 35 KG CYL"
+      },
+      {
+        "value": "DEF RETURN LPG IN 425 KG CYL",
+        "label": "DEF RETURN LPG IN 425 KG CYL"
+      },
+      {
+        "value": "DEF RETURN LPG IN 425 KG FLAMEPLUS CYL",
+        "label": "DEF RETURN LPG IN 425 KG FLAMEPLUS CYL"
+      },
+      {
+        "value": "DEF RETURN LPG IN 47.5 KG CYL",
+        "label": "DEF RETURN LPG IN 47.5 KG CYL"
+      },
+      {
+        "value": "RECOVERY FOR CAPS SHORTAGE",
+        "label": "RECOVERY FOR CAPS SHORTAGE"
+      },
+      {
+        "value": "STANDARD RECOVERY 19 KG CYLINDER",
+        "label": "STANDARD RECOVERY 19 KG CYLINDER"
+      },
+      {
+        "value": "2+2 Cyl Manifold with Ambient Air Vaporizer 15Kg/hr with Stand by regulation",
+        "label": "2+2 Cyl Manifold with Ambient Air Vaporizer 15Kg/hr with Stand by regulation"
+      },
+      {
+        "value": "4 Cyl Manifold with Ambient Air Vaporizer 30Kg/hr with Stand by regulation & OPSO",
+        "label": "4 Cyl Manifold with Ambient Air Vaporizer 30Kg/hr with Stand by regulation & OPSO"
+      },
+      {
+        "value": "Vapo Right Heaterless Type  LPG Vaporiser 150 Kg/hr",
+        "label": "Vapo Right Heaterless Type LPG Vaporiser 150 Kg/hr"
+      },
+      {
+        "value": "Vapo Right Heaterless Type  LPG Vaporiser 250 Kg/hr",
+        "label": "Vapo Right Heaterless Type LPG Vaporiser 250 Kg/hr"
+      },
+      {
+        "value": "VapoRight (HLHWPE) - Heater-less, indirect heated LPG/Propane Vaporizer",
+        "label": "VapoRight (HLHWPE) - Heater-less, indirect heated LPG/Propane Vaporizer"
+      },
+      {
+        "value": "Forced Draft Ambient Air LPG Vaporizer 150 kg/hr",
+        "label": "Forced Draft Ambient Air LPG Vaporizer 150 kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air LPG Vaporizer 200 kg/hr with standby Forced draft fan (Dual Fan)",
+        "label": "Forced Draft Ambient Air LPG Vaporizer 200 kg/hr with standby Forced draft fan (Dual Fan)"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 100Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 100Kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 10Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 10Kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 250Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 250Kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 30Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 30Kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 50Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 50Kg/hr"
+      },
+      {
+        "value": "Forced Draft Ambient Air Vaporizer 65Kg/hr",
+        "label": "Forced Draft Ambient Air Vaporizer 65Kg/hr"
+      },
+      {
+        "value": "VapoRight FAA Forced Draft Ambient Air LPG  Vaporizer250 kg/hr with Standby Forced Draft  fan(Dual fan)",
+        "label": "VapoRight FAA Forced Draft Ambient Air LPG Vaporizer250 kg/hr with Standby Forced Draft fan(Dual fan)"
+      },
+      {
+        "value": "VapoRight FAA Forced Draft Ambient Air LPG Vaporizer250 kg/hr with Standby Forced Draft fan",
+        "label": "VapoRight FAA Forced Draft Ambient Air LPG Vaporizer250 kg/hr with Standby Forced Draft fan"
+      },
+      {
+        "value": "VapoRight FDAA Forced Draft Ambient Air LPG Vaporizer 150 kg/hr",
+        "label": "VapoRight FDAA Forced Draft Ambient Air LPG Vaporizer 150 kg/hr"
+      },
+      {
+        "value": "VapoRight FDAA Forced Draft Ambient Air LPG Vaporizer 50 kg/hr",
+        "label": "VapoRight FDAA Forced Draft Ambient Air LPG Vaporizer 50 kg/hr"
+      },
+      {
+        "value": "Add on for FlowRight mini - 60 kg/hr Water  Bath Compact Vaporizer as standby",
+        "label": "Add on for FlowRight mini - 60 kg/hr Water Bath Compact Vaporizer as standby"
+      },
+      {
+        "value": "Vapo Right WB Classic Hot Water Bath Type  LPG Vaporiser 150 Kg/hr",
+        "label": "Vapo Right WB Classic Hot Water Bath Type LPG Vaporiser 150 Kg/hr"
+      },
+      {
+        "value": "Vapo Right WB Classic Hot Water Bath Type  LPG Vaporiser 250 Kg/hr",
+        "label": "Vapo Right WB Classic Hot Water Bath Type LPG Vaporiser 250 Kg/hr"
+      },
+      {
+        "value": "VapoRight WB Hot Water Bath Type LPG Vaporiser 300 Kg/hr",
+        "label": "VapoRight WB Hot Water Bath Type LPG Vaporiser 300 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 100 Kg/hr",
+        "label": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 100 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 150 Kg/hr",
+        "label": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 150 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 30 Kg/hr",
+        "label": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 30 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 50 Kg/hr",
+        "label": "VapoRight WBC Compact Hot Water Bath Type LPG Vaporiser 50 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Compact Water Bath Vaporizer 60 Kg/hr",
+        "label": "VapoRight WBC Compact Water Bath Vaporizer 60 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Hot Water Bath Type LPG Vaporiser 150 Kg/hr",
+        "label": "VapoRight WBC Hot Water Bath Type LPG Vaporiser 150 Kg/hr"
+      },
+      {
+        "value": "VapoRight WBC Hot Water Bath Type LPG Vaporiser 200 Kg/hr",
+        "label": "VapoRight WBC Hot Water Bath Type LPG Vaporiser 200 Kg/hr"
+      },
+      {
+        "value": "LPG Lot Gas  Vaporizer 250Kg -Ultra Model",
+        "label": "LPG Lot Gas Vaporizer 250Kg -Ultra Model"
+      },
+      {
+        "value": "LPG LOT Gas Vaporizer",
+        "label": "LPG LOT Gas Vaporizer"
+      },
+      {
+        "value": "Ambient Air Vaporizer 15Kg/hr",
+        "label": "Ambient Air Vaporizer 15Kg/hr"
+      },
+      {
+        "value": "VapoRight AA Ambient Air LPG Vaporizer 30 kg/hr",
+        "label": "VapoRight AA Ambient Air LPG Vaporizer 30 kg/hr"
+      },
+      {
+        "value": "Vaporiser 10 Kg/hr",
+        "label": "Vaporiser 10 Kg/hr"
+      },
+      {
+        "value": "Vaporizer - 30 kg/hr",
+        "label": "Vaporizer - 30 kg/hr"
+      },
+      {
+        "value": "Burner Regulation 25MM upto 100 kg/hr with OPSO & Liquid Trap",
+        "label": "Burner Regulation 25MM upto 100 kg/hr with OPSO & Liquid Trap"
+      },
+      {
+        "value": "Burner Regulation 50MM upto 300 kg/hr with OPSO & Liquid Trap",
+        "label": "Burner Regulation 50MM upto 300 kg/hr with OPSO & Liquid Trap"
+      },
+      {
+        "value": "Burner Regulation with Safety shut off valve",
+        "label": "Burner Regulation with Safety shut off valve"
+      },
+      {
+        "value": "Burner Regulation with Safety shut off valve  100MM",
+        "label": "Burner Regulation with Safety shut off valve 100MM"
+      },
+      {
+        "value": "Burner Regulation with Safety shut off valve 80MM",
+        "label": "Burner Regulation with Safety shut off valve 80MM"
+      },
+      {
+        "value": "Burner Regulation with Slam shut off valve 50MM",
+        "label": "Burner Regulation with Slam shut off valve 50MM"
+      },
+      {
+        "value": "Vanaz Burner Regulation 25MM upto 100 kg/hr with Liquid Trap",
+        "label": "Vanaz Burner Regulation 25MM upto 100 kg/hr with Liquid Trap"
+      },
+      {
+        "value": "Burner Monitor Controller",
+        "label": "Burner Monitor Controller"
+      },
+      {
+        "value": "Burner Sequence Controller",
+        "label": "Burner Sequence Controller"
+      },
+      {
+        "value": "Control Panel Board for Burner",
+        "label": "Control Panel Board for Burner"
+      },
+      {
+        "value": "Control Panel for the Burner with Honeywell PID Controller & Burner controller",
+        "label": "Control Panel for the Burner with Honeywell PID Controller & Burner controller"
+      },
+      {
+        "value": "GAS BURNER SEQUENCE CONTROLLER",
+        "label": "GAS BURNER SEQUENCE CONTROLLER"
+      },
+      {
+        "value": "Forbes Marshall Make Modular 4 TPH LPG Fired Boiler without burner, 10.5 Kg/cm2 (g)",
+        "label": "Forbes Marshall Make Modular 4 TPH LPG Fired Boiler without burner, 10.5 Kg/cm2 (g)"
+      },
+      {
+        "value": "Dual Block Burner – BI-3X # 2500 KW, Dual Fuel LDO/Gas for DM50",
+        "label": "Dual Block Burner – BI-3X # 2500 KW, Dual Fuel LDO/Gas for DM50"
+      },
+      {
+        "value": "E-RS/M BLU modulating gas burner  for Thermic Fluid Heater",
+        "label": "E-RS/M BLU modulating gas burner for Thermic Fluid Heater"
+      },
+      {
+        "value": "E-RS/M BLU modulating gas burner for Thermic Fluid Heater 500/ KW/hr (Min)",
+        "label": "E-RS/M BLU modulating gas burner for Thermic Fluid Heater 500/ KW/hr (Min)"
+      },
+      {
+        "value": "Modulating gas burner for 10,00,000K cal Thermic fluid heater",
+        "label": "Modulating gas burner for 10,00,000K cal Thermic fluid heater"
+      },
+      {
+        "value": "Modulating gas burner for 15,00,000K cal Hot Water Boiler",
+        "label": "Modulating gas burner for 15,00,000K cal Hot Water Boiler"
+      },
+      {
+        "value": "Modulating gas burner for 15,00,000K cal Thermic fluid heater",
+        "label": "Modulating gas burner for 15,00,000K cal Thermic fluid heater"
+      },
+      {
+        "value": "Modulating gas burner for 20,00,000K cal Thermic fluid heater",
+        "label": "Modulating gas burner for 20,00,000K cal Thermic fluid heater"
+      },
+      {
+        "value": "Modulating gas burner for 30,00,000K cal Thermic fluid heater",
+        "label": "Modulating gas burner for 30,00,000K cal Thermic fluid heater"
+      },
+      {
+        "value": "Linofire burner",
+        "label": "Linofire burner"
+      },
+      {
+        "value": "REKO-NxT-SIK-FF series open flame burner",
+        "label": "REKO-NxT-SIK-FF series open flame burner"
+      },
+      {
+        "value": "RKG Rotary Kiln Burner",
+        "label": "RKG Rotary Kiln Burner"
+      },
+      {
+        "value": "BP N 18 GV Riello High Temperature Gas Burner",
+        "label": "BP N 18 GV Riello High Temperature Gas Burner"
+      },
+      {
+        "value": "Riello Gas Burner FS10",
+        "label": "Riello Gas Burner FS10"
+      },
+      {
+        "value": "Riello Gas Burner FS20",
+        "label": "Riello Gas Burner FS20"
+      },
+      {
+        "value": "Riello Gas Burner FS20 Long Blast Tube",
+        "label": "Riello Gas Burner FS20 Long Blast Tube"
+      },
+      {
+        "value": "Riello Gas Burner Gas 3",
+        "label": "Riello Gas Burner Gas 3"
+      },
+      {
+        "value": "RIELLO GAS BURNER GAS 4",
+        "label": "RIELLO GAS BURNER GAS 4"
+      },
+      {
+        "value": "RIELLO GAS BURNER GAS4",
+        "label": "RIELLO GAS BURNER GAS4"
+      },
+      {
+        "value": "RIELLO Industrial Modulating Gas Burner Model: DB 2 S/E TC FS1",
+        "label": "RIELLO Industrial Modulating Gas Burner Model: DB 2 S/E TC FS1"
+      },
+      {
+        "value": "Flame Right DuoBloc LPG/NG Burner with  Single Stage operation with MultiBloc multi  functional gas controls - VBCB-VFDBPO1SLN1352",
+        "label": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation with MultiBloc multi functional gas controls - VBCB-VFDBPO1SLN1352"
+      },
+      {
+        "value": "Flame Right DuoBloc LPG/NG Burner with  Single Stage operation with MultiBloc multi  functional gas controls - VFDBPO1SLN1770",
+        "label": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation with MultiBloc multi functional gas controls - VFDBPO1SLN1770"
+      },
+      {
+        "value": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation - 1SVB167668",
+        "label": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation - 1SVB167668"
+      },
+      {
+        "value": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation with MultiBloc multi functional gas controls - VFDBPO1SLN1770",
+        "label": "Flame Right DuoBloc LPG/NG Burner with Single Stage operation with MultiBloc multi functional gas controls - VFDBPO1SLN1770"
+      },
+      {
+        "value": "AISI-304 JACKET FOR WESMAN4425-3 BURNER",
+        "label": "AISI-304 JACKET FOR WESMAN4425-3 BURNER"
+      },
+      {
+        "value": "Gas Burner 25 - 6 (30-400KW) - Wesman",
+        "label": "Gas Burner 25 - 6 (30-400KW) - Wesman"
+      },
+      {
+        "value": "WESMAN 4425-3 GAS BURNER WITH STANDARD CI MOUNTING",
+        "label": "WESMAN 4425-3 GAS BURNER WITH STANDARD CI MOUNTING"
+      },
+      {
+        "value": "WESMAN SQUARE WHYTHEAT-KOR EQUIVALENT BURNER BLOCKB4-2121/2 BURNER MODEL 44253",
+        "label": "WESMAN SQUARE WHYTHEAT-KOR EQUIVALENT BURNER BLOCKB4-2121/2 BURNER MODEL 44253"
+      },
+      {
+        "value": "Tecflame burner",
+        "label": "Tecflame burner"
+      },
+      {
+        "value": "Tecflame burner 400 Kw",
+        "label": "Tecflame burner 400 Kw"
+      },
+      {
+        "value": "Tecflame burner 439Kw",
+        "label": "Tecflame burner 439Kw"
+      },
+      {
+        "value": "Tecflame burner 550 Kw",
+        "label": "Tecflame burner 550 Kw"
+      },
+      {
+        "value": "2nd Stage Gas Train for Burner",
+        "label": "2nd Stage Gas Train for Burner"
+      },
+      {
+        "value": "3/8 Burner Flexible",
+        "label": "3/8 Burner Flexible"
+      },
+      {
+        "value": "Wall spacer Adaptor for REKO-70 Burner",
+        "label": "Wall spacer Adaptor for REKO-70 Burner"
+      },
+      {
+        "value": "12T -E-RB9SMC03T250 modulating gas burner including blower",
+        "label": "12T -E-RB9SMC03T250 modulating gas burner including blower"
+      },
+      {
+        "value": "Baltur TBG 85 P - 80 LX P",
+        "label": "Baltur TBG 85 P - 80 LX P"
+      },
+      {
+        "value": "BTG20 Burner",
+        "label": "BTG20 Burner"
+      },
+      {
+        "value": "E-RB Dual Block Burner",
+        "label": "E-RB Dual Block Burner"
+      },
+      {
+        "value": "FBR Bruciatori Burner Model GAS P 150/2 CE-03",
+        "label": "FBR Bruciatori Burner Model GAS P 150/2 CE-03"
+      },
+      {
+        "value": "FBR Bruciatori Gas Burner Model GASP150/2",
+        "label": "FBR Bruciatori Gas Burner Model GASP150/2"
+      },
+      {
+        "value": "Fully Automatic, Dual Block Gas Burner",
+        "label": "Fully Automatic, Dual Block Gas Burner"
+      },
+      {
+        "value": "Gas Burner Modal BI-07-B-G-M-S (6,000 KW)",
+        "label": "Gas Burner Modal BI-07-B-G-M-S (6,000 KW)"
+      },
+      {
+        "value": "GAS FIRED BURNER",
+        "label": "GAS FIRED BURNER"
+      },
+      {
+        "value": "LPG Burner With Regulation",
+        "label": "LPG Burner With Regulation"
+      },
+      {
+        "value": "GAS MULTI BLOCK",
+        "label": "GAS MULTI BLOCK"
+      },
+      {
+        "value": "Gas Train",
+        "label": "Gas Train"
+      },
+      {
+        "value": "Low Pressure (Lp) Gas Train For 3.5 Tph Boiler. Complete Assembly Of Multiblock And Pilot Block VPS .",
+        "label": "Low Pressure (Lp) Gas Train For 3.5 Tph Boiler. Complete Assembly Of Multiblock And Pilot Block VPS ."
+      },
+      {
+        "value": "Multi Block SKU : CUST-MBS MB-DLE 412 B01 S50 AC 230V",
+        "label": "Multi Block SKU : CUST-MBS MB-DLE 412 B01 S50 AC 230V"
+      },
+      {
+        "value": "MULTI BLOCK SOLENOID VALVE",
+        "label": "MULTI BLOCK SOLENOID VALVE"
+      },
+      {
+        "value": "Multiblock Solenoid Valve",
+        "label": "Multiblock Solenoid Valve"
+      },
+      {
+        "value": "Ignition cable",
+        "label": "Ignition cable"
+      },
+      {
+        "value": "IGNITION CABLE WITH LUGS",
+        "label": "IGNITION CABLE WITH LUGS"
+      },
+      {
+        "value": "Ignition Rod",
+        "label": "Ignition Rod"
+      },
+      {
+        "value": "Ignition Rod SKU : GCTS-IGROD Ceramic tube & ferule included",
+        "label": "Ignition Rod SKU : GCTS-IGROD Ceramic tube & ferule included"
+      },
+      {
+        "value": "Ignition Transformer",
+        "label": "Ignition Transformer"
+      },
+      {
+        "value": "Ignition transformer",
+        "label": "Ignition transformer"
+      },
+      {
+        "value": "IGNITION TRANSFORMER - MAKE COFI MODEL TRE 820",
+        "label": "IGNITION TRANSFORMER - MAKE COFI MODEL TRE 820"
+      },
+      {
+        "value": "IGNITION TRANSFORMER - MAKE COFI MODEL TRE 830",
+        "label": "IGNITION TRANSFORMER - MAKE COFI MODEL TRE 830"
+      },
+      {
+        "value": "Sequence Controller(LME11.330C2)",
+        "label": "Sequence Controller(LME11.330C2)"
+      },
+      {
+        "value": "Temp Controller 72X72 PT-100",
+        "label": "Temp Controller 72X72 PT-100"
+      },
+      {
+        "value": "Temp Controller 96X96 PT-100 SKU : SVAP-TC9696",
+        "label": "Temp Controller 96X96 PT-100 SKU : SVAP-TC9696"
+      },
+      {
+        "value": "Addressable Gas Leak Monitoring Controller",
+        "label": "Addressable Gas Leak Monitoring Controller"
+      },
+      {
+        "value": "Addressable Gas Leak Monitoring Controllerwith Cylinder Auto Changeover System",
+        "label": "Addressable Gas Leak Monitoring Controllerwith Cylinder Auto Changeover System"
+      },
+      {
+        "value": "Auto Changeover Module for DetectRight  Controller Pro/Plus",
+        "label": "Auto Changeover Module for DetectRight Controller Pro/Plus"
+      },
+      {
+        "value": "Auto Changeover Module for Gas Leak Monitoring Controller",
+        "label": "Auto Changeover Module for Gas Leak Monitoring Controller"
+      },
+      {
+        "value": "Auto Changeover Solenoid Valve Skid 25MM with bypass",
+        "label": "Auto Changeover Solenoid Valve Skid 25MM with bypass"
+      },
+      {
+        "value": "Detect Right Controller Pro",
+        "label": "Detect Right Controller Pro"
+      },
+      {
+        "value": "DetectRight Controller Plus",
+        "label": "DetectRight Controller Plus"
+      },
+      {
+        "value": "Flame Proof Gas Leak Detector (CatalyticType)",
+        "label": "Flame Proof Gas Leak Detector (CatalyticType)"
+      },
+      {
+        "value": "Indian Controller",
+        "label": "Indian Controller"
+      },
+      {
+        "value": "Leak Detection System Controller",
+        "label": "Leak Detection System Controller"
+      },
+      {
+        "value": "Leak Detector system with 16 channels + 8 sensors & Monitoring Controller",
+        "label": "Leak Detector system with 16 channels + 8 sensors & Monitoring Controller"
+      },
+      {
+        "value": "Air Solenoid flow control valve (3 position High/Low/OFF or ON/OFF)",
+        "label": "Air Solenoid flow control valve (3 position High/Low/OFF or ON/OFF)"
+      },
+      {
+        "value": "Dungs Gas Solenoid Valve MVDLE 210/5",
+        "label": "Dungs Gas Solenoid Valve MVDLE 210/5"
+      },
+      {
+        "value": "EVPCF06V-008 - Solenoid Valve",
+        "label": "EVPCF06V-008 - Solenoid Valve"
+      },
+      {
+        "value": "EWF02V-008 - Solenoid Valve",
+        "label": "EWF02V-008 - Solenoid Valve"
+      },
+      {
+        "value": "Flame Proof PESO Approved 40mm Solenoid\nvalve",
+        "label": "Flame Proof PESO Approved 40mm Solenoid valve"
+      },
+      {
+        "value": "Gas shut off solenoid valve",
+        "label": "Gas shut off solenoid valve"
+      },
+      {
+        "value": "Solenoid Valve",
+        "label": "Solenoid Valve"
+      },
+      {
+        "value": "Flame Proof Heater Enclosure 3/4''",
+        "label": "Flame Proof Heater Enclosure 3/4''"
+      },
+      {
+        "value": "Flame Proof Hooter",
+        "label": "Flame Proof Hooter"
+      },
+      {
+        "value": "Flame Proof PESO approved Pressure Switch\nAssembly for low pressure indication",
+        "label": "Flame Proof PESO approved Pressure Switch Assembly for low pressure indication"
+      },
+      {
+        "value": "Pressure Switch Flame Proof PESO Approved  Assembly",
+        "label": "Pressure Switch Flame Proof PESO Approved Assembly"
+      },
+      {
+        "value": "Auto Changeover with Bypass 40MM",
+        "label": "Auto Changeover with Bypass 40MM"
+      },
+      {
+        "value": "PLC Based Cylinder Auto Changeover Control\nPanel",
+        "label": "PLC Based Cylinder Auto Changeover Control Panel"
+      },
+      {
+        "value": "10 Point VOT Manifold",
+        "label": "10 Point VOT Manifold"
+      },
+      {
+        "value": "20 Cylinder LPG VOT (SS316 SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "20 Cylinder LPG VOT (SS316 SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "4 point VOT manifold",
+        "label": "4 point VOT manifold"
+      },
+      {
+        "value": "5 No. VOT Manifold",
+        "label": "5 No. VOT Manifold"
+      },
+      {
+        "value": "5 Point VOT Manifold",
+        "label": "5 Point VOT Manifold"
+      },
+      {
+        "value": "10 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "10 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "12 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "12 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "15 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "15 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "20 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "20 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "5 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "5 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "5*2 CYLINDER MANIFOLD SYSTEM",
+        "label": "5*2 CYLINDER MANIFOLD SYSTEM"
+      },
+      {
+        "value": "6 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "6 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "7 Cylinder LPG LOT (SCH80 Seamless) Manifold for 47.5KG LOT Cylinders",
+        "label": "7 Cylinder LPG LOT (SCH80 Seamless) Manifold for 47.5KG LOT Cylinders"
+      },
+      {
+        "value": "8 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve",
+        "label": "8 Cylinder LPG LOT (SCH80 Seamless) Manifold with 1\" ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "8 Cylinder LPG LOT (SCH80 Seamless) Manifold with 20mm ASA300 Fire Safe Ball Valve",
+        "label": "8 Cylinder LPG LOT (SCH80 Seamless) Manifold with 20mm ASA300 Fire Safe Ball Valve"
+      },
+      {
+        "value": "LOT Cylinder Header System for 2 Nos of 425 / 450 Kg Cylinders with isolation valve (Hydro- tested at 25 Kgf/cm2)",
+        "label": "LOT Cylinder Header System for 2 Nos of 425 / 450 Kg Cylinders with isolation valve (Hydro- tested at 25 Kgf/cm2)"
+      },
+      {
+        "value": "LOT Cylinder Manifold for 1 No of 425/450 Kg  Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold for 1 No of 425/450 Kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold for 2 Nos of 422/425 /450 Kg Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold for 2 Nos of 422/425 /450 Kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold for 2 Nos of 425/450 Kg  Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold for 2 Nos of 425/450 Kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold System for 16 Nos of 33/35  /47.5 kg Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold System for 16 Nos of 33/35 /47.5 kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold System for 20Nos of 33/35/47.5 kg Cylinder with 25MM outlet",
+        "label": "LOT Cylinder Manifold System for 20Nos of 33/35/47.5 kg Cylinder with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold System for 4 Nos of 33/35  /47.5 kg Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold System for 4 Nos of 33/35 /47.5 kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "LOT Cylinder Manifold System for 6 Nos of 33/35  /47.5 kg Cylinders with 25MM outlet",
+        "label": "LOT Cylinder Manifold System for 6 Nos of 33/35 /47.5 kg Cylinders with 25MM outlet"
+      },
+      {
+        "value": "Manifold 15 point",
+        "label": "Manifold 15 point"
+      },
+      {
+        "value": "Manifold 5 Point",
+        "label": "Manifold 5 Point"
+      },
+      {
+        "value": "1/2 BALL VALVE THREADED LOT",
+        "label": "1/2 BALL VALVE THREADED LOT"
+      },
+      {
+        "value": "Lot Non Return Valve 1/2",
+        "label": "Lot Non Return Valve 1/2"
+      },
+      {
+        "value": "LOT Non-Return Valve 15mm",
+        "label": "LOT Non-Return Valve 15mm"
+      },
+      {
+        "value": "LOT NRV",
+        "label": "LOT NRV"
+      },
+      {
+        "value": "15mm ID 1 Meter LPG LOT Hose meets EN 1762 Type D",
+        "label": "15mm ID 1 Meter LPG LOT Hose meets EN 1762 Type D"
+      },
+      {
+        "value": "LOT Adapter Brass Forged Ribbed 3/8 F X ACME",
+        "label": "LOT Adapter Brass Forged Ribbed 3/8 F X ACME"
+      },
+      {
+        "value": "LOT ADAPTOR",
+        "label": "LOT ADAPTOR"
+      },
+      {
+        "value": "Lot Adaptor Nitco",
+        "label": "Lot Adaptor Nitco"
+      },
+      {
+        "value": "SPECIAL BUILT HOUSE 36\" CYLINDER PIGTAIL",
+        "label": "SPECIAL BUILT HOUSE 36\" CYLINDER PIGTAIL"
+      },
+      {
+        "value": "Class 300 Fire Safe ball Valve,Y Strainer, Sight Glass Indicator for LPG Liquid Line 25MM",
+        "label": "Class 300 Fire Safe ball Valve,Y Strainer, Sight Glass Indicator for LPG Liquid Line 25MM"
+      },
+      {
+        "value": "Socket Weld Fire Safe ball Valve, Y Strainer,  Sight Flow Indicator with bypass for LPG  Liquid Line 25MM",
+        "label": "Socket Weld Fire Safe ball Valve, Y Strainer, Sight Flow Indicator with bypass for LPG Liquid Line 25MM"
+      },
+      {
+        "value": "Socket Weld Fire Safe ball Valve, Y Strainer, Sight Flow Indicator with bypass for LPG Liquid Line 25MM",
+        "label": "Socket Weld Fire Safe ball Valve, Y Strainer, Sight Flow Indicator with bypass for LPG Liquid Line 25MM"
+      },
+      {
+        "value": "Filter Right Contaminant Separator (up to 100 Kg/hr)",
+        "label": "Filter Right Contaminant Separator (up to 100 Kg/hr)"
+      },
+      {
+        "value": "Filter Right Contaminant Separator (up to 150  Kg/hr.)",
+        "label": "Filter Right Contaminant Separator (up to 150 Kg/hr.)"
+      },
+      {
+        "value": "Filter Right Contaminant Separator (up to 200 Kg/hr)",
+        "label": "Filter Right Contaminant Separator (up to 200 Kg/hr)"
+      },
+      {
+        "value": "Filter Right Contaminant Separator (up to 400 Kg/hr)",
+        "label": "Filter Right Contaminant Separator (up to 400 Kg/hr)"
+      },
+      {
+        "value": "25mm Y Strainer",
+        "label": "25mm Y Strainer"
+      },
+      {
+        "value": "50 mm Y-Strainer",
+        "label": "50 mm Y-Strainer"
+      },
+      {
+        "value": "80mm Class 150 flanged 'Y' Strainer",
+        "label": "80mm Class 150 flanged 'Y' Strainer"
+      },
+      {
+        "value": "C I \"Y Strainer Flange End Size 3''",
+        "label": "C I \"Y Strainer Flange End Size 3''"
+      },
+      {
+        "value": "Y Strainer 25MM 300# Flanged",
+        "label": "Y Strainer 25MM 300# Flanged"
+      },
+      {
+        "value": "DN50 Eska Filter",
+        "label": "DN50 Eska Filter"
+      },
+      {
+        "value": "F-0112 III ORANGE FILTER 1\" 6BAR",
+        "label": "F-0112 III ORANGE FILTER 1\" 6BAR"
+      },
+      {
+        "value": "FF10A000 - M20- Gas Filter 20 micron",
+        "label": "FF10A000 - M20- Gas Filter 20 micron"
+      },
+      {
+        "value": "Filter",
+        "label": "Filter"
+      },
+      {
+        "value": "FM060000-D20 Madas Make, Gas Filter",
+        "label": "FM060000-D20 Madas Make, Gas Filter"
+      },
+      {
+        "value": "GAS Filter",
+        "label": "GAS Filter"
+      },
+      {
+        "value": "GAS FILTER - 50 Micron",
+        "label": "GAS FILTER - 50 Micron"
+      },
+      {
+        "value": "Gas Filter - DN50",
+        "label": "Gas Filter - DN50"
+      },
+      {
+        "value": "Gas Filter - FM060000-D20",
+        "label": "Gas Filter - FM060000-D20"
+      },
+      {
+        "value": "GAS FILTER SS316L - 0.2 Micron",
+        "label": "GAS FILTER SS316L - 0.2 Micron"
+      },
+      {
+        "value": "GAS FILTER SS316L - 0.4 Micron",
+        "label": "GAS FILTER SS316L - 0.4 Micron"
+      },
+      {
+        "value": "GAS FILTER SS316L - 1 Micron",
+        "label": "GAS FILTER SS316L - 1 Micron"
+      },
+      {
+        "value": "GAS FILTER SS316L - 10 Micron",
+        "label": "GAS FILTER SS316L - 10 Micron"
+      },
+      {
+        "value": "Gas Filter- DN25",
+        "label": "Gas Filter- DN25"
+      },
+      {
+        "value": "Orange Filter 1 Inch 6 bar",
+        "label": "Orange Filter 1 Inch 6 bar"
+      },
+      {
+        "value": "Tanish Filter Element",
+        "label": "Tanish Filter Element"
+      },
+      {
+        "value": "Pressure Reducing Station from 6 Bar to 30 mBar for flow up to 60 kg/hr",
+        "label": "Pressure Reducing Station from 6 Bar to 30 mBar for flow up to 60 kg/hr"
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station - 16ERG1EGF15025",
+        "label": "Regu Right Pressure Reducing Station - 16ERG1EGF15025"
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station - 16ERG1EGF15025 - Shenco",
+        "label": "Regu Right Pressure Reducing Station - 16ERG1EGF15025 - Shenco"
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station - APR1-15GTS1SRV1",
+        "label": "Regu Right Pressure Reducing Station - APR1-15GTS1SRV1"
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station Model:  16ERG1EGF15025",
+        "label": "Regu Right Pressure Reducing Station Model: 16ERG1EGF15025"
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station upto 200 kg/hr with Stand-by for immediate use.",
+        "label": "Regu Right Pressure Reducing Station upto 200 kg/hr with Stand-by for immediate use."
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station upto 250 kg/hr with Stand-by for immediate use.",
+        "label": "Regu Right Pressure Reducing Station upto 250 kg/hr with Stand-by for immediate use."
+      },
+      {
+        "value": "Regu Right Pressure Reducing Station upto 500 kg/hr with Stand-by for immediate use.",
+        "label": "Regu Right Pressure Reducing Station upto 500 kg/hr with Stand-by for immediate use."
+      },
+      {
+        "value": "Eska ERG EH 5040 - Regulator with inbuilt slam shut valve",
+        "label": "Eska ERG EH 5040 - Regulator with inbuilt slam shut valve"
+      },
+      {
+        "value": "Gas ratio regulator",
+        "label": "Gas ratio regulator"
+      },
+      {
+        "value": "R2301 Pressure Regulator",
+        "label": "R2301 Pressure Regulator"
+      },
+      {
+        "value": "Regulator - Vanaz R-2301",
+        "label": "Regulator - Vanaz R-2301"
+      },
+      {
+        "value": "Regulator - Vanaz R-5106",
+        "label": "Regulator - Vanaz R-5106"
+      },
+      {
+        "value": "vanaz Low pressure gas Regulator",
+        "label": "vanaz Low pressure gas Regulator"
+      },
+      {
+        "value": "VANAZ Regulator",
+        "label": "VANAZ Regulator"
+      },
+      {
+        "value": "Add on for FlowRight mini - Adjustable  Pressure Regulator as Standby",
+        "label": "Add on for FlowRight mini - Adjustable Pressure Regulator as Standby"
+      },
+      {
+        "value": "1/2 Inch regulator",
+        "label": "1/2 Inch regulator"
+      },
+      {
+        "value": "30 PSI Regulator",
+        "label": "30 PSI Regulator"
+      },
+      {
+        "value": "5/8 Unreduced Pressure Regulator",
+        "label": "5/8 Unreduced Pressure Regulator"
+      },
+      {
+        "value": "BSP Regulator 1\"",
+        "label": "BSP Regulator 1\""
+      },
+      {
+        "value": "Flanged Regulator - 2\"",
+        "label": "Flanged Regulator - 2\""
+      },
+      {
+        "value": "GAS Regulator",
+        "label": "GAS Regulator"
+      },
+      {
+        "value": "Regulator",
+        "label": "Regulator"
+      },
+      {
+        "value": "Regulator Low Pressure - BSP",
+        "label": "Regulator Low Pressure - BSP"
+      },
+      {
+        "value": "Regulator R10/S AP diaphragm SKU : PRGHPR-R10APD",
+        "label": "Regulator R10/S AP diaphragm SKU : PRGHPR-R10APD"
+      },
+      {
+        "value": "1/2\" Omega M x F T Handle Ball valve",
+        "label": "1/2\" Omega M x F T Handle Ball valve"
+      },
+      {
+        "value": "3/8\" Omega Enolgas ball valve M x F",
+        "label": "3/8\" Omega Enolgas ball valve M x F"
+      },
+      {
+        "value": "3/8\" omega M x F ball Valve",
+        "label": "3/8\" omega M x F ball Valve"
+      },
+      {
+        "value": "M/F OMEGA BALL VALVE 3/8\" THANDLE",
+        "label": "M/F OMEGA BALL VALVE 3/8\" THANDLE"
+      },
+      {
+        "value": "S.S BALL VALVE 1\"",
+        "label": "S.S BALL VALVE 1\""
+      },
+      {
+        "value": "S.S BALL VALVE 1/2\"",
+        "label": "S.S BALL VALVE 1/2\""
+      },
+      {
+        "value": "SS BALL VALVE 1.5\"",
+        "label": "SS BALL VALVE 1.5\""
+      },
+      {
+        "value": "SS BALL VALVE 1/4\"",
+        "label": "SS BALL VALVE 1/4\""
+      },
+      {
+        "value": "SS BALL VALVE 3/8\"( DMCM1969)",
+        "label": "SS BALL VALVE 3/8\"( DMCM1969)"
+      },
+      {
+        "value": "SS BALL VALVE 3/8\"(DMCM1969)",
+        "label": "SS BALL VALVE 3/8\"(DMCM1969)"
+      },
+      {
+        "value": "25 mm - Excess Flow Check valve",
+        "label": "25 mm - Excess Flow Check valve"
+      },
+      {
+        "value": "40 mm - Remote Operated Valve",
+        "label": "40 mm - Remote Operated Valve"
+      },
+      {
+        "value": "50 mm - Excess Flow Check valve",
+        "label": "50 mm - Excess Flow Check valve"
+      },
+      {
+        "value": "50 mm - Remote Operated Valve",
+        "label": "50 mm - Remote Operated Valve"
+      },
+      {
+        "value": "1-1/2\" SCREWED-TYPE BUTTERFLY VALVE WITH MS FLAPPER AND SHAFT",
+        "label": "1-1/2\" SCREWED-TYPE BUTTERFLY VALVE WITH MS FLAPPER AND SHAFT"
+      },
+      {
+        "value": "1/2\" Valstop Enolgas NRV",
+        "label": "1/2\" Valstop Enolgas NRV"
+      },
+      {
+        "value": "150 mm Non return valve of 300# Rating",
+        "label": "150 mm Non return valve of 300# Rating"
+      },
+      {
+        "value": "3/4\" Valstop Nrv Enolgas Make",
+        "label": "3/4\" Valstop Nrv Enolgas Make"
+      },
+      {
+        "value": "3/8 NCV Valve",
+        "label": "3/8 NCV Valve"
+      },
+      {
+        "value": "3/8 NRV",
+        "label": "3/8 NRV"
+      },
+      {
+        "value": "40 mm Non return valve of 300# Rating",
+        "label": "40 mm Non return valve of 300# Rating"
+      },
+      {
+        "value": "50 mm Non return valve of 300# Rating,Design Standards API 600",
+        "label": "50 mm Non return valve of 300# Rating,Design Standards API 600"
+      },
+      {
+        "value": "80 mm Non return valve of 300# Rating",
+        "label": "80 mm Non return valve of 300# Rating"
+      },
+      {
+        "value": "Flap type NRV",
+        "label": "Flap type NRV"
+      },
+      {
+        "value": "NC Valve Short",
+        "label": "NC Valve Short"
+      },
+      {
+        "value": "NRV",
+        "label": "NRV"
+      },
+      {
+        "value": "NRV 3/4\"",
+        "label": "NRV 3/4\""
+      },
+      {
+        "value": "NRV Valve 1/2 inch",
+        "label": "NRV Valve 1/2 inch"
+      },
+      {
+        "value": "VALSTOP CHECK VALVE 1/2",
+        "label": "VALSTOP CHECK VALVE 1/2"
+      },
+      {
+        "value": "Valstop Foot valve Enolgas-1/2\"",
+        "label": "Valstop Foot valve Enolgas-1/2\""
+      },
+      {
+        "value": "Valstop Nrv Enolgas Make-3/4\"",
+        "label": "Valstop Nrv Enolgas Make-3/4\""
+      },
+      {
+        "value": "'L&T/LTV' Aquaseal PN10 C I Body & Disc Wafer Type Butterfly Valve",
+        "label": "'L&T/LTV' Aquaseal PN10 C I Body & Disc Wafer Type Butterfly Valve"
+      },
+      {
+        "value": "25mm CI Butterfly Valve",
+        "label": "25mm CI Butterfly Valve"
+      },
+      {
+        "value": "40mm CI Butterfly Valve",
+        "label": "40mm CI Butterfly Valve"
+      },
+      {
+        "value": "50mm Class 150 Cast Iron Butterfly Valve",
+        "label": "50mm Class 150 Cast Iron Butterfly Valve"
+      },
+      {
+        "value": "65MM Butterfly Valve (Wafer Type) PN 1.6 with S.G  Iron Disc",
+        "label": "65MM Butterfly Valve (Wafer Type) PN 1.6 with S.G Iron Disc"
+      },
+      {
+        "value": "80mm Class 150 Cast Iron Butterfly Valve",
+        "label": "80mm Class 150 Cast Iron Butterfly Valve"
+      },
+      {
+        "value": "ButterflyValve 3/8''",
+        "label": "ButterflyValve 3/8''"
+      },
+      {
+        "value": "Manual butterfly valve",
+        "label": "Manual butterfly valve"
+      },
+      {
+        "value": "LIMITING ORIFICE VALVE",
+        "label": "LIMITING ORIFICE VALVE"
+      },
+      {
+        "value": "Over Pressure Shut-Off valve with Bypass skid",
+        "label": "Over Pressure Shut-Off valve with Bypass skid"
+      },
+      {
+        "value": "Pop Action Valve",
+        "label": "Pop Action Valve"
+      },
+      {
+        "value": "WESMAN 1807-1 (1'') LIMITING ORIFICE VALVE",
+        "label": "WESMAN 1807-1 (1'') LIMITING ORIFICE VALVE"
+      },
+      {
+        "value": "'L&T/LTV' 800 LBS CS (WCB) BALL VALVE",
+        "label": "'L&T/LTV' 800 LBS CS (WCB) BALL VALVE"
+      },
+      {
+        "value": "1 1/2 inch Carbon Steel Ball Valve Flanged - L&T make",
+        "label": "1 1/2 inch Carbon Steel Ball Valve Flanged - L&T make"
+      },
+      {
+        "value": "1 inch L & T Ball Valve",
+        "label": "1 inch L & T Ball Valve"
+      },
+      {
+        "value": "15MM - A-105 800# 3PC BALL VALVE Threaded",
+        "label": "15MM - A-105 800# 3PC BALL VALVE Threaded"
+      },
+      {
+        "value": "2 inch Carbon Steel Ball Valve Flanged - L&T make",
+        "label": "2 inch Carbon Steel Ball Valve Flanged - L&T make"
+      },
+      {
+        "value": "20MM -A-105 800# 3PC BALL VALVE 5/E",
+        "label": "20MM -A-105 800# 3PC BALL VALVE 5/E"
+      },
+      {
+        "value": "25MM - A-105 800# 3PC BALL VALVE Socket Welded",
+        "label": "25MM - A-105 800# 3PC BALL VALVE Socket Welded"
+      },
+      {
+        "value": "25MM Ball Valve Single Piece Flanged Firesafe WCB (CS) ASA150",
+        "label": "25MM Ball Valve Single Piece Flanged Firesafe WCB (CS) ASA150"
+      },
+      {
+        "value": "25mm L&T Three Piece Socket Welded Ball Valve",
+        "label": "25mm L&T Three Piece Socket Welded Ball Valve"
+      },
+      {
+        "value": "3 inch Carbon Steel Ball Valve Flanged - L&T make",
+        "label": "3 inch Carbon Steel Ball Valve Flanged - L&T make"
+      },
+      {
+        "value": "40 MM Three Piece Carbon Steel Fire-safe Ball Valve",
+        "label": "40 MM Three Piece Carbon Steel Fire-safe Ball Valve"
+      },
+      {
+        "value": "40MM - A-105 800# 3PC BALL VALVE Socket welded",
+        "label": "40MM - A-105 800# 3PC BALL VALVE Socket welded"
+      },
+      {
+        "value": "40MM Cast steel ball valve S/W Others",
+        "label": "40MM Cast steel ball valve S/W Others"
+      },
+      {
+        "value": "40MM Two Piece Carbon Steel Fire-safe #150 Flanged Ball Valves",
+        "label": "40MM Two Piece Carbon Steel Fire-safe #150 Flanged Ball Valves"
+      },
+      {
+        "value": "50MM L&T Single Piece Carbon Steel Firesafe ASA 150 Flanged Ball Valve",
+        "label": "50MM L&T Single Piece Carbon Steel Firesafe ASA 150 Flanged Ball Valve"
+      },
+      {
+        "value": "Ball Valve",
+        "label": "Ball Valve"
+      },
+      {
+        "value": "BALL VALVE 1\" FOR GAS/AIR SCREWED-TYPE",
+        "label": "BALL VALVE 1\" FOR GAS/AIR SCREWED-TYPE"
+      },
+      {
+        "value": "C.S ball Valve 1\" DRP",
+        "label": "C.S ball Valve 1\" DRP"
+      },
+      {
+        "value": "AUTO DRAIN VALVE WITH DIGITAL TIMER",
+        "label": "AUTO DRAIN VALVE WITH DIGITAL TIMER"
+      },
+      {
+        "value": "AUTODRAIN VALVE WITH DIGITAL TIMER",
+        "label": "AUTODRAIN VALVE WITH DIGITAL TIMER"
+      },
+      {
+        "value": "Bleed valve 3/8",
+        "label": "Bleed valve 3/8"
+      },
+      {
+        "value": "BOILER MOUNTED VALVES",
+        "label": "BOILER MOUNTED VALVES"
+      },
+      {
+        "value": "Deluge Valve",
+        "label": "Deluge Valve"
+      },
+      {
+        "value": "Deluge Valve -A, 80 NB, Flanged ANSI B16.1, with DI Clapper (Catalogue No. HD 101)",
+        "label": "Deluge Valve -A, 80 NB, Flanged ANSI B16.1, with DI Clapper (Catalogue No. HD 101)"
+      },
+      {
+        "value": "Diaphragm Valve",
+        "label": "Diaphragm Valve"
+      },
+      {
+        "value": "GAS VALVE 3/8",
+        "label": "GAS VALVE 3/8"
+      },
+      {
+        "value": "RECOVERY FOR VALVE DAMAGE",
+        "label": "RECOVERY FOR VALVE DAMAGE"
+      },
+      {
+        "value": "Valves",
+        "label": "Valves"
+      },
+      {
+        "value": "Flow Right Mini Plug & Use Liquid Off-take  System WBC60V1212C",
+        "label": "Flow Right Mini Plug & Use Liquid Off-take System WBC60V1212C"
+      },
+      {
+        "value": "Flow Right Mini Plug & Use Liquid Off-take System WBC30M55",
+        "label": "Flow Right Mini Plug & Use Liquid Off-take System WBC30M55"
+      },
+      {
+        "value": "Flow Right Mini Plug & Use Liquid Off-take System WBC50M1010",
+        "label": "Flow Right Mini Plug & Use Liquid Off-take System WBC50M1010"
+      },
+      {
+        "value": "MLC Pipe 15 meters with standard fittings for SRV Vent Line for FlowRight mini",
+        "label": "MLC Pipe 15 meters with standard fittings for SRV Vent Line for FlowRight mini"
+      },
+      {
+        "value": "Supply and fabrication of 100 MM MS pipes including errection",
+        "label": "Supply and fabrication of 100 MM MS pipes including errection"
+      },
+      {
+        "value": "Supply and fabrication of 125 MM MS pipes including errection",
+        "label": "Supply and fabrication of 125 MM MS pipes including errection"
+      },
+      {
+        "value": "1 Metre Suraksha Hose pipe 3/8",
+        "label": "1 Metre Suraksha Hose pipe 3/8"
+      },
+      {
+        "value": "1 Metre Suraksha Hose pipe 7/8",
+        "label": "1 Metre Suraksha Hose pipe 7/8"
+      },
+      {
+        "value": "1.5 Metre Suraksha Hose pipe 3/8",
+        "label": "1.5 Metre Suraksha Hose pipe 3/8"
+      },
+      {
+        "value": "1.5 Metre Suraksha Hose pipe 7/8",
+        "label": "1.5 Metre Suraksha Hose pipe 7/8"
+      },
+      {
+        "value": "3 Feet Hose Pipe",
+        "label": "3 Feet Hose Pipe"
+      },
+      {
+        "value": "3/8 Suraksha Hose Pipe",
+        "label": "3/8 Suraksha Hose Pipe"
+      },
+      {
+        "value": "40 mm Unloading Hose",
+        "label": "40 mm Unloading Hose"
+      },
+      {
+        "value": "5/8 Industrial Hose Pipe",
+        "label": "5/8 Industrial Hose Pipe"
+      },
+      {
+        "value": "50 mm Unloading Hose",
+        "label": "50 mm Unloading Hose"
+      },
+      {
+        "value": "FLEXIBLE MS AIR HOSE 1-1/2'' BSPX 500 MM WITH CONNECTOR",
+        "label": "FLEXIBLE MS AIR HOSE 1-1/2'' BSPX 500 MM WITH CONNECTOR"
+      },
+      {
+        "value": "Hose Pipe",
+        "label": "Hose Pipe"
+      },
+      {
+        "value": "Hydrolic Hose Pipe",
+        "label": "Hydrolic Hose Pipe"
+      },
+      {
+        "value": "QRC Coupling - Male",
+        "label": "QRC Coupling - Male"
+      },
+      {
+        "value": "QRC Coupling as per ISO 14245",
+        "label": "QRC Coupling as per ISO 14245"
+      },
+      {
+        "value": "Quick Connect Coupling",
+        "label": "Quick Connect Coupling"
+      },
+      {
+        "value": "R1 3/4 Hose pipe 1.5mtr",
+        "label": "R1 3/4 Hose pipe 1.5mtr"
+      },
+      {
+        "value": "R1 3/4X3/4 Hose Pipe 1mtr",
+        "label": "R1 3/4X3/4 Hose Pipe 1mtr"
+      },
+      {
+        "value": "25.NB SOCKET WELDING 90* ELBOW 3000#.",
+        "label": "25.NB SOCKET WELDING 90* ELBOW 3000#."
+      },
+      {
+        "value": "3.15 welding rod",
+        "label": "3.15 welding rod"
+      },
+      {
+        "value": "cutting dish bosch 14''",
+        "label": "cutting dish bosch 14''"
+      },
+      {
+        "value": "NBP Electrode BPN18 R-20178571",
+        "label": "NBP Electrode BPN18 R-20178571"
+      },
+      {
+        "value": "Rods",
+        "label": "Rods"
+      },
+      {
+        "value": "Taparia socket bit",
+        "label": "Taparia socket bit"
+      },
+      {
+        "value": "Teflon Tape",
+        "label": "Teflon Tape"
+      },
+      {
+        "value": "Welding Black Glass",
+        "label": "Welding Black Glass"
+      },
+      {
+        "value": "Welding Electrode 3.15X350 MM(8 Packets)",
+        "label": "Welding Electrode 3.15X350 MM(8 Packets)"
+      },
+      {
+        "value": "Welding electrode packet",
+        "label": "Welding electrode packet"
+      },
+      {
+        "value": "welding glass plate",
+        "label": "welding glass plate"
+      },
+      {
+        "value": "WELDING HEAD SCREN",
+        "label": "WELDING HEAD SCREN"
+      },
+      {
+        "value": "welding helmet",
+        "label": "welding helmet"
+      },
+      {
+        "value": "welding holder",
+        "label": "welding holder"
+      },
+      {
+        "value": "Welding Machine",
+        "label": "Welding Machine"
+      },
+      {
+        "value": "Welding Rod",
+        "label": "Welding Rod"
+      },
+      {
+        "value": "Welding Rod 3.15mm",
+        "label": "Welding Rod 3.15mm"
+      },
+      {
+        "value": "1 inch MS Flange",
+        "label": "1 inch MS Flange"
+      },
+      {
+        "value": "20MM MS Flange ASA 150",
+        "label": "20MM MS Flange ASA 150"
+      },
+      {
+        "value": "25mm MS FLANGE ASA 150",
+        "label": "25mm MS FLANGE ASA 150"
+      },
+      {
+        "value": "40MM MS Dummy Flange ASA 150",
+        "label": "40MM MS Dummy Flange ASA 150"
+      },
+      {
+        "value": "40MM MS Flange ASA 150",
+        "label": "40MM MS Flange ASA 150"
+      },
+      {
+        "value": "50MM MS Dummy Flange ASA 150",
+        "label": "50MM MS Dummy Flange ASA 150"
+      },
+      {
+        "value": "50MM MS Flange ASA 150",
+        "label": "50MM MS Flange ASA 150"
+      },
+      {
+        "value": "65MM MS Flange ASA 150",
+        "label": "65MM MS Flange ASA 150"
+      },
+      {
+        "value": "80MM M.S. Siplon Flange ASA 150",
+        "label": "80MM M.S. Siplon Flange ASA 150"
+      },
+      {
+        "value": "Flange",
+        "label": "Flange"
+      },
+      {
+        "value": "Flange 25mm",
+        "label": "Flange 25mm"
+      },
+      {
+        "value": "flange 40mm",
+        "label": "flange 40mm"
+      },
+      {
+        "value": "flange 50mm",
+        "label": "flange 50mm"
+      },
+      {
+        "value": "Gasket 40mm",
+        "label": "Gasket 40mm"
+      },
+      {
+        "value": "IBR Flange Asa Class 150",
+        "label": "IBR Flange Asa Class 150"
+      },
+      {
+        "value": "M.S FLANGE 1.5\"",
+        "label": "M.S FLANGE 1.5\""
+      },
+      {
+        "value": "Miscellaneous items like Nails, flanges, dummy, sockets",
+        "label": "Miscellaneous items like Nails, flanges, dummy, sockets"
+      },
+      {
+        "value": "MS Flange",
+        "label": "MS Flange"
+      },
+      {
+        "value": "Ms Flange 1\" (’c’ Class)",
+        "label": "Ms Flange 1\" (’c’ Class)"
+      },
+      {
+        "value": "MS FLANGE 2\"",
+        "label": "MS FLANGE 2\""
+      },
+      {
+        "value": "MS FLANGE ASA 150 40MM",
+        "label": "MS FLANGE ASA 150 40MM"
+      },
+      {
+        "value": "ms flange Asa Class 150",
+        "label": "ms flange Asa Class 150"
+      },
+      {
+        "value": "MS Flange Asa Hy 250mm",
+        "label": "MS Flange Asa Hy 250mm"
+      },
+      {
+        "value": "Spiral Wound Metallic Gasket",
+        "label": "Spiral Wound Metallic Gasket"
+      },
+      {
+        "value": "1\" LPS Hex Nipple",
+        "label": "1\" LPS Hex Nipple"
+      },
+      {
+        "value": "10MM MS Forged Hex Nipple",
+        "label": "10MM MS Forged Hex Nipple"
+      },
+      {
+        "value": "1M.S Nipple 1/2\" x 6\"",
+        "label": "1M.S Nipple 1/2\" x 6\""
+      },
+      {
+        "value": "1X9 GI Nipple",
+        "label": "1X9 GI Nipple"
+      },
+      {
+        "value": "20MM MS Forged Hex Nipple",
+        "label": "20MM MS Forged Hex Nipple"
+      },
+      {
+        "value": "20mm X 225mm M.S Nipple C Class",
+        "label": "20mm X 225mm M.S Nipple C Class"
+      },
+      {
+        "value": "3/4X6 MS Nipple",
+        "label": "3/4X6 MS Nipple"
+      },
+      {
+        "value": "50mm X 150mm M.S Nipple C Class",
+        "label": "50mm X 150mm M.S Nipple C Class"
+      },
+      {
+        "value": "Fulx1/2\"Schedue Collor Seamless Nipples",
+        "label": "Fulx1/2\"Schedue Collor Seamless Nipples"
+      },
+      {
+        "value": "Hex Nipple",
+        "label": "Hex Nipple"
+      },
+      {
+        "value": "Hex Nipple 1\"",
+        "label": "Hex Nipple 1\""
+      },
+      {
+        "value": "Hex Nipple 1''",
+        "label": "Hex Nipple 1''"
+      },
+      {
+        "value": "Hex Nipple 3/8",
+        "label": "Hex Nipple 3/8"
+      },
+      {
+        "value": "Hex Nipple 50MM",
+        "label": "Hex Nipple 50MM"
+      },
+      {
+        "value": "Hyd Hex Nipple 40mm",
+        "label": "Hyd Hex Nipple 40mm"
+      },
+      {
+        "value": "M S Hex Nipple 1\"x 1/2\"",
+        "label": "M S Hex Nipple 1\"x 1/2\""
+      },
+      {
+        "value": "M.S Hex Nipple 1/2 x 3/8",
+        "label": "M.S Hex Nipple 1/2 x 3/8"
+      },
+      {
+        "value": "M.S Nipple 1\"X6\"",
+        "label": "M.S Nipple 1\"X6\""
+      },
+      {
+        "value": "M.S Nipple 3/4\" x 6\"",
+        "label": "M.S Nipple 3/4\" x 6\""
+      },
+      {
+        "value": "MS Hex Nipple 1/2''",
+        "label": "MS Hex Nipple 1/2''"
+      },
+      {
+        "value": "MS HEX NIPPLE 3/4\"",
+        "label": "MS HEX NIPPLE 3/4\""
+      },
+      {
+        "value": "MS Nipple - 1.5\"x9\"",
+        "label": "MS Nipple - 1.5\"x9\""
+      },
+      {
+        "value": "MS NIPPLE 1 X 9",
+        "label": "MS NIPPLE 1 X 9"
+      },
+      {
+        "value": "MS NIPPLE 1.5\" X 9\"",
+        "label": "MS NIPPLE 1.5\" X 9\""
+      },
+      {
+        "value": "Nipple 150mm Long x 25mm",
+        "label": "Nipple 150mm Long x 25mm"
+      },
+      {
+        "value": "SS Hex 1/2 X 1/4",
+        "label": "SS Hex 1/2 X 1/4"
+      },
+      {
+        "value": "ADAPTOR 1\" X 1\"",
+        "label": "ADAPTOR 1\" X 1\""
+      },
+      {
+        "value": "ADAPTOR 1/4 X 1/4",
+        "label": "ADAPTOR 1/4 X 1/4"
+      },
+      {
+        "value": "Adaptor 25.6mm",
+        "label": "Adaptor 25.6mm"
+      },
+      {
+        "value": "Adaptor 3/8x3/8",
+        "label": "Adaptor 3/8x3/8"
+      },
+      {
+        "value": "HYDROLIC ADAPTOR 1/2 X 1/2",
+        "label": "HYDROLIC ADAPTOR 1/2 X 1/2"
+      },
+      {
+        "value": "TVL 3/8 inch Adapter",
+        "label": "TVL 3/8 inch Adapter"
+      },
+      {
+        "value": "1 GI Clamp",
+        "label": "1 GI Clamp"
+      },
+      {
+        "value": "1 Inch Clamp",
+        "label": "1 Inch Clamp"
+      },
+      {
+        "value": "1''/25MM U bolts nuts &/ U Clamps",
+        "label": "1''/25MM U bolts nuts &/ U Clamps"
+      },
+      {
+        "value": "11/2''/40MM U  Bolts & Nuts/ U Clamps",
+        "label": "11/2''/40MM U Bolts & Nuts/ U Clamps"
+      },
+      {
+        "value": "2 Universal Clamp",
+        "label": "2 Universal Clamp"
+      },
+      {
+        "value": "4 Wall Bracket",
+        "label": "4 Wall Bracket"
+      },
+      {
+        "value": "6 wall Bracket",
+        "label": "6 wall Bracket"
+      },
+      {
+        "value": "8X1mtr Tai Rod",
+        "label": "8X1mtr Tai Rod"
+      },
+      {
+        "value": "Clamp 1\" x 2\"",
+        "label": "Clamp 1\" x 2\""
+      },
+      {
+        "value": "Clamp 1.5\"",
+        "label": "Clamp 1.5\""
+      },
+      {
+        "value": "Fabrication of brackets",
+        "label": "Fabrication of brackets"
+      },
+      {
+        "value": "Fabrication of roof pipe",
+        "label": "Fabrication of roof pipe"
+      },
+      {
+        "value": "GI U Clamp",
+        "label": "GI U Clamp"
+      },
+      {
+        "value": "Grouting of brackets",
+        "label": "Grouting of brackets"
+      },
+      {
+        "value": "Stand for Mainfold & Pipe Supports",
+        "label": "Stand for Mainfold & Pipe Supports"
+      },
+      {
+        "value": "HEX BOLT 12 X 50",
+        "label": "HEX BOLT 12 X 50"
+      },
+      {
+        "value": "HEX NUT 1/2\"",
+        "label": "HEX NUT 1/2\""
+      },
+      {
+        "value": "HEX NUT BOLT & WASHER 1/2X50",
+        "label": "HEX NUT BOLT & WASHER 1/2X50"
+      },
+      {
+        "value": "MS Hex Bolt FT 1/4 X Associated Sizes",
+        "label": "MS Hex Bolt FT 1/4 X Associated Sizes"
+      },
+      {
+        "value": "1 inch Forged Bends",
+        "label": "1 inch Forged Bends"
+      },
+      {
+        "value": "1 inch Forged Tee",
+        "label": "1 inch Forged Tee"
+      },
+      {
+        "value": "100MM Mild Steel 'C' Class ERW Piping",
+        "label": "100MM Mild Steel 'C' Class ERW Piping"
+      },
+      {
+        "value": "100mm X 50mm MS B/W Reducer C Class",
+        "label": "100mm X 50mm MS B/W Reducer C Class"
+      },
+      {
+        "value": "10MM MS Forged Socket Threaded",
+        "label": "10MM MS Forged Socket Threaded"
+      },
+      {
+        "value": "150 Mild Steel 'C' Class ERW Piping",
+        "label": "150 Mild Steel 'C' Class ERW Piping"
+      },
+      {
+        "value": "20MM Mild Steel SCH80 Seamless Pipeline",
+        "label": "20MM Mild Steel SCH80 Seamless Pipeline"
+      },
+      {
+        "value": "20MM MS Forged Socket Weld Elbow",
+        "label": "20MM MS Forged Socket Weld Elbow"
+      },
+      {
+        "value": "20MM MS Forged Socket Weld Tee",
+        "label": "20MM MS Forged Socket Weld Tee"
+      },
+      {
+        "value": "20MM NB 'C' Heavy Jindal Steel Tubes",
+        "label": "20MM NB 'C' Heavy Jindal Steel Tubes"
+      },
+      {
+        "value": "25 NB NPS SOCKET - WEDING TEE 3000#.",
+        "label": "25 NB NPS SOCKET - WEDING TEE 3000#."
+      },
+      {
+        "value": "25MM Mild Steel 'C' Class ERW Pipeline",
+        "label": "25MM Mild Steel 'C' Class ERW Pipeline"
+      },
+      {
+        "value": "25MM Mild Steel SCH80 Seamless Pipeline",
+        "label": "25MM Mild Steel SCH80 Seamless Pipeline"
+      },
+      {
+        "value": "25MM MS forged Socket Weld Elbow",
+        "label": "25MM MS forged Socket Weld Elbow"
+      },
+      {
+        "value": "25MM MS Forged Socket Weld Tee",
+        "label": "25MM MS Forged Socket Weld Tee"
+      },
+      {
+        "value": "25MM NB ’C’ HEAVY MS JINDAL STEEL TUBES",
+        "label": "25MM NB ’C’ HEAVY MS JINDAL STEEL TUBES"
+      },
+      {
+        "value": "25MM Socket Weld Elbow",
+        "label": "25MM Socket Weld Elbow"
+      },
+      {
+        "value": "40MM MS Forged Socket Weld Elbow",
+        "label": "40MM MS Forged Socket Weld Elbow"
+      },
+      {
+        "value": "40MM NB 'C' Heavy MS Jindal Steel Tubes",
+        "label": "40MM NB 'C' Heavy MS Jindal Steel Tubes"
+      },
+      {
+        "value": "40MM Socket Weld Elbow",
+        "label": "40MM Socket Weld Elbow"
+      },
+      {
+        "value": "40MM Socket Weld TEE",
+        "label": "40MM Socket Weld TEE"
+      },
+      {
+        "value": "40X25MM MS FORGED RED SOCKET",
+        "label": "40X25MM MS FORGED RED SOCKET"
+      },
+      {
+        "value": "50MM Mild Steel 'C' Class Pipeline",
+        "label": "50MM Mild Steel 'C' Class Pipeline"
+      },
+      {
+        "value": "50MM MS Forged Socket Weld Elbow",
+        "label": "50MM MS Forged Socket Weld Elbow"
+      },
+      {
+        "value": "50MM MS Forged Socket Weld Tee",
+        "label": "50MM MS Forged Socket Weld Tee"
+      },
+      {
+        "value": "65MM Mild Steel 'C' Class Pipeline",
+        "label": "65MM Mild Steel 'C' Class Pipeline"
+      },
+      {
+        "value": "80MM Mild Steel 'C' Class ERW Pipeline",
+        "label": "80MM Mild Steel 'C' Class ERW Pipeline"
+      },
+      {
+        "value": "80mm X 40mm MS B/W Reducer C Class",
+        "label": "80mm X 40mm MS B/W Reducer C Class"
+      },
+      {
+        "value": "Elbow 40MM",
+        "label": "Elbow 40MM"
+      },
+      {
+        "value": "GI B/W Elbow 80mm",
+        "label": "GI B/W Elbow 80mm"
+      },
+      {
+        "value": "IBR Reducer 3X4",
+        "label": "IBR Reducer 3X4"
+      },
+      {
+        "value": "M.S Elbow 1/2 \"THR",
+        "label": "M.S Elbow 1/2 \"THR"
+      },
+      {
+        "value": "M.S Forged Socket 1/2\"",
+        "label": "M.S Forged Socket 1/2\""
+      },
+      {
+        "value": "M.S Forged Socket 3/8\"",
+        "label": "M.S Forged Socket 3/8\""
+      },
+      {
+        "value": "M.S Socket 1/2\"",
+        "label": "M.S Socket 1/2\""
+      },
+      {
+        "value": "M.S Tee 1/2 ThrMS",
+        "label": "M.S Tee 1/2 ThrMS"
+      },
+      {
+        "value": "MS forged Socket 3/4\"",
+        "label": "MS forged Socket 3/4\""
+      },
+      {
+        "value": "MS R SOCKET 1.5\" X 1\"",
+        "label": "MS R SOCKET 1.5\" X 1\""
+      },
+      {
+        "value": "MS REDUCER 1.5\" X 1\"",
+        "label": "MS REDUCER 1.5\" X 1\""
+      },
+      {
+        "value": "MS S/W Socket 25mm",
+        "label": "MS S/W Socket 25mm"
+      },
+      {
+        "value": "MS S/Weld Bend 25mm",
+        "label": "MS S/Weld Bend 25mm"
+      },
+      {
+        "value": "MS Short Bend 3/4'",
+        "label": "MS Short Bend 3/4'"
+      },
+      {
+        "value": "MS SOCKET 1/2\"",
+        "label": "MS SOCKET 1/2\""
+      },
+      {
+        "value": "MS SOCKET 1/4\"",
+        "label": "MS SOCKET 1/4\""
+      },
+      {
+        "value": "Ms Socket 3/8x3/8",
+        "label": "Ms Socket 3/8x3/8"
+      },
+      {
+        "value": "MS SW ELBOW 1.5\"",
+        "label": "MS SW ELBOW 1.5\""
+      },
+      {
+        "value": "MS SW REDUCER 2\" x 1\"",
+        "label": "MS SW REDUCER 2\" x 1\""
+      },
+      {
+        "value": "MS SW TEE 40 MM",
+        "label": "MS SW TEE 40 MM"
+      },
+      {
+        "value": "MS SWL ELBOW 1\"",
+        "label": "MS SWL ELBOW 1\""
+      },
+      {
+        "value": "MS TEE 1\"",
+        "label": "MS TEE 1\""
+      },
+      {
+        "value": "socket",
+        "label": "socket"
+      },
+      {
+        "value": "SS Elbow",
+        "label": "SS Elbow"
+      },
+      {
+        "value": "SS IC Socket 1/2",
+        "label": "SS IC Socket 1/2"
+      },
+      {
+        "value": "SS Sockets 3/8''",
+        "label": "SS Sockets 3/8''"
+      },
+      {
+        "value": "SS TEE",
+        "label": "SS TEE"
+      },
+      {
+        "value": "SS Union",
+        "label": "SS Union"
+      },
+      {
+        "value": "1 inch Seamless Pipe 25mm",
+        "label": "1 inch Seamless Pipe 25mm"
+      },
+      {
+        "value": "20MM Seamless Pipes Sch 80MSL/Jindal",
+        "label": "20MM Seamless Pipes Sch 80MSL/Jindal"
+      },
+      {
+        "value": "25mm GI 'B' Class Pipeline",
+        "label": "25mm GI 'B' Class Pipeline"
+      },
+      {
+        "value": "25MM SEAM LESS PIPES SCH 80 MSL/ JINDAL",
+        "label": "25MM SEAM LESS PIPES SCH 80 MSL/ JINDAL"
+      },
+      {
+        "value": "25MM SS316L ERW Pipeline",
+        "label": "25MM SS316L ERW Pipeline"
+      },
+      {
+        "value": "50mm GI 'B' Class Pipeline",
+        "label": "50mm GI 'B' Class Pipeline"
+      },
+      {
+        "value": "80mm GI 'B' Class Pipeline",
+        "label": "80mm GI 'B' Class Pipeline"
+      },
+      {
+        "value": "SEAMLESS PIPE 25 MM",
+        "label": "SEAMLESS PIPE 25 MM"
+      },
+      {
+        "value": "SS PIPE 316",
+        "label": "SS PIPE 316"
+      },
+      {
+        "value": "MS SQUARE SECTION PIPES 50 x 50 x 3 MM",
+        "label": "MS SQUARE SECTION PIPES 50 x 50 x 3 MM"
+      },
+      {
+        "value": "MS SQUARE SECTION PIPES 72 x 72 x 4 MM",
+        "label": "MS SQUARE SECTION PIPES 72 x 72 x 4 MM"
+      },
+      {
+        "value": "100mm Dia (SCH 80)",
+        "label": "100mm Dia (SCH 80)"
+      },
+      {
+        "value": "25 mm Dia (SCH 80)",
+        "label": "25 mm Dia (SCH 80)"
+      },
+      {
+        "value": "25.NB ROUND SCH 80 PIPE SEMLESS.",
+        "label": "25.NB ROUND SCH 80 PIPE SEMLESS."
+      },
+      {
+        "value": "40 mm Dia (SCH 80)",
+        "label": "40 mm Dia (SCH 80)"
+      },
+      {
+        "value": "50 mm Dia (SCH 80)",
+        "label": "50 mm Dia (SCH 80)"
+      },
+      {
+        "value": "MS PIPE SEAMLESS SCH-80 025MM (1\")",
+        "label": "MS PIPE SEAMLESS SCH-80 025MM (1\")"
+      },
+      {
+        "value": "1/2 inch pipeline",
+        "label": "1/2 inch pipeline"
+      },
+      {
+        "value": "Level Pipe",
+        "label": "Level Pipe"
+      },
+      {
+        "value": "MS PIPE \"C\" 040 MM (1.5\")",
+        "label": "MS PIPE \"C\" 040 MM (1.5\")"
+      },
+      {
+        "value": "MS PIPE 1\" C CLASS",
+        "label": "MS PIPE 1\" C CLASS"
+      },
+      {
+        "value": "MS PIPE 1.5\" (’C’ CLASS)",
+        "label": "MS PIPE 1.5\" (’C’ CLASS)"
+      },
+      {
+        "value": "MS PIPES 73066100",
+        "label": "MS PIPES 73066100"
+      },
+      {
+        "value": "PIPE",
+        "label": "PIPE"
+      },
+      {
+        "value": "[600101] Carton Box Cost forProduct",
+        "label": "[600101] Carton Box Cost forProduct"
+      },
+      {
+        "value": "[620001] Insurance @ 0.15%Insurance for Product items at0.15% of Basic Cost",
+        "label": "[620001] Insurance @ 0.15%Insurance for Product items at0.15% of Basic Cost"
+      },
+      {
+        "value": "Landis GYR G10 With MS Fittings",
+        "label": "Landis GYR G10 With MS Fittings"
+      },
+      {
+        "value": "Magnetel Liquid Level Gauge with remote readout and display from Rouchester Guages Int.",
+        "label": "Magnetel Liquid Level Gauge with remote readout and display from Rouchester Guages Int."
+      },
+      {
+        "value": "Side Mounted Magnetic Float Type Level  Switch (SMT-SS316-FLP",
+        "label": "Side Mounted Magnetic Float Type Level Switch (SMT-SS316-FLP"
+      },
+      {
+        "value": "2\" Flow meter Bypass skid",
+        "label": "2\" Flow meter Bypass skid"
+      },
+      {
+        "value": "[270213] Gas Flow Meter M1010 (1.5 Bar)",
+        "label": "[270213] Gas Flow Meter M1010 (1.5 Bar)"
+      },
+      {
+        "value": "Electronic Volume Converter for Rotary Gas Meter ELCOR",
+        "label": "Electronic Volume Converter for Rotary Gas Meter ELCOR"
+      },
+      {
+        "value": "Electronic Volume Converter for Rotary Gas Meter MACBAT 5",
+        "label": "Electronic Volume Converter for Rotary Gas Meter MACBAT 5"
+      },
+      {
+        "value": "G65 DN50 FMG RPD Flowmeter",
+        "label": "G65 DN50 FMG RPD Flowmeter"
+      },
+      {
+        "value": "Manual Hydraulic Stacker 1 Ton 1.6 meter",
+        "label": "Manual Hydraulic Stacker 1 Ton 1.6 meter"
+      },
+      {
+        "value": "Rotary Gas Flow Meter G160 | DN80 | Qmax 250 M3",
+        "label": "Rotary Gas Flow Meter G160 | DN80 | Qmax 250 M3"
+      },
+      {
+        "value": "Rotary Gas Flow Meter G40 | DN40",
+        "label": "Rotary Gas Flow Meter G40 | DN40"
+      },
+      {
+        "value": "Rotary Gas Flow Meter G65 | DN50 | Qmax 100 NM3",
+        "label": "Rotary Gas Flow Meter G65 | DN50 | Qmax 100 NM3"
+      },
+      {
+        "value": "Pressure Transmitter",
+        "label": "Pressure Transmitter"
+      },
+      {
+        "value": "Pressure Transmitter - Analogue & Flameproof",
+        "label": "Pressure Transmitter - Analogue & Flameproof"
+      },
+      {
+        "value": "Pressure Transmitter - Digital & Flameproof",
+        "label": "Pressure Transmitter - Digital & Flameproof"
+      },
+      {
+        "value": "DPG/ DPI INDICATOR",
+        "label": "DPG/ DPI INDICATOR"
+      },
+      {
+        "value": "DPG/DPI INDICATOR",
+        "label": "DPG/DPI INDICATOR"
+      },
+      {
+        "value": "Pressure Switch -  2 To 14Kg/Cm Range",
+        "label": "Pressure Switch - 2 To 14Kg/Cm Range"
+      },
+      {
+        "value": "Pressure Switch - O.7 To 7Kg/Cm Range",
+        "label": "Pressure Switch - O.7 To 7Kg/Cm Range"
+      },
+      {
+        "value": "Pressure Switch assembly",
+        "label": "Pressure Switch assembly"
+      },
+      {
+        "value": "Pressure Switch SKU : SVAP-0004 Make: Danfoss 0-10 kg",
+        "label": "Pressure Switch SKU : SVAP-0004 Make: Danfoss 0-10 kg"
+      },
+      {
+        "value": "Pressure Switch SKU : SVAP-0004 Make: Danfoss 0-4 kg",
+        "label": "Pressure Switch SKU : SVAP-0004 Make: Danfoss 0-4 kg"
+      },
+      {
+        "value": "Temperature Gauge",
+        "label": "Temperature Gauge"
+      },
+      {
+        "value": "0-6000MMWC Pressure Gauge",
+        "label": "0-6000MMWC Pressure Gauge"
+      },
+      {
+        "value": "Capsule Pressure Gauge",
+        "label": "Capsule Pressure Gauge"
+      },
+      {
+        "value": "Gauge",
+        "label": "Gauge"
+      },
+      {
+        "value": "Glycerin Filled Bourdon Tube Pressure Gauge  0 to 21 Kg/cm2",
+        "label": "Glycerin Filled Bourdon Tube Pressure Gauge 0 to 21 Kg/cm2"
+      },
+      {
+        "value": "Glycerin Filled Bourdon Tube Pressure Gauge  0 to 4/10/21 Kg/cm2 as per requirement",
+        "label": "Glycerin Filled Bourdon Tube Pressure Gauge 0 to 4/10/21 Kg/cm2 as per requirement"
+      },
+      {
+        "value": "Industrial Pressure Gauge Akvalo Make",
+        "label": "Industrial Pressure Gauge Akvalo Make"
+      },
+      {
+        "value": "P Gauge 60 psi",
+        "label": "P Gauge 60 psi"
+      },
+      {
+        "value": "Pressure Gauge 0 - 400 m Bar",
+        "label": "Pressure Gauge 0 - 400 m Bar"
+      },
+      {
+        "value": "Pressure Gauge 0-10kg/cm",
+        "label": "Pressure Gauge 0-10kg/cm"
+      },
+      {
+        "value": "Pressure Gauge 10Kg",
+        "label": "Pressure Gauge 10Kg"
+      },
+      {
+        "value": "Pressure Gauge 4Kg",
+        "label": "Pressure Gauge 4Kg"
+      },
+      {
+        "value": "Pressure Gauges",
+        "label": "Pressure Gauges"
+      },
+      {
+        "value": "WAAX4400 Baumer Make Capsul, Gauge SS",
+        "label": "WAAX4400 Baumer Make Capsul, Gauge SS"
+      },
+      {
+        "value": "15mm POP Action Valve 225 Psi with 800# Fire Safe Isolation Ball Valve",
+        "label": "15mm POP Action Valve 225 Psi with 800# Fire Safe Isolation Ball Valve"
+      },
+      {
+        "value": "50 mm Safety Relief Valve",
+        "label": "50 mm Safety Relief Valve"
+      },
+      {
+        "value": "Pop Action Type Safety Relief Valve 16 Bar  with Isolation Valve",
+        "label": "Pop Action Type Safety Relief Valve 16 Bar with Isolation Valve"
+      },
+      {
+        "value": "Safety Relief Pop Action Valve",
+        "label": "Safety Relief Pop Action Valve"
+      },
+      {
+        "value": "Safety Valve",
+        "label": "Safety Valve"
+      },
+      {
+        "value": "Safety Valve 1/2 inch",
+        "label": "Safety Valve 1/2 inch"
+      },
+      {
+        "value": "DN 25MM Slam Shut off Valve",
+        "label": "DN 25MM Slam Shut off Valve"
+      },
+      {
+        "value": "Emergency Stop System",
+        "label": "Emergency Stop System"
+      },
+      {
+        "value": "Gas shut off ball valve",
+        "label": "Gas shut off ball valve"
+      },
+      {
+        "value": "Over Pressure Shut Off Valve 2''",
+        "label": "Over Pressure Shut Off Valve 2''"
+      },
+      {
+        "value": "V-4322 SLAM SHUT-OFF VALVE",
+        "label": "V-4322 SLAM SHUT-OFF VALVE"
+      },
+      {
+        "value": "100 Fire Safe reduce bore Ball valve 150# with single piece construction",
+        "label": "100 Fire Safe reduce bore Ball valve 150# with single piece construction"
+      },
+      {
+        "value": "100 MM 150# Two Piece Fire Safe",
+        "label": "100 MM 150# Two Piece Fire Safe"
+      },
+      {
+        "value": "15MM BSP Fire Safe Design Three Piece 800#  CS Ball Valve",
+        "label": "15MM BSP Fire Safe Design Three Piece 800# CS Ball Valve"
+      },
+      {
+        "value": "15mm CF8 (SS304) Three Piece Fire Safe Design Ball Valve",
+        "label": "15mm CF8 (SS304) Three Piece Fire Safe Design Ball Valve"
+      },
+      {
+        "value": "20MM SW 800# Fire Safe CS Ball Valve",
+        "label": "20MM SW 800# Fire Safe CS Ball Valve"
+      },
+      {
+        "value": "20MM SW 800# Three Piece Fire Safe CS Full  Bore Ball Valve",
+        "label": "20MM SW 800# Three Piece Fire Safe CS Full Bore Ball Valve"
+      },
+      {
+        "value": "25 mm Fire Safe reduce bore Ball valve 300# with single piece construction",
+        "label": "25 mm Fire Safe reduce bore Ball valve 300# with single piece construction"
+      },
+      {
+        "value": "25 MM Three Piece Fire Safe ball valve",
+        "label": "25 MM Three Piece Fire Safe ball valve"
+      },
+      {
+        "value": "25mm 150 Class Fire Safe Ball Valve",
+        "label": "25mm 150 Class Fire Safe Ball Valve"
+      },
+      {
+        "value": "40 mm Fire Safe reduce bore Ball valve 300# with single piece construction",
+        "label": "40 mm Fire Safe reduce bore Ball valve 300# with single piece construction"
+      },
+      {
+        "value": "50 mm Fire Safe reduce bore Ball valve 300# with single piece construction",
+        "label": "50 mm Fire Safe reduce bore Ball valve 300# with single piece construction"
+      },
+      {
+        "value": "50 MM Three Piece Fire Safe Ball Valve",
+        "label": "50 MM Three Piece Fire Safe Ball Valve"
+      },
+      {
+        "value": "Isolating Fire Safe Ball Valve 1\"300#25NB",
+        "label": "Isolating Fire Safe Ball Valve 1\"300#25NB"
+      },
+      {
+        "value": "Fire Create Super.",
+        "label": "Fire Create Super."
+      },
+      {
+        "value": "Fire Extinguisher | ABC Type",
+        "label": "Fire Extinguisher | ABC Type"
+      },
+      {
+        "value": "Fire Extinguisher | CO2 Type",
+        "label": "Fire Extinguisher | CO2 Type"
+      },
+      {
+        "value": "Fire Safety System",
+        "label": "Fire Safety System"
+      },
+      {
+        "value": "GST 1 Loop panel with inbuilt loop card and\nhooter(excluding battery)",
+        "label": "GST 1 Loop panel with inbuilt loop card and hooter(excluding battery)"
+      },
+      {
+        "value": "GST Smoke and heat detector system",
+        "label": "GST Smoke and heat detector system"
+      },
+      {
+        "value": "Standard Response Pendant Sprinklers Bulbs",
+        "label": "Standard Response Pendant Sprinklers Bulbs"
+      },
+      {
+        "value": "Detect Right Fixed Type Gas Detector for LPG /NG (Catalytic sensing)",
+        "label": "Detect Right Fixed Type Gas Detector for LPG /NG (Catalytic sensing)"
+      },
+      {
+        "value": "Hooter - 230V AC",
+        "label": "Hooter - 230V AC"
+      },
+      {
+        "value": "Portable leak detector",
+        "label": "Portable leak detector"
+      },
+      {
+        "value": "RTD Sensor 100mm SKU : VSVAP-RS100",
+        "label": "RTD Sensor 100mm SKU : VSVAP-RS100"
+      },
+      {
+        "value": "Water Level Sensor 150MM SKU : VRSP-W150",
+        "label": "Water Level Sensor 150MM SKU : VRSP-W150"
+      },
+      {
+        "value": "Safety and Standard Operation Procedure Boards",
+        "label": "Safety and Standard Operation Procedure Boards"
+      },
+      {
+        "value": "Cabling for Gas Leak Detection System - Datacable",
+        "label": "Cabling for Gas Leak Detection System - Datacable"
+      },
+      {
+        "value": "CCTV Cable",
+        "label": "CCTV Cable"
+      },
+      {
+        "value": "Instrument Signal cable",
+        "label": "Instrument Signal cable"
+      },
+      {
+        "value": "RTD Cable",
+        "label": "RTD Cable"
+      },
+      {
+        "value": "350 mm tie cable avs",
+        "label": "350 mm tie cable avs"
+      },
+      {
+        "value": "Cable Tray",
+        "label": "Cable Tray"
+      },
+      {
+        "value": "Earthing",
+        "label": "Earthing"
+      },
+      {
+        "value": "Flameproof, Weatherproof Single Light",
+        "label": "Flameproof, Weatherproof Single Light"
+      },
+      {
+        "value": "Control Panel",
+        "label": "Control Panel"
+      },
+      {
+        "value": "CONTROL PANEL BOX ASSEMBLY-of instruments mounted in the panel",
+        "label": "CONTROL PANEL BOX ASSEMBLY-of instruments mounted in the panel"
+      },
+      {
+        "value": "CONTROL PANEL BOX ASSEMBLY-Panel box specification",
+        "label": "CONTROL PANEL BOX ASSEMBLY-Panel box specification"
+      },
+      {
+        "value": "MCB 3 Pole 40 amps",
+        "label": "MCB 3 Pole 40 amps"
+      },
+      {
+        "value": "Starter Cum Control Panel suitable for safe area",
+        "label": "Starter Cum Control Panel suitable for safe area"
+      },
+      {
+        "value": "Blower along with motor 7.5 HP with Ducting",
+        "label": "Blower along with motor 7.5 HP with Ducting"
+      },
+      {
+        "value": "Blower Impeller",
+        "label": "Blower Impeller"
+      },
+      {
+        "value": "Boiler Feed Water Pump And Motor",
+        "label": "Boiler Feed Water Pump And Motor"
+      },
+      {
+        "value": "FEED WATER PUMP ASSEMBLY",
+        "label": "FEED WATER PUMP ASSEMBLY"
+      },
+      {
+        "value": "Pumping Unit",
+        "label": "Pumping Unit"
+      },
+      {
+        "value": "Wesman Blower RSZI - 010",
+        "label": "Wesman Blower RSZI - 010"
+      },
+      {
+        "value": "Boiler Electricals –Pre Wired",
+        "label": "Boiler Electricals –Pre Wired"
+      },
+      {
+        "value": "Construction of CC block masonry with 1:6 cement motor using robo sand",
+        "label": "Construction of CC block masonry with 1:6 cement motor using robo sand"
+      },
+      {
+        "value": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 3x2.5 sqmm (cu)",
+        "label": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 3x2.5 sqmm (cu)"
+      },
+      {
+        "value": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 4x4 sqmm (cu)",
+        "label": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 4x4 sqmm (cu)"
+      },
+      {
+        "value": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 4x6 sqmm (cu)",
+        "label": "1.1 kv Grade XLPE, FRLS Control cables (Armoured) 4x6 sqmm (cu)"
+      },
+      {
+        "value": "1.5 Sqmm 2 core Armored cable",
+        "label": "1.5 Sqmm 2 core Armored cable"
+      },
+      {
+        "value": "1.5 sqmm X3 Core Copper Arm Cable",
+        "label": "1.5 sqmm X3 Core Copper Arm Cable"
+      },
+      {
+        "value": "Armoured Cable 1.5Sqmm X 3Core",
+        "label": "Armoured Cable 1.5Sqmm X 3Core"
+      },
+      {
+        "value": "Cable 6 Sqmm X 2 Core Alluminium",
+        "label": "Cable 6 Sqmm X 2 Core Alluminium"
+      },
+      {
+        "value": "Core Copper Arm Cable",
+        "label": "Core Copper Arm Cable"
+      },
+      {
+        "value": "core copper flexible wire",
+        "label": "core copper flexible wire"
+      },
+      {
+        "value": "Core Copper Sheilded Arm Cable",
+        "label": "Core Copper Sheilded Arm Cable"
+      },
+      {
+        "value": "Electric Wire",
+        "label": "Electric Wire"
+      },
+      {
+        "value": "Polycab PVC Arm Cable",
+        "label": "Polycab PVC Arm Cable"
+      },
+      {
+        "value": "Power and Control Cables - 7 stranded / 0.53 mm dia (1.5 mm2) annealed tinned copper conductors of electrolytic grade copper.",
+        "label": "Power and Control Cables - 7 stranded / 0.53 mm dia (1.5 mm2) annealed tinned copper conductors of electrolytic grade copper."
+      },
+      {
+        "value": "Power and Control Cables - 7 stranded / 0.67 mm dia. (2.5 mm2) annealed tinned copper conductors of electrolytic grade copper.",
+        "label": "Power and Control Cables - 7 stranded / 0.67 mm dia. (2.5 mm2) annealed tinned copper conductors of electrolytic grade copper."
+      },
+      {
+        "value": "Power and Control Cables - 7 stranded/ 4x4 sqmm annealed tinned copper conductors of electrolytic grade copper.",
+        "label": "Power and Control Cables - 7 stranded/ 4x4 sqmm annealed tinned copper conductors of electrolytic grade copper."
+      },
+      {
+        "value": "Power and Control Cables - 7 stranded/ 4x6 sqmm annealed tinned copper conductors of electrolytic grade copper.",
+        "label": "Power and Control Cables - 7 stranded/ 4x6 sqmm annealed tinned copper conductors of electrolytic grade copper."
+      },
+      {
+        "value": "Wire 1.0 Sqr MM 2 Core",
+        "label": "Wire 1.0 Sqr MM 2 Core"
+      },
+      {
+        "value": "Wire 1.0Sq MM 2 Core",
+        "label": "Wire 1.0Sq MM 2 Core"
+      },
+      {
+        "value": "Boiler Model SMG Ultra DB 40 capable of generating 4000 Kg/hr",
+        "label": "Boiler Model SMG Ultra DB 40 capable of generating 4000 Kg/hr"
+      },
+      {
+        "value": "Marshall B Packaged Boiler 5TPH(F&A100°C)/ SMG Ultra_DB_17.5_NG",
+        "label": "Marshall B Packaged Boiler 5TPH(F&A100°C)/ SMG Ultra_DB_17.5_NG"
+      },
+      {
+        "value": "Gassol Hot Water Generator | 2,50,000 kCal/h",
+        "label": "Gassol Hot Water Generator | 2,50,000 kCal/h"
+      },
+      {
+        "value": "Heater Coil 12kW 350MM SKU : VRSP-HC123-2211",
+        "label": "Heater Coil 12kW 350MM SKU : VRSP-HC123-2211"
+      },
+      {
+        "value": "BOILER MOUNTED INSTRUMENTS",
+        "label": "BOILER MOUNTED INSTRUMENTS"
+      },
+      {
+        "value": "Boiler Steam Test",
+        "label": "Boiler Steam Test"
+      },
+      {
+        "value": "Hydraulic Hand Pallet Truck",
+        "label": "Hydraulic Hand Pallet Truck"
+      },
+      {
+        "value": "Manual Hydraulic Hand Pallet Truck with 2500 kg Capacity",
+        "label": "Manual Hydraulic Hand Pallet Truck with 2500 kg Capacity"
+      },
+      {
+        "value": "Powerlift",
+        "label": "Powerlift"
+      },
+      {
+        "value": "Scissor Lift",
+        "label": "Scissor Lift"
+      },
+      {
+        "value": "Scissor Lift with Hydraulic Power Pack for  electrical operation",
+        "label": "Scissor Lift with Hydraulic Power Pack for electrical operation"
+      },
+      {
+        "value": "Back filling and Consolidation of Earth",
+        "label": "Back filling and Consolidation of Earth"
+      },
+      {
+        "value": "Earth filling with exacavated",
+        "label": "Earth filling with exacavated"
+      },
+      {
+        "value": "Earth work excavation",
+        "label": "Earth work excavation"
+      },
+      {
+        "value": "50mm thickness Mastic Flooring",
+        "label": "50mm thickness Mastic Flooring"
+      },
+      {
+        "value": "construction of CC brick",
+        "label": "construction of CC brick"
+      },
+      {
+        "value": "Fabrication of steel/Reinforcement",
+        "label": "Fabrication of steel/Reinforcement"
+      },
+      {
+        "value": "Layering of RCC with M20(1:1:5:3) concrete with 20mm",
+        "label": "Layering of RCC with M20(1:1:5:3) concrete with 20mm"
+      },
+      {
+        "value": "Plastering for outside CC Brick Wall",
+        "label": "Plastering for outside CC Brick Wall"
+      },
+      {
+        "value": "plastering of outside brickwall 20mm",
+        "label": "plastering of outside brickwall 20mm"
+      },
+      {
+        "value": "RCC concrete (M20) for Column beam pedestral",
+        "label": "RCC concrete (M20) for Column beam pedestral"
+      },
+      {
+        "value": "RMC M20",
+        "label": "RMC M20"
+      },
+      {
+        "value": "Shuttering Material",
+        "label": "Shuttering Material"
+      },
+      {
+        "value": "Solid brick Work - Stone Masnory/CC Brick",
+        "label": "Solid brick Work - Stone Masnory/CC Brick"
+      },
+      {
+        "value": "Steel For Reinforcement",
+        "label": "Steel For Reinforcement"
+      },
+      {
+        "value": "Supply and fixing of insert plate",
+        "label": "Supply and fixing of insert plate"
+      },
+      {
+        "value": "Supply and laying and fixing of ACC sheet roofing per sqm",
+        "label": "Supply and laying and fixing of ACC sheet roofing per sqm"
+      },
+      {
+        "value": "8X50M Anchor Bolt",
+        "label": "8X50M Anchor Bolt"
+      },
+      {
+        "value": "Anchor Bolt",
+        "label": "Anchor Bolt"
+      },
+      {
+        "value": "Anchor Bolt 10x100",
+        "label": "Anchor Bolt 10x100"
+      },
+      {
+        "value": "Anchor Bolt 8 x 100",
+        "label": "Anchor Bolt 8 x 100"
+      },
+      {
+        "value": "Anchor Fast 8X100mm Wedge",
+        "label": "Anchor Fast 8X100mm Wedge"
+      },
+      {
+        "value": "Anchor fastner",
+        "label": "Anchor fastner"
+      },
+      {
+        "value": "Bolt Nut Washer",
+        "label": "Bolt Nut Washer"
+      },
+      {
+        "value": "GI Nut Bolt",
+        "label": "GI Nut Bolt"
+      },
+      {
+        "value": "Ms Nut & Bolts",
+        "label": "Ms Nut & Bolts"
+      },
+      {
+        "value": "Nuts & Bolts",
+        "label": "Nuts & Bolts"
+      },
+      {
+        "value": "Studs and Bolts",
+        "label": "Studs and Bolts"
+      },
+      {
+        "value": "U BOLT 20 MM",
+        "label": "U BOLT 20 MM"
+      },
+      {
+        "value": "U Bolt 25",
+        "label": "U Bolt 25"
+      },
+      {
+        "value": "U Bolt 40",
+        "label": "U Bolt 40"
+      },
+      {
+        "value": "50 mm Sight Glass",
+        "label": "50 mm Sight Glass"
+      },
+      {
+        "value": "BRASS NOZZEL",
+        "label": "BRASS NOZZEL"
+      },
+      {
+        "value": "Medium Velocity Spray Nozzle MV-A, brass,\nnickel chrome plated , 1/2\" BSPT/NPT, Kfactor-\n102 & Spray Angle- 65deg UL & FM\nApproved",
+        "label": "Medium Velocity Spray Nozzle MV-A, brass, nickel chrome plated , 1/2\" BSPT/NPT, Kfactor- 102 & Spray Angle- 65deg UL & FM Approved"
+      },
+      {
+        "value": "Medium Velocity Spray Nozzles(Open Type)",
+        "label": "Medium Velocity Spray Nozzles(Open Type)"
+      },
+      {
+        "value": "METERING ORIFICE WITH PLATE-324",
+        "label": "METERING ORIFICE WITH PLATE-324"
+      },
+      {
+        "value": "SS PG 4\"D, 21 kg BAUMER",
+        "label": "SS PG 4\"D, 21 kg BAUMER"
+      },
+      {
+        "value": "WESMAN 8697-1-A (1'') METERING ORIFICE WITH PLATE- 387",
+        "label": "WESMAN 8697-1-A (1'') METERING ORIFICE WITH PLATE- 387"
+      },
+      {
+        "value": "25MM MS Angle",
+        "label": "25MM MS Angle"
+      },
+      {
+        "value": "6 Right Angle",
+        "label": "6 Right Angle"
+      },
+      {
+        "value": "angle grinder",
+        "label": "angle grinder"
+      },
+      {
+        "value": "Channels-721610",
+        "label": "Channels-721610"
+      },
+      {
+        "value": "Copper Sheet Strip Plate",
+        "label": "Copper Sheet Strip Plate"
+      },
+      {
+        "value": "M.S Plate",
+        "label": "M.S Plate"
+      },
+      {
+        "value": "MS Angle",
+        "label": "MS Angle"
+      },
+      {
+        "value": "MS ANGLE 40 MM",
+        "label": "MS ANGLE 40 MM"
+      },
+      {
+        "value": "MS Angle Mtr",
+        "label": "MS Angle Mtr"
+      },
+      {
+        "value": "MS Bar",
+        "label": "MS Bar"
+      },
+      {
+        "value": "MS CHANNELS 72165000",
+        "label": "MS CHANNELS 72165000"
+      },
+      {
+        "value": "MS Flat",
+        "label": "MS Flat"
+      },
+      {
+        "value": "PVC Channel 45X60",
+        "label": "PVC Channel 45X60"
+      },
+      {
+        "value": "right Angle 8''",
+        "label": "right Angle 8''"
+      },
+      {
+        "value": "Steel grey ASPA",
+        "label": "Steel grey ASPA"
+      },
+      {
+        "value": "Supply and fabrication of 50mmx50mm 5mm thick angles for intermediate bracings",
+        "label": "Supply and fabrication of 50mmx50mm 5mm thick angles for intermediate bracings"
+      },
+      {
+        "value": "20MM NB MS 'C' Heavy Others",
+        "label": "20MM NB MS 'C' Heavy Others"
+      },
+      {
+        "value": "MS B/W/R 1'' X 3/4''",
+        "label": "MS B/W/R 1'' X 3/4''"
+      },
+      {
+        "value": "MS C Class 1'' Tata",
+        "label": "MS C Class 1'' Tata"
+      },
+      {
+        "value": "MS S/W/E 1''",
+        "label": "MS S/W/E 1''"
+      },
+      {
+        "value": "MS S/W/E 3/4''",
+        "label": "MS S/W/E 3/4''"
+      },
+      {
+        "value": "MS S/W/T 1''",
+        "label": "MS S/W/T 1''"
+      },
+      {
+        "value": "MS SHORT PIECE 11/2\" x 9\" Medium",
+        "label": "MS SHORT PIECE 11/2\" x 9\" Medium"
+      },
+      {
+        "value": "MS SHORT PIECE 2\" x 9\"",
+        "label": "MS SHORT PIECE 2\" x 9\""
+      },
+      {
+        "value": "Multi Layered Composite Piping 1216",
+        "label": "Multi Layered Composite Piping 1216"
+      },
+      {
+        "value": "Cathodic Protection",
+        "label": "Cathodic Protection"
+      },
+      {
+        "value": "HSS Drill Bit 3/8",
+        "label": "HSS Drill Bit 3/8"
+      },
+      {
+        "value": "MS Profile Cutting",
+        "label": "MS Profile Cutting"
+      },
+      {
+        "value": "Paint",
+        "label": "Paint"
+      },
+      {
+        "value": "Paints",
+        "label": "Paints"
+      },
+      {
+        "value": "statutory signages/SOP/displays",
+        "label": "statutory signages/SOP/displays"
+      },
+      {
+        "value": "Style 20 5 MM Met Jointing Sheet Champion Make",
+        "label": "Style 20 5 MM Met Jointing Sheet Champion Make"
+      },
+      {
+        "value": "Civil work for  SKU : CWGB-0001",
+        "label": "Civil work for SKU : CWGB-0001"
+      },
+      {
+        "value": "Labour charge for earthwork excavation for footings and basement foundation etc. per cft",
+        "label": "Labour charge for earthwork excavation for footings and basement foundation etc. per cft"
+      },
+      {
+        "value": "Labour charges for laying of 1:2:4 PCC with 20mm metal and robo sand",
+        "label": "Labour charges for laying of 1:2:4 PCC with 20mm metal and robo sand"
+      },
+      {
+        "value": "Labour charges for laying of 1:3:6 PCC with 20mm metal and robo sand",
+        "label": "Labour charges for laying of 1:3:6 PCC with 20mm metal and robo sand"
+      },
+      {
+        "value": "Labour charges for laying of 1:3:6 PCC with 50mm metal and robo sand",
+        "label": "Labour charges for laying of 1:3:6 PCC with 50mm metal and robo sand"
+      },
+      {
+        "value": "Laying of RCC with 1:1.5:3 concrete and 10mm steel including shuttering and labour",
+        "label": "Laying of RCC with 1:1.5:3 concrete and 10mm steel including shuttering and labour"
+      },
+      {
+        "value": "supply and erection of Chain linking fencing with 12 gauge, 50mm x 50mm",
+        "label": "supply and erection of Chain linking fencing with 12 gauge, 50mm x 50mm"
+      },
+      {
+        "value": "Supply and fabrication of 150 ISMB including erection",
+        "label": "Supply and fabrication of 150 ISMB including erection"
+      },
+      {
+        "value": "Supply and fabrication of 75mm dia pipe trusses including erection",
+        "label": "Supply and fabrication of 75mm dia pipe trusses including erection"
+      },
+      {
+        "value": "Supply and laying of GI sheets including labour charges",
+        "label": "Supply and laying of GI sheets including labour charges"
+      },
+      {
+        "value": "Supply and transportation of red soil",
+        "label": "Supply and transportation of red soil"
+      },
+      {
+        "value": "Top PCC work with Material (M15) and Labour",
+        "label": "Top PCC work with Material (M15) and Labour"
+      },
+      {
+        "value": "Commissioning charges",
+        "label": "Commissioning charges"
+      },
+      {
+        "value": "DONT USE Installation & commissioning (Day basis)",
+        "label": "DONT USE Installation & commissioning (Day basis)"
+      },
+      {
+        "value": "Installation & commissioning",
+        "label": "Installation & commissioning"
+      },
+      {
+        "value": "Installation & Pressure Testing",
+        "label": "Installation & Pressure Testing"
+      },
+      {
+        "value": "Installation, Pressure Testing & Commissioning",
+        "label": "Installation, Pressure Testing & Commissioning"
+      },
+      {
+        "value": "Labour Charges for erection, installation and commissioning of LPG system",
+        "label": "Labour Charges for erection, installation and commissioning of LPG system"
+      },
+      {
+        "value": "leakage and testing",
+        "label": "leakage and testing"
+      },
+      {
+        "value": "Nitrogen Testing",
+        "label": "Nitrogen Testing"
+      },
+      {
+        "value": "Supervision Charges (Day Basis)",
+        "label": "Supervision Charges (Day Basis)"
+      },
+      {
+        "value": "Supervision of installation and Commissioning",
+        "label": "Supervision of installation and Commissioning"
+      },
+      {
+        "value": "Delivery Charges",
+        "label": "Delivery Charges"
+      },
+      {
+        "value": "eicher pro 6028",
+        "label": "eicher pro 6028"
+      },
+      {
+        "value": "Freight Charges",
+        "label": "Freight Charges"
+      },
+      {
+        "value": "Loading Charges",
+        "label": "Loading Charges"
+      },
+      {
+        "value": "Packing/Forwarding charges",
+        "label": "Packing/Forwarding charges"
+      },
+      {
+        "value": "Transportation Charges",
+        "label": "Transportation Charges"
+      },
+      {
+        "value": "Transportation Charges.",
+        "label": "Transportation Charges."
+      },
+      {
+        "value": "Travelling Charges.",
+        "label": "Travelling Charges."
+      },
+      {
+        "value": "Certification Services",
+        "label": "Certification Services"
+      },
+      {
+        "value": "GST Consultancy",
+        "label": "GST Consultancy"
+      },
+      {
+        "value": "PESO License Charges (Including 5 Years License Fees)",
+        "label": "PESO License Charges (Including 5 Years License Fees)"
+      },
+      {
+        "value": "Tax Audit Fees",
+        "label": "Tax Audit Fees"
+      },
+      {
+        "value": "40MM Mild Steel 'C' Class Pipeline including Labour Charges",
+        "label": "40MM Mild Steel 'C' Class Pipeline including Labour Charges"
+      },
+      {
+        "value": "80MM Mild Steel 'C' Class Pipeline including Labour Charges",
+        "label": "80MM Mild Steel 'C' Class Pipeline including Labour Charges"
+      },
+      {
+        "value": "JOB WORK CHARGES",
+        "label": "JOB WORK CHARGES"
+      },
+      {
+        "value": "Labour Charges",
+        "label": "Labour Charges"
+      },
+      {
+        "value": "Painting Charges",
+        "label": "Painting Charges"
+      },
+      {
+        "value": "Painting Charges - Service",
+        "label": "Painting Charges - Service"
+      },
+      {
+        "value": "Service Charge for Pipeline Rework",
+        "label": "Service Charge for Pipeline Rework"
+      },
+      {
+        "value": "Ad Services",
+        "label": "Ad Services"
+      },
+      {
+        "value": "Cylinder Rent",
+        "label": "Cylinder Rent"
+      },
+      {
+        "value": "DOC. CHARGES PART DEF. RETURN",
+        "label": "DOC. CHARGES PART DEF. RETURN"
+      },
+      {
+        "value": "Growth Level 1 Monthly fixed or 0.35% of sales whichever is higher",
+        "label": "Growth Level 1 Monthly fixed or 0.35% of sales whichever is higher"
+      },
+      {
+        "value": "INSURANCE FOR LPG",
+        "label": "INSURANCE FOR LPG"
+      },
+      {
+        "value": "Material Charges",
+        "label": "Material Charges"
+      },
+      {
+        "value": "Material charges",
+        "label": "Material charges"
+      },
+      {
+        "value": "Miscellaneous.",
+        "label": "Miscellaneous."
+      },
+      {
+        "value": "Rental recovery",
+        "label": "Rental recovery"
+      },
+      {
+        "value": "Service Charges",
+        "label": "Service Charges"
+      },
+      {
+        "value": "Heat Recovery Unit(Economiser)",
+        "label": "Heat Recovery Unit(Economiser)"
+      },
+      {
+        "value": "Vapour Recovery Compresso",
+        "label": "Vapour Recovery Compresso"
+      },
+      {
+        "value": "Custom Item",
+        "label": "Custom Item"
+      },
+      {
+        "value": "HPCL Interest",
+        "label": "HPCL Interest"
+      },
+      {
+        "value": "Penalty",
+        "label": "Penalty"
+      },
+      {
+        "value": "02F3331SG",
+        "label": "02F3331SG"
+      },
+      {
+        "value": "05F3331SN",
+        "label": "05F3331SN"
+      },
+      {
+        "value": "06F3331CG",
+        "label": "06F3331CG"
+      },
+      {
+        "value": "Jalaram Lock",
+        "label": "Jalaram Lock"
+      },
+      {
+        "value": "Mijagra",
+        "label": "Mijagra"
+      },
+      {
+        "value": "odamba",
+        "label": "odamba"
+      },
+      {
+        "value": "ASHOK LEYLAND 1415 HE, 14.05T GVW",
+        "label": "ASHOK LEYLAND 1415 HE, 14.05T GVW"
+      },
+      {
+        "value": "Bharat Benz 4032T AMT",
+        "label": "Bharat Benz 4032T AMT"
+      },
+      {
+        "value": "Supply of Tripple Axle Running Gear/Semi Trailer (Length 6000mm)",
+        "label": "Supply of Tripple Axle Running Gear/Semi Trailer (Length 6000mm)"
+      },
+      {
+        "value": "TATA Infra EV FB LX White",
+        "label": "TATA Infra EV FB LX White"
+      },
+      {
+        "value": "Fuel Expenses",
+        "label": "Fuel Expenses"
+      },
+      {
+        "value": "GSTR 9 & 9C - Audit Fee",
+        "label": "GSTR 9 & 9C - Audit Fee"
+      },
+      {
+        "value": "Insurance",
+        "label": "Insurance"
+      },
+      {
+        "value": "Layout approval from CCOE & Grant of License including Certification",
+        "label": "Layout approval from CCOE & Grant of License including Certification"
+      },
+      {
+        "value": "Steam",
+        "label": "Steam"
+      },
+      {
+        "value": "Transit Insurance",
+        "label": "Transit Insurance"
+      },
+      {
+        "value": "1000 Kg/hr Water-cooled premix flat-flame low-NOx steam generator - Clear Energy Make",
+        "label": "1000 Kg/hr Water-cooled premix flat-flame low-NOx steam generator - Clear Energy Make"
+      },
+      {
+        "value": "AIR /GAS REGULATING ASSEMBLY",
+        "label": "AIR /GAS REGULATING ASSEMBLY"
+      },
+      {
+        "value": "BI.01.X.1.G.S  for Bitumen Tank Heating of 15 to 25 Tons",
+        "label": "BI.01.X.1.G.S for Bitumen Tank Heating of 15 to 25 Tons"
+      },
+      {
+        "value": "Champion Gas Kit",
+        "label": "Champion Gas Kit"
+      },
+      {
+        "value": "CONVERSION KIT FROM WESMAN",
+        "label": "CONVERSION KIT FROM WESMAN"
+      },
+      {
+        "value": "Corken Coro-Vane",
+        "label": "Corken Coro-Vane"
+      },
+      {
+        "value": "Efficiency Monitoring System",
+        "label": "Efficiency Monitoring System"
+      },
+      {
+        "value": "FORCED DRAFT COMBUSTION AIR FAN",
+        "label": "FORCED DRAFT COMBUSTION AIR FAN"
+      },
+      {
+        "value": "Oxygen Control kit QGO2 (Siemens) With QGO2 Probe & PLL Module (Optional)",
+        "label": "Oxygen Control kit QGO2 (Siemens) With QGO2 Probe & PLL Module (Optional)"
+      },
+      {
+        "value": "TBR FGR 16 A.C.250 with Adjustable Flame Geometry",
+        "label": "TBR FGR 16 A.C.250 with Adjustable Flame Geometry"
+      },
+      {
+        "value": "vaporighVapoRight FDAA Forced Draft Ambientt",
+        "label": "vaporighVapoRight FDAA Forced Draft Ambientt"
+      },
+      {
+        "value": "ERS.LP.KPL.MB 410/412/415 AC230V GEM.",
+        "label": "ERS.LP.KPL.MB 410/412/415 AC230V GEM."
+      },
+      {
+        "value": "EWF04V-008 NORMALLY CLOSED FOFC AUTOMATICRESET GAS",
+        "label": "EWF04V-008 NORMALLY CLOSED FOFC AUTOMATICRESET GAS"
+      },
+      {
+        "value": "N.C.V (S) 3/8",
+        "label": "N.C.V (S) 3/8"
+      },
+      {
+        "value": "NBP Sonda BPN 18 R-20178574",
+        "label": "NBP Sonda BPN 18 R-20178574"
+      },
+      {
+        "value": "O ring",
+        "label": "O ring"
+      },
+      {
+        "value": "PCB for MB-DLE 410 B01 S20",
+        "label": "PCB for MB-DLE 410 B01 S20"
+      },
+      {
+        "value": "RTD Assly 475Lg",
+        "label": "RTD Assly 475Lg"
+      },
+      {
+        "value": "Spare PCB for MBDLE410",
+        "label": "Spare PCB for MBDLE410"
+      },
+      {
+        "value": "1\"Liquidtorap with Accessories",
+        "label": "1\"Liquidtorap with Accessories"
+      },
+      {
+        "value": "19Kg Opening Stock",
+        "label": "19Kg Opening Stock"
+      },
+      {
+        "value": "1ST STAGE GAS REGULATION STATION",
+        "label": "1ST STAGE GAS REGULATION STATION"
+      },
+      {
+        "value": "32X1'' MTA",
+        "label": "32X1'' MTA"
+      },
+      {
+        "value": "ACCESSORIES",
+        "label": "ACCESSORIES"
+      },
+      {
+        "value": "ADBLUE GAULF ( 20 L)",
+        "label": "ADBLUE GAULF ( 20 L)"
+      },
+      {
+        "value": "Connector",
+        "label": "Connector"
+      },
+      {
+        "value": "Double Doom Liquid trap 1.5\"",
+        "label": "Double Doom Liquid trap 1.5\""
+      },
+      {
+        "value": "Flexible Connector",
+        "label": "Flexible Connector"
+      },
+      {
+        "value": "Flexible Connector - F50",
+        "label": "Flexible Connector - F50"
+      },
+      {
+        "value": "GAS Flow Mater M1010 - 1.5 Bar Landis GYR",
+        "label": "GAS Flow Mater M1010 - 1.5 Bar Landis GYR"
+      },
+      {
+        "value": "Liquid Trap - 1\"",
+        "label": "Liquid Trap - 1\""
+      },
+      {
+        "value": "P. Guage",
+        "label": "P. Guage"
+      },
+      {
+        "value": "Qrc Female",
+        "label": "Qrc Female"
+      },
+      {
+        "value": "R1 Flexible 3/4''",
+        "label": "R1 Flexible 3/4''"
+      },
+      {
+        "value": "R9102Vanaz Flame Arrestor 1\"BSP",
+        "label": "R9102Vanaz Flame Arrestor 1\"BSP"
+      },
+      {
+        "value": "Suraksha Flexible -3 Cyl",
+        "label": "Suraksha Flexible -3 Cyl"
+      },
+      {
+        "value": "Vanaz Flame Arrestor",
+        "label": "Vanaz Flame Arrestor"
+      },
+      {
+        "value": "vanaz R-2301",
+        "label": "vanaz R-2301"
+      },
+      {
+        "value": "Y Type Stainner",
+        "label": "Y Type Stainner"
+      },
+      {
+        "value": "16AMP 3PIN TOP",
+        "label": "16AMP 3PIN TOP"
+      },
+      {
+        "value": "4-6X6 Copper Lug",
+        "label": "4-6X6 Copper Lug"
+      },
+      {
+        "value": "6 sq mm 4 core CU Flexi",
+        "label": "6 sq mm 4 core CU Flexi"
+      },
+      {
+        "value": "ACO Display",
+        "label": "ACO Display"
+      },
+      {
+        "value": "BNC (JASCOM)",
+        "label": "BNC (JASCOM)"
+      },
+      {
+        "value": "CCTV Camera",
+        "label": "CCTV Camera"
+      },
+      {
+        "value": "Contactor",
+        "label": "Contactor"
+      },
+      {
+        "value": "EXIDE",
+        "label": "EXIDE"
+      },
+      {
+        "value": "EXIDE EEZY",
+        "label": "EXIDE EEZY"
+      },
+      {
+        "value": "GLD Board",
+        "label": "GLD Board"
+      },
+      {
+        "value": "GLD unit with TFT Display",
+        "label": "GLD unit with TFT Display"
+      },
+      {
+        "value": "MCC cum ICP",
+        "label": "MCC cum ICP"
+      },
+      {
+        "value": "MNX25 3 Pole Contractor [ CS941122a]",
+        "label": "MNX25 3 Pole Contractor [ CS941122a]"
+      },
+      {
+        "value": "MNX25 3 Pole Contractor[CS9411 Orl 10a]",
+        "label": "MNX25 3 Pole Contractor[CS9411 Orl 10a]"
+      },
+      {
+        "value": "RCBO 40 A 4 Pole",
+        "label": "RCBO 40 A 4 Pole"
+      },
+      {
+        "value": "Straco 12 Modular Box",
+        "label": "Straco 12 Modular Box"
+      },
+      {
+        "value": "Apcolite",
+        "label": "Apcolite"
+      },
+      {
+        "value": "Araldite 90 Gm",
+        "label": "Araldite 90 Gm"
+      },
+      {
+        "value": "Black Japan",
+        "label": "Black Japan"
+      },
+      {
+        "value": "brush 50mm",
+        "label": "brush 50mm"
+      },
+      {
+        "value": "Dordu Industrial Yellow",
+        "label": "Dordu Industrial Yellow"
+      },
+      {
+        "value": "G P thinner",
+        "label": "G P thinner"
+      },
+      {
+        "value": "Golden Yellow",
+        "label": "Golden Yellow"
+      },
+      {
+        "value": "GP Thinner 5ltr",
+        "label": "GP Thinner 5ltr"
+      },
+      {
+        "value": "M-Seal (90gm) (P06010013)",
+        "label": "M-Seal (90gm) (P06010013)"
+      },
+      {
+        "value": "Roller Brush",
+        "label": "Roller Brush"
+      },
+      {
+        "value": "TARFLED (18 %)",
+        "label": "TARFLED (18 %)"
+      },
+      {
+        "value": "THINNER(DFBM0041)",
+        "label": "THINNER(DFBM0041)"
+      },
+      {
+        "value": "Unvulcanised Rubber Black Neoprene",
+        "label": "Unvulcanised Rubber Black Neoprene"
+      },
+      {
+        "value": "yellow metal primer",
+        "label": "yellow metal primer"
+      },
+      {
+        "value": "Form Work for Column pedestal beams",
+        "label": "Form Work for Column pedestal beams"
+      },
+      {
+        "value": "Laying of 1:3:6 PCC with 40mm metal",
+        "label": "Laying of 1:3:6 PCC with 40mm metal"
+      },
+      {
+        "value": "RCC M25 over PCC work for flooring work",
+        "label": "RCC M25 over PCC work for flooring work"
+      },
+      {
+        "value": "supply and filling of murrum",
+        "label": "supply and filling of murrum"
+      },
+      {
+        "value": "VDF Flooring",
+        "label": "VDF Flooring"
+      },
+      {
+        "value": "M.S B/W/R 1\" x 3/4\"",
+        "label": "M.S B/W/R 1\" x 3/4\""
+      },
+      {
+        "value": "M.S B/w/r 1.5 \" x 1\"",
+        "label": "M.S B/w/r 1.5 \" x 1\""
+      },
+      {
+        "value": "M.S S/W/E 1\"",
+        "label": "M.S S/W/E 1\""
+      },
+      {
+        "value": "M.S S/W/E 3''",
+        "label": "M.S S/W/E 3''"
+      },
+      {
+        "value": "M.S S/W/S 50mm",
+        "label": "M.S S/W/S 50mm"
+      },
+      {
+        "value": "M.S S/W/T 1\"",
+        "label": "M.S S/W/T 1\""
+      },
+      {
+        "value": "1 LB Hammer",
+        "label": "1 LB Hammer"
+      },
+      {
+        "value": "12\" Leather Canvas Handgloves",
+        "label": "12\" Leather Canvas Handgloves"
+      },
+      {
+        "value": "4 Cutting wheel",
+        "label": "4 Cutting wheel"
+      },
+      {
+        "value": "4 Grending wheel",
+        "label": "4 Grending wheel"
+      },
+      {
+        "value": "4*1 MM cut off wheel Slim Cut Green D/Net",
+        "label": "4*1 MM cut off wheel Slim Cut Green D/Net"
+      },
+      {
+        "value": "4X1MM CUT OFF WHEEL GREEN",
+        "label": "4X1MM CUT OFF WHEEL GREEN"
+      },
+      {
+        "value": "Black Glass",
+        "label": "Black Glass"
+      },
+      {
+        "value": "chisel",
+        "label": "chisel"
+      },
+      {
+        "value": "Cut off Machine GCO 220",
+        "label": "Cut off Machine GCO 220"
+      },
+      {
+        "value": "cutting disc 4'' freemens",
+        "label": "cutting disc 4'' freemens"
+      },
+      {
+        "value": "CUTTING WHEEL 4\"(DFBM977)",
+        "label": "CUTTING WHEEL 4\"(DFBM977)"
+      },
+      {
+        "value": "DC Wheel 4X6(Black)",
+        "label": "DC Wheel 4X6(Black)"
+      },
+      {
+        "value": "Fastener 8mm x 3\"",
+        "label": "Fastener 8mm x 3\""
+      },
+      {
+        "value": "Fix Spenner",
+        "label": "Fix Spenner"
+      },
+      {
+        "value": "grainding disc 4''",
+        "label": "grainding disc 4''"
+      },
+      {
+        "value": "hammer",
+        "label": "hammer"
+      },
+      {
+        "value": "Hammer Drill Bit",
+        "label": "Hammer Drill Bit"
+      },
+      {
+        "value": "Hammer Drill Bit 8mm",
+        "label": "Hammer Drill Bit 8mm"
+      },
+      {
+        "value": "Jeans Hand Gloves( 50004127)",
+        "label": "Jeans Hand Gloves( 50004127)"
+      },
+      {
+        "value": "kach paper 150",
+        "label": "kach paper 150"
+      },
+      {
+        "value": "Kach Paper for Metal",
+        "label": "Kach Paper for Metal"
+      },
+      {
+        "value": "Leval Bottle",
+        "label": "Leval Bottle"
+      },
+      {
+        "value": "line dori cotton",
+        "label": "line dori cotton"
+      },
+      {
+        "value": "Major tape 3mtrs",
+        "label": "Major tape 3mtrs"
+      },
+      {
+        "value": "Major tape 5mtrs",
+        "label": "Major tape 5mtrs"
+      },
+      {
+        "value": "Metal Screw 25*8",
+        "label": "Metal Screw 25*8"
+      },
+      {
+        "value": "RAWL FASTENER 10 MM",
+        "label": "RAWL FASTENER 10 MM"
+      },
+      {
+        "value": "roller",
+        "label": "roller"
+      },
+      {
+        "value": "self drilling screw 20*10",
+        "label": "self drilling screw 20*10"
+      },
+      {
+        "value": "Taflon Tape",
+        "label": "Taflon Tape"
+      },
+      {
+        "value": "Taparia Fix Spainer 24X26",
+        "label": "Taparia Fix Spainer 24X26"
+      },
+      {
+        "value": "Taparia ring spainer 24'27",
+        "label": "Taparia ring spainer 24'27"
+      },
+      {
+        "value": "Taparia Screw Driver 905",
+        "label": "Taparia Screw Driver 905"
+      },
+      {
+        "value": "Taparia Tester 814",
+        "label": "Taparia Tester 814"
+      },
+      {
+        "value": "Tape",
+        "label": "Tape"
+      },
+      {
+        "value": "tiles cutter",
+        "label": "tiles cutter"
+      },
+      {
+        "value": "WASHER M-12",
+        "label": "WASHER M-12"
+      },
+      {
+        "value": "White Glass",
+        "label": "White Glass"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 19,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "Category…",
+        "label": "Category…"
+      },
+      {
+        "value": "Burner",
+        "label": "Burner"
+      },
+      {
+        "value": "Vaporiser",
+        "label": "Vaporiser"
+      },
+      {
+        "value": "Cylinder manifold / LOT",
+        "label": "Cylinder manifold / LOT"
+      },
+      {
+        "value": "Gas detection",
+        "label": "Gas detection"
+      },
+      {
+        "value": "Fire protection",
+        "label": "Fire protection"
+      },
+      {
+        "value": "Pipeline & fittings",
+        "label": "Pipeline & fittings"
+      },
+      {
+        "value": "Valves & instrumentation",
+        "label": "Valves & instrumentation"
+      },
+      {
+        "value": "Civil & shed",
+        "label": "Civil & shed"
+      },
+      {
+        "value": "Electrical & cabling",
+        "label": "Electrical & cabling"
+      },
+      {
+        "value": "Installation contractor",
+        "label": "Installation contractor"
+      },
+      {
+        "value": "Scissor lift / equipment",
+        "label": "Scissor lift / equipment"
+      },
+      {
+        "value": "Transport",
+        "label": "Transport"
+      },
+      {
+        "value": "PESO / consultant",
+        "label": "PESO / consultant"
+      },
+      {
+        "value": "Other",
+        "label": "Other"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 20,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "Terms…",
+        "label": "Terms…"
+      },
+      {
+        "value": "Against PI",
+        "label": "Against PI"
+      },
+      {
+        "value": "50 % advance",
+        "label": "50 % advance"
+      },
+      {
+        "value": "15 days",
+        "label": "15 days"
+      },
+      {
+        "value": "30 days",
+        "label": "30 days"
+      },
+      {
+        "value": "RA bills",
+        "label": "RA bills"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 21,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "Active",
+        "label": "Active"
+      },
+      {
+        "value": "On Hold",
+        "label": "On Hold"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 22,
+    "id": "",
+    "label": "Category (BOQ head) *",
+    "values": [
+      {
+        "value": "Pipeline & fittings",
+        "label": "Pipeline & fittings"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 23,
+    "id": "",
+    "label": "Vendor type",
+    "values": [
+      {
+        "value": "Manufacturer / OEM",
+        "label": "Manufacturer / OEM"
+      },
+      {
+        "value": "Dealer / stockist",
+        "label": "Dealer / stockist"
+      },
+      {
+        "value": "Contractor",
+        "label": "Contractor"
+      },
+      {
+        "value": "Service provider",
+        "label": "Service provider"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 24,
+    "id": "pkCat",
+    "label": "Items / services supplied — pick a Category, then a Sub-category, then tick the items14",
+    "values": []
+  },
+  {
+    "sourceIndex": 25,
+    "id": "pkSub",
+    "label": "Items / services supplied — pick a Category, then a Sub-category, then tick the items14",
+    "values": []
+  },
+  {
+    "sourceIndex": 26,
+    "id": "",
+    "label": "Payment terms",
+    "values": [
+      {
+        "value": "Against PI",
+        "label": "Against PI"
+      },
+      {
+        "value": "50 % advance",
+        "label": "50 % advance"
+      },
+      {
+        "value": "15 days",
+        "label": "15 days"
+      },
+      {
+        "value": "30 days",
+        "label": "30 days"
+      },
+      {
+        "value": "RA bills",
+        "label": "RA bills"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 27,
+    "id": "",
+    "label": "Status",
+    "values": [
+      {
+        "value": "Active",
+        "label": "Active"
+      },
+      {
+        "value": "On Hold",
+        "label": "On Hold"
+      },
+      {
+        "value": "Blacklisted",
+        "label": "Blacklisted"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 28,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "All categories",
+        "label": "All categories"
+      },
+      {
+        "value": "Cylinders & LPG (58)",
+        "label": "Cylinders & LPG (58)"
+      },
+      {
+        "value": "Vaporisers (34)",
+        "label": "Vaporisers (34)"
+      },
+      {
+        "value": "Burners (57)",
+        "label": "Burners (57)"
+      },
+      {
+        "value": "Gas trains & controls (39)",
+        "label": "Gas trains & controls (39)"
+      },
+      {
+        "value": "Manifolds & LOT (36)",
+        "label": "Manifolds & LOT (36)"
+      },
+      {
+        "value": "Filters & strainers (28)",
+        "label": "Filters & strainers (28)"
+      },
+      {
+        "value": "Regulators (25)",
+        "label": "Regulators (25)"
+      },
+      {
+        "value": "Valves (71)",
+        "label": "Valves (71)"
+      },
+      {
+        "value": "Pipes & fittings (198)",
+        "label": "Pipes & fittings (198)"
+      },
+      {
+        "value": "Gauges & instruments (35)",
+        "label": "Gauges & instruments (35)"
+      },
+      {
+        "value": "Detection & safety (37)",
+        "label": "Detection & safety (37)"
+      },
+      {
+        "value": "Electrical & cables (39)",
+        "label": "Electrical & cables (39)"
+      },
+      {
+        "value": "Boilers & heaters (6)",
+        "label": "Boilers & heaters (6)"
+      },
+      {
+        "value": "Civil & fabrication (74)",
+        "label": "Civil & fabrication (74)"
+      },
+      {
+        "value": "Services & labour (51)",
+        "label": "Services & labour (51)"
+      },
+      {
+        "value": "Adjustments (5)",
+        "label": "Adjustments (5)"
+      },
+      {
+        "value": "Other (134)",
+        "label": "Other (134)"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 29,
+    "id": "",
+    "label": "",
+    "values": [
+      {
+        "value": "All sub-categories",
+        "label": "All sub-categories"
+      },
+      {
+        "value": "Cylinders & LPG › LPG cylinders (filled & empty, 2–47.5 kg, 425 kg) (19)",
+        "label": "Cylinders & LPG › LPG cylinders (filled & empty, 2–47.5 kg, 425 kg) (19)"
+      },
+      {
+        "value": "Cylinders & LPG › Bulk LPG, propane & industrial gases (4)",
+        "label": "Cylinders & LPG › Bulk LPG, propane & industrial gases (4)"
+      },
+      {
+        "value": "Cylinders & LPG › Bulk storage, tanks & tankers (4)",
+        "label": "Cylinders & LPG › Bulk storage, tanks & tankers (4)"
+      },
+      {
+        "value": "Cylinders & LPG › Hoses, adaptors & pipes (7)",
+        "label": "Cylinders & LPG › Hoses, adaptors & pipes (7)"
+      },
+      {
+        "value": "Cylinders & LPG › Pressure reducing stations (5)",
+        "label": "Cylinders & LPG › Pressure reducing stations (5)"
+      },
+      {
+        "value": "Cylinders & LPG › Liquid off-take & vaporiser units (5)",
+        "label": "Cylinders & LPG › Liquid off-take & vaporiser units (5)"
+      },
+      {
+        "value": "Cylinders & LPG › Filtration & liquid trap (4)",
+        "label": "Cylinders & LPG › Filtration & liquid trap (4)"
+      },
+      {
+        "value": "Cylinders & LPG › Cylinder handling (dock, stacker) (2)",
+        "label": "Cylinders & LPG › Cylinder handling (dock, stacker) (2)"
+      },
+      {
+        "value": "Cylinders & LPG › Deposits, recoveries & returns (8)",
+        "label": "Cylinders & LPG › Deposits, recoveries & returns (8)"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 30,
+    "id": "",
+    "label": "Vendor",
+    "values": [
+      {
+        "value": "Select vendor…",
+        "label": "Select vendor…"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 31,
+    "id": "",
+    "label": "Terms",
+    "values": [
+      {
+        "value": "Against PI",
+        "label": "Against PI"
+      },
+      {
+        "value": "15 days",
+        "label": "15 days"
+      },
+      {
+        "value": "30 days",
+        "label": "30 days"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 32,
+    "id": "rptRange",
+    "label": "",
+    "values": [
+      {
+        "value": "today",
+        "label": "Today"
+      },
+      {
+        "value": "yesterday",
+        "label": "Yesterday"
+      },
+      {
+        "value": "lastweek",
+        "label": "Last week"
+      },
+      {
+        "value": "3",
+        "label": "Last 3 months"
+      },
+      {
+        "value": "6",
+        "label": "Last 6 months"
+      },
+      {
+        "value": "12",
+        "label": "Last 12 months"
+      },
+      {
+        "value": "custom",
+        "label": "Custom dates…"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 33,
+    "id": "rptState",
+    "label": "",
+    "values": [
+      {
+        "value": "all",
+        "label": "All states"
+      },
+      {
+        "value": "Telangana",
+        "label": "Telangana"
+      },
+      {
+        "value": "Andhra Pradesh",
+        "label": "Andhra Pradesh"
+      },
+      {
+        "value": "Karnataka",
+        "label": "Karnataka"
+      },
+      {
+        "value": "Odisha",
+        "label": "Odisha"
+      },
+      {
+        "value": "Maharashtra",
+        "label": "Maharashtra"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 34,
+    "id": "rptOwner",
+    "label": "",
+    "values": [
+      {
+        "value": "all",
+        "label": "All engineers"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 35,
+    "id": "mGrp",
+    "label": "",
+    "values": [
+      {
+        "value": "Steam, hot water & thermal fluid",
+        "label": "Steam, hot water & thermal fluid"
+      },
+      {
+        "value": "Dryers & ovens",
+        "label": "Dryers & ovens"
+      },
+      {
+        "value": "Furnaces & melting",
+        "label": "Furnaces & melting"
+      },
+      {
+        "value": "Process heat & utilities",
+        "label": "Process heat & utilities"
+      }
+    ]
+  },
+  {
+    "sourceIndex": 36,
+    "id": "pbLead",
+    "label": "",
+    "values": [
+      {
+        "value": "",
+        "label": "Fill from lead…"
+      }
+    ]
+  }
+]

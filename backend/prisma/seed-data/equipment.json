@@ -1,0 +1,282 @@
+[
+  {
+    "name": "Steam boiler (fire-tube / smoke-tube / coil / IBR)",
+    "typicalCurrentFuel": "FO · LDO · HSD",
+    "gasSideChange": "Gas burner + gas train; pre-heater and oil pumping removed",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Thermic fluid heater",
+    "typicalCurrentFuel": "FO · LDO",
+    "gasSideChange": "Gas burner (mono / duo-block), flame safeguard, gas train",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Hot water generator",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner + gas train",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Hot air generator (direct / indirect)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner or direct-fired duct burner",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Parboiling boiler (rice)",
+    "typicalCurrentFuel": "FO · husk",
+    "gasSideChange": "Gas burner + gas train",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Laundry boiler / ironer",
+    "typicalCurrentFuel": "HSD",
+    "gasSideChange": "Gas burner",
+    "category": "Steam, hot water & thermal fluid",
+    "isOther": false
+  },
+  {
+    "name": "Dryer drum burner (asphalt batch / drum / wet mix)",
+    "typicalCurrentFuel": "FO · LDO · tyre oil",
+    "gasSideChange": "LPG burner with FGR and 1:8 modulation, gas train, vaporiser bank — the SLMI / KNR / K2 case",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Spray dryer",
+    "typicalCurrentFuel": "HSD · LDO · FO",
+    "gasSideChange": "Direct-fired air-heater gas burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Rotary / fluid-bed / tray / belt dryer",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas-fired air heater or direct burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Sand / aggregate dryer",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Tunnel oven (bakery / biscuits)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas ribbon / line burners with zone control",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Rotary rack / deck oven",
+    "typicalCurrentFuel": "HSD",
+    "gasSideChange": "Gas burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Curing oven (powder coating / paint)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Direct-fired gas line burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Drying oven (galvanizing / general)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Continuous fryer",
+    "typicalCurrentFuel": "HSD · TFH oil",
+    "gasSideChange": "Gas burner on TFH or direct-fired pan",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Roaster (coffee / spice / nuts)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Stenter / drying range (textile)",
+    "typicalCurrentFuel": "HSD · LDO · TFH",
+    "gasSideChange": "Direct gas-fired chamber burners",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Tobacco curing barn",
+    "typicalCurrentFuel": "HSD · wood",
+    "gasSideChange": "Gas burner with heat exchanger",
+    "category": "Dryers & ovens",
+    "isOther": false
+  },
+  {
+    "name": "Zinc kettle furnace (galvanizing)",
+    "typicalCurrentFuel": "FO · LDO · HSD",
+    "gasSideChange": "High-velocity gas burners around the kettle, zone control",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Pre-treatment tank heating (galvanizing / plating)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Immersion-tube gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Forging furnace / billet heater",
+    "typicalCurrentFuel": "FO · LDO",
+    "gasSideChange": "Gas burners with recuperator",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Hardening / annealing / tempering / normalising furnace",
+    "typicalCurrentFuel": "LDO · HSD",
+    "gasSideChange": "Gas burners; radiant tubes for atmosphere furnaces",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Carburising / sealed-quench furnace",
+    "typicalCurrentFuel": "LDO · HSD",
+    "gasSideChange": "Radiant-tube gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Melting furnace (crucible / rotary / reverberatory / tilting)",
+    "typicalCurrentFuel": "FO · LDO · HSD",
+    "gasSideChange": "Gas burners, flame safeguard",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Holding / bale-out furnace",
+    "typicalCurrentFuel": "LDO",
+    "gasSideChange": "Gas burner",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Ladle / tundish pre-heater",
+    "typicalCurrentFuel": "LDO · HSD",
+    "gasSideChange": "Gas pre-heater burner",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Reheating furnace (re-rolling)",
+    "typicalCurrentFuel": "FO",
+    "gasSideChange": "Gas burners with recuperator",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Aluminium melting / holding furnace",
+    "typicalCurrentFuel": "FO · LDO",
+    "gasSideChange": "Gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Glass melting furnace",
+    "typicalCurrentFuel": "FO · LDO",
+    "gasSideChange": "Gas-fired conversion",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Annealing lehr (glass)",
+    "typicalCurrentFuel": "LDO",
+    "gasSideChange": "Gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Kiln (tunnel / shuttle / roller — ceramics, refractory)",
+    "typicalCurrentFuel": "SKO · LDO · HSD",
+    "gasSideChange": "High-velocity gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Rotary / vertical kiln (lime, cement)",
+    "typicalCurrentFuel": "FO · pet coke",
+    "gasSideChange": "Gas kiln burner",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Reactor heating (TFH loop)",
+    "typicalCurrentFuel": "FO · LDO",
+    "gasSideChange": "Gas burner on the TFH",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Cremation furnace",
+    "typicalCurrentFuel": "HSD · LDO · wood",
+    "gasSideChange": "Gas burners",
+    "category": "Furnaces & melting",
+    "isOther": false
+  },
+  {
+    "name": "Bitumen tank / storage heater",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas-fired tank heater",
+    "category": "Process heat & utilities",
+    "isOther": false
+  },
+  {
+    "name": "Incinerator / thermal oxidiser (support fuel)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas support burner",
+    "category": "Process heat & utilities",
+    "isOther": false
+  },
+  {
+    "name": "Bulk cooking / kitchen ranges",
+    "typicalCurrentFuel": "HSD · kerosene",
+    "gasSideChange": "LPG burners",
+    "category": "Process heat & utilities",
+    "isOther": false
+  },
+  {
+    "name": "DG set",
+    "typicalCurrentFuel": "HSD",
+    "gasSideChange": "Dual-fuel kit or gas genset",
+    "category": "Process heat & utilities",
+    "isOther": false
+  },
+  {
+    "name": "Direct-fired vapour absorption chiller (VAM)",
+    "typicalCurrentFuel": "HSD · LDO",
+    "gasSideChange": "Gas burner",
+    "category": "Process heat & utilities",
+    "isOther": false
+  },
+  {
+    "name": "Other (you type the equipment)",
+    "typicalCurrentFuel": "—",
+    "gasSideChange": "—",
+    "category": "Process heat & utilities",
+    "isOther": false
+  }
+]

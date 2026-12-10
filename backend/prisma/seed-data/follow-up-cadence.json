@@ -1,0 +1,30 @@
+[
+  {
+    "stage": "NEW",
+    "offsetDays": 2
+  },
+  {
+    "stage": "CONTACTED",
+    "offsetDays": 3
+  },
+  {
+    "stage": "QUALIFIED",
+    "offsetDays": 7
+  },
+  {
+    "stage": "SITE_SURVEY",
+    "offsetDays": 7
+  },
+  {
+    "stage": "PROPOSAL_SENT",
+    "offsetDays": 3
+  },
+  {
+    "stage": "NEGOTIATION",
+    "offsetDays": 2
+  },
+  {
+    "stage": "ON_HOLD",
+    "offsetDays": 30
+  }
+]

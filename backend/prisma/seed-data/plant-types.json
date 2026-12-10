@@ -1,0 +1,719 @@
+[
+  {
+    "name": "Asphalt / hot mix plants",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Dryer drum burner",
+      "Hot-mix plant dryer drum (batch mix)",
+      "Drum-mix (continuous) plant dryer",
+      "Bitumen tank heater (thermic fluid)",
+      "Hot-oil heater for bitumen",
+      "Wet-mix / aggregate dryer"
+    ]
+  },
+  {
+    "name": "Hot-dip galvanizing",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Zinc kettle furnace",
+      "Pre-treatment tank heating",
+      "Drying oven",
+      "Degreasing / pickling / flux tank heating (steam or hot water)",
+      "Hot-air generator for drying",
+      "Steam boiler for tank heating"
+    ]
+  },
+  {
+    "name": "Pharma & bulk drugs",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Steam boiler",
+      "Thermic fluid heater",
+      "Dryers",
+      "Fluid-bed dryer air heater",
+      "Tray / vacuum dryer (steam or hot-water heated)",
+      "Spray dryer"
+    ]
+  },
+  {
+    "name": "Food processing",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Fryer",
+      "Oven",
+      "Dryer",
+      "Cooking kettle / steam-jacketed kettle",
+      "Retort / pressure cooker (steam)"
+    ]
+  },
+  {
+    "name": "Bakery & biscuits",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Tunnel oven",
+      "Rotary rack oven",
+      "Deck oven",
+      "Thermic-fluid baking oven",
+      "Steam injection boiler (proofer / oven)",
+      "Biscuit band-oven"
+    ]
+  },
+  {
+    "name": "Dairy",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Spray dryer",
+      "Pasteuriser (steam / hot water)",
+      "Milk-powder spray dryer",
+      "Ghee / khoa kettle",
+      "Hot-water generator (CIP)"
+    ]
+  },
+  {
+    "name": "Edible oil refinery / solvent extraction",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Thermic fluid heater",
+      "Boiler",
+      "Desolventiser-toaster (steam)",
+      "Deodoriser heating (thermic fluid)",
+      "Bleacher / neutraliser heating",
+      "Meal dryer / cooker"
+    ]
+  },
+  {
+    "name": "Textiles, dyeing & processing",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Thermic fluid heater",
+      "Stenter",
+      "Thermosol / heat-setting range",
+      "Drying range / hot-air dryer",
+      "Singeing machine"
+    ]
+  },
+  {
+    "name": "Chemicals, dyes & paints",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Thermic fluid heater",
+      "Boiler",
+      "Reactor heating",
+      "Distillation column reboiler",
+      "Kettle heating (jacket)",
+      "Spray dryer"
+    ]
+  },
+  {
+    "name": "Powder coating & paint shops",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Curing oven",
+      "Batch curing oven",
+      "Conveyorised curing oven",
+      "Dry-off oven",
+      "Pre-treatment tank heater",
+      "Hot-air generator for booth"
+    ]
+  },
+  {
+    "name": "Forging & heat treatment",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Forging furnace",
+      "Hardening / annealing / tempering furnace",
+      "Billet heater",
+      "Normalising furnace",
+      "Carburising / sealed-quench furnace",
+      "Stress-relieving furnace"
+    ]
+  },
+  {
+    "name": "Foundry",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Melting furnace",
+      "Ladle preheating",
+      "Crucible / rotary / reverberatory melting furnace",
+      "Holding furnace",
+      "Core / mould drying oven",
+      "Heat-treatment furnace"
+    ]
+  },
+  {
+    "name": "Steel re-rolling mills",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Reheating furnace",
+      "Pusher / walking-beam reheating furnace",
+      "Billet / ingot heater",
+      "Ladle preheater",
+      "Annealing furnace",
+      "Normalising furnace"
+    ]
+  },
+  {
+    "name": "Aluminium & non-ferrous",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Melting / holding furnace",
+      "Billet heater",
+      "Crucible / tilting furnace",
+      "Homogenising furnace",
+      "Ageing oven",
+      "Die pre-heating"
+    ]
+  },
+  {
+    "name": "Ceramics, tiles & sanitaryware",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Kiln",
+      "Spray dryer",
+      "Kiln (tunnel / shuttle / roller)",
+      "Tile dryer (vertical / horizontal)",
+      "Hot-air generator",
+      "Decoration / muffle kiln"
+    ]
+  },
+  {
+    "name": "Glass",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Melting furnace",
+      "Annealing lehr",
+      "Forehearth & feeder",
+      "Tempering furnace",
+      "Bending furnace",
+      "Fire-polishing burners"
+    ]
+  },
+  {
+    "name": "Rubber & tyre",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Curing press heating (steam / thermic fluid)",
+      "Autoclave",
+      "Hot-air oven",
+      "Retreading chamber"
+    ]
+  },
+  {
+    "name": "Paper & corrugated packaging",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Yankee hood burner",
+      "Dryer cylinders (steam)",
+      "Corrugator steam boiler",
+      "Thermic fluid heater (calenders)",
+      "Hot-air dryer hood"
+    ]
+  },
+  {
+    "name": "Distillery & brewery",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Still reboiler",
+      "Spent-wash concentrator / incineration boiler",
+      "Hot-water generator",
+      "Malt kiln burner",
+      "Wort kettle"
+    ]
+  },
+  {
+    "name": "Hotels, hospitals & laundries",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Boiler",
+      "Hot water generator",
+      "Laundry flatwork ironer",
+      "Tumble dryer",
+      "Bulk cooking range / tandoor",
+      "Autoclave / CSSD steam"
+    ]
+  },
+  {
+    "name": "Agro processing (rice, spices, tea, seeds)",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Dryer",
+      "Parboiling boiler",
+      "Husk-fired boiler",
+      "Rice mill dryer",
+      "Spice roaster / sterilizer",
+      "Tea dryer (fluid-bed)"
+    ]
+  },
+  {
+    "name": "Plastics & PVC",
+    "kind": "primary",
+    "enabledByDefault": true,
+    "equipment": [
+      "Thermic fluid heater",
+      "Calender roll heating (thermic fluid)",
+      "Hopper / resin dryer",
+      "Thermoforming oven",
+      "Boiler",
+      "Hot-air generator"
+    ]
+  },
+  {
+    "name": "Bitumen emulsion / modified bitumen",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Bitumen tank heater",
+      "Boiler",
+      "Bitumen heating coil (TFH)",
+      "Colloid-mill hot-water heater"
+    ]
+  },
+  {
+    "name": "Ready-mix concrete / aggregate & sand drying",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Sand / aggregate dryer",
+      "Hot-water boiler for winter batching",
+      "Rotary aggregate dryer",
+      "Rotary sand dryer",
+      "Fluid-bed sand dryer",
+      "Aggregate heater (winter)"
+    ]
+  },
+  {
+    "name": "Precast concrete / AAC blocks",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Steam boiler (curing / autoclave)",
+      "Autoclave",
+      "Curing chamber heater",
+      "Hot-water generator for mould heating"
+    ]
+  },
+  {
+    "name": "Cement & lime (mini kilns)",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Rotary / vertical kiln burner",
+      "Hot air generator",
+      "Lime kiln burner",
+      "Raw-meal dryer"
+    ]
+  },
+  {
+    "name": "Wire drawing & annealing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Annealing furnace",
+      "Lead bath",
+      "Patenting furnace",
+      "Bell annealing furnace"
+    ]
+  },
+  {
+    "name": "Steel pipe & tube",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Normalising furnace",
+      "Galvanizing kettle",
+      "Reheating furnace",
+      "Tube annealing furnace"
+    ]
+  },
+  {
+    "name": "Lead / zinc / battery recycling",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Rotary furnace",
+      "Pot furnace",
+      "Blast / short-rotary furnace",
+      "Refining kettle",
+      "Lead-pot / casting furnace"
+    ]
+  },
+  {
+    "name": "Auto components",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Heat-treatment furnace",
+      "Washing machine heater",
+      "Paint shop oven",
+      "Forging furnace",
+      "Phosphating tank heater",
+      "Curing oven"
+    ]
+  },
+  {
+    "name": "Electroplating / anodising",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Bath heater",
+      "Sealing tank heater",
+      "Boiler (bath heating)",
+      "Hot-water tanks",
+      "Drying oven",
+      "Degreasing bath heater"
+    ]
+  },
+  {
+    "name": "Agrochemicals & fertilisers",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Dryer",
+      "Furnace",
+      "Granulator dryer",
+      "Hot-air generator"
+    ]
+  },
+  {
+    "name": "Resins, adhesives & polymers",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Thermic fluid heater (reactor)",
+      "Reactor jacket heating (steam)",
+      "Resin cooker",
+      "Drying oven",
+      "Hot-oil heater"
+    ]
+  },
+  {
+    "name": "Soap, detergent & cosmetics",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Spray dryer",
+      "Soap kettle / crutcher heating",
+      "Steam boiler",
+      "Hot-oil heater"
+    ]
+  },
+  {
+    "name": "Lubricants & grease blending",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Thermic fluid heater",
+      "Kettle heater",
+      "Blending kettle heating",
+      "Hot-oil heater",
+      "Drum heater / melting chamber"
+    ]
+  },
+  {
+    "name": "Solvent recovery / incineration",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Thermal oxidiser (support burner)",
+      "Boiler",
+      "Steam boiler",
+      "Distillation reboiler",
+      "Incinerator"
+    ]
+  },
+  {
+    "name": "Snacks, namkeen & noodles",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Continuous fryer",
+      "Boiler",
+      "Noodle steamer / dryer",
+      "Thermic fluid heater (frying)"
+    ]
+  },
+  {
+    "name": "Beverages & bottling",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Bottle washer heater",
+      "Pasteuriser tunnel (hot water)",
+      "Steam generator",
+      "Hot-water generator (CIP)"
+    ]
+  },
+  {
+    "name": "Sugar & jaggery",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Pan heater",
+      "Jaggery pan furnace",
+      "Evaporator steam boiler"
+    ]
+  },
+  {
+    "name": "Cashew & nut processing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Roaster",
+      "Boiler",
+      "Dryer",
+      "Cashew roaster / drum roaster",
+      "Steam boiler (cooking / steaming)",
+      "Borma / tray dryer"
+    ]
+  },
+  {
+    "name": "Feed mills (cattle / poultry / aqua)",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Steam boiler (pelleting)",
+      "Pellet-mill conditioner (steam)",
+      "Feed dryer / cooler-dryer",
+      "Hot-air generator",
+      "Thermic fluid heater"
+    ]
+  },
+  {
+    "name": "Seafood, meat & poultry processing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Rendering cooker",
+      "Cooker / hot-water tanks",
+      "Steam boiler"
+    ]
+  },
+  {
+    "name": "Tobacco curing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Curing barn burner",
+      "Flue-curing barn heat exchanger",
+      "Redrying machine",
+      "Hot-air generator"
+    ]
+  },
+  {
+    "name": "Cold storage / ice plants (absorption)",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Direct-fired VAM",
+      "Hot-water driven VAM (via boiler)",
+      "Steam boiler for VAM",
+      "Defrost hot-water heater"
+    ]
+  },
+  {
+    "name": "Spinning & weaving (sizing)",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Sizing machine dryer cylinders (steam)",
+      "Humidification boiler",
+      "Thermic fluid heater",
+      "Hot-air dryer"
+    ]
+  },
+  {
+    "name": "Garment laundry & finishing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Dryer",
+      "Tunnel finisher / steam press",
+      "Tumble dryer"
+    ]
+  },
+  {
+    "name": "Leather tanning & finishing",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Dryer",
+      "Drum / paddle dryer",
+      "Finishing hot-air oven"
+    ]
+  },
+  {
+    "name": "Printing & lamination",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Dryer",
+      "Hot air generator",
+      "Gravure / flexo dryer",
+      "Lamination oven",
+      "Hot-air generator",
+      "Thermic fluid heater (rollers)"
+    ]
+  },
+  {
+    "name": "Refractory & insulation",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Kiln",
+      "Dryer",
+      "Tunnel kiln",
+      "Dryer tunnel"
+    ]
+  },
+  {
+    "name": "Enamel, frit & glaze",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Smelter",
+      "Frit smelter",
+      "Enamelling furnace",
+      "Drying oven",
+      "Kiln"
+    ]
+  },
+  {
+    "name": "FRP & composites",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Curing oven",
+      "Hot-water / steam boiler for moulds",
+      "Thermic fluid heater",
+      "Post-cure oven"
+    ]
+  },
+  {
+    "name": "Foam, mattress & coir",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Dryer",
+      "Foam curing oven",
+      "Boiler (steam moulding)",
+      "Coir dryer",
+      "Latex vulcanising oven"
+    ]
+  },
+  {
+    "name": "Plywood, timber & MDF",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Kiln dryer",
+      "Hot-press boiler / TFH",
+      "Veneer dryer",
+      "Hot press (thermic fluid)"
+    ]
+  },
+  {
+    "name": "Match, agarbatti & candles",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Dryer",
+      "Wax melter",
+      "Agarbatti dryer",
+      "Wax melter / kettle",
+      "Match splint dryer",
+      "Hot-air generator"
+    ]
+  },
+  {
+    "name": "Crematoria",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Cremation furnace",
+      "Afterburner / secondary chamber",
+      "Incinerator (animal / bio-waste)"
+    ]
+  },
+  {
+    "name": "Laboratories & R&D",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Furnace",
+      "Oven",
+      "Muffle furnace",
+      "Hot-air oven",
+      "Small boiler"
+    ]
+  },
+  {
+    "name": "DG-set / captive power",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "DG set (dual-fuel or gas genset)",
+      "Gas genset",
+      "CHP / heat-recovery boiler behind engine",
+      "Standby generator"
+    ]
+  },
+  {
+    "name": "Captive steam / hot-water utility",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Boiler",
+      "Hot water generator",
+      "Steam boiler (fire-tube)",
+      "Water-tube boiler",
+      "Hot-water generator",
+      "Thermic fluid heater"
+    ]
+  },
+  {
+    "name": "Cooling via absorption chiller",
+    "kind": "extended",
+    "enabledByDefault": false,
+    "equipment": [
+      "Direct-fired VAM",
+      "Steam-fired VAM (via boiler)",
+      "Hot-water generator for VAM"
+    ]
+  }
+]

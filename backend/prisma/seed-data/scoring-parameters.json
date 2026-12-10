@@ -1,0 +1,27 @@
+[
+  {
+    "factor": "Volume",
+    "maximumPoints": "30",
+    "rule": "LPG kg/month: ≥ 75,000 = 30 · ≥ 50,000 = 25 · ≥ 25,000 = 18 · ≥ 10,000 = 10 · any = 4 · unknown = 0"
+  },
+  {
+    "factor": "Customer saving",
+    "maximumPoints": "20",
+    "rule": "₹/month at current prices: ≥ 5 L = 20 · ≥ 3 L = 16 · ≥ 1.5 L = 12 · ≥ 50 k = 7 · positive = 3 · negative = 0"
+  },
+  {
+    "factor": "Fuel fit",
+    "maximumPoints": "15",
+    "rule": "Tyre oil 15 · FO 13 · LDO 12 · HSD / SKO 10 · coal / biomass 5 · unknown 3 · already gas 0"
+  },
+  {
+    "factor": "Contact quality",
+    "maximumPoints": "15",
+    "rule": "Decision-maker 8 / manager or engineer 5 / unknown 2 · +4 mobile on file · +3 email on file"
+  },
+  {
+    "factor": "Stage",
+    "maximumPoints": "20",
+    "rule": "New 2 · Contacted 5 · Qualified 8 · Site Survey 12 · Proposal Sent 15 · Negotiation 18 · Won 20 · On Hold 3 · Lost 0"
+  }
+]

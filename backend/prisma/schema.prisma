@@ -1,0 +1,869 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+}
+
+enum LeadType {
+  INDUSTRIAL
+  RETAIL
+  TEAAS
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  SITE_SURVEY
+  PROPOSAL_SENT
+  NEGOTIATION
+  ON_HOLD
+  WON
+  LOST
+}
+
+enum FuelGroup {
+  LIQUID
+  SOLID
+  ELECTRICITY
+  GASEOUS
+  OTHER
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  ON_LEAVE
+}
+
+enum FieldSessionStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum VisitOutcome {
+  TECHNICAL_AGREEMENT
+  READY_FOR_PROPOSAL
+  NEUTRAL
+  CUSTOMER_UNAVAILABLE
+  NEGATIVE
+  OTHER
+}
+
+enum OtpPurpose {
+  LOGIN
+  PHONE_VERIFICATION
+}
+
+model User {
+  id                  String               @id @default(cuid()) @db.VarChar(30)
+  email               String?              @unique @db.VarChar(255)
+  phone               String?              @unique @db.VarChar(30)
+  passwordHash        String?              @db.VarChar(255)
+  displayName         String               @db.VarChar(180)
+  status              UserStatus           @default(INVITED)
+  roleId              String               @db.VarChar(30)
+  officeId            String?              @db.VarChar(30)
+  managerId           String?              @db.VarChar(30)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  role                Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  office              Office?              @relation(fields: [officeId], references: [id], onDelete: SetNull)
+  manager             User?                @relation("UserManager", fields: [managerId], references: [id], onDelete: SetNull)
+  members             User[]               @relation("UserManager")
+  sessions            UserSession[]
+  resetTokens         PasswordResetToken[]
+  reportingSchedule   ReportingSchedule?
+  leads               Lead[]               @relation("LeadOwner")
+  assignedTasks       TaskAssignment[]
+  taskComments        TaskComment[]
+  taskActivities      TaskActivity[]
+  attendance          Attendance[]
+  fieldSessions       FieldSession[]
+  fieldVisits         FieldVisit[]         @relation("VisitMember")
+  auditEvents         AuditEvent[]         @relation("AuditActor")
+  deletedTrashEntries TrashEntry[]         @relation("TrashDeletedBy")
+
+  @@index([officeId, status])
+  @@index([managerId, status])
+}
+
+model Role {
+  id          String           @id @default(cuid()) @db.VarChar(30)
+  key         String           @unique @db.VarChar(80)
+  name        String           @unique @db.VarChar(120)
+  description String?          @db.VarChar(500)
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid()) @db.VarChar(30)
+  pageKey     String           @unique @db.VarChar(100)
+  name        String           @db.VarChar(150)
+  description String?          @db.VarChar(500)
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(cuid()) @db.VarChar(30)
+  roleId       String     @db.VarChar(30)
+  permissionId String     @db.VarChar(30)
+  accessLevel  Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId, accessLevel])
+}
+
+model UserSession {
+  id        String         @id @default(cuid()) @db.VarChar(30)
+  userId    String         @db.VarChar(30)
+  userAgent String?        @db.VarChar(500)
+  ipAddress String?        @db.VarChar(45)
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens    RefreshToken[]
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model RefreshToken {
+  id         String      @id @default(cuid()) @db.VarChar(30)
+  sessionId  String      @db.VarChar(30)
+  tokenHash  String      @unique @db.VarChar(255)
+  createdAt  DateTime    @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?     @db.VarChar(30)
+  session    UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, revokedAt, expiresAt])
+}
+
+model OtpChallenge {
+  id         String     @id @default(cuid()) @db.VarChar(30)
+  phone      String     @db.VarChar(30)
+  codeHash   String     @db.VarChar(255)
+  purpose    OtpPurpose
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([phone, purpose, consumedAt, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid()) @db.VarChar(30)
+  userId    String    @db.VarChar(30)
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt, expiresAt])
+}
+
+model Office {
+  id         String       @id @default(cuid()) @db.VarChar(30)
+  name       String       @unique @db.VarChar(150)
+  address    String?      @db.VarChar(500)
+  latitude   Decimal?     @db.Decimal(10, 7)
+  longitude  Decimal?     @db.Decimal(10, 7)
+  active     Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  users      User[]
+  attendance Attendance[]
+}
+
+model ReportingSchedule {
+  id             String   @id @default(cuid()) @db.VarChar(30)
+  userId         String   @unique @db.VarChar(30)
+  officeCheckIn  String?  @db.VarChar(5)
+  workStart      String?  @db.VarChar(5)
+  workEnd        String?  @db.VarChar(5)
+  reportDue      String?  @db.VarChar(5)
+  activeDaysMask Int      @default(31)
+  timezone       String   @default("Asia/Kolkata") @db.VarChar(64)
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ApplicationSetting {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  key       String   @unique @db.VarChar(120)
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model PlantType {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  name            String                  @unique @db.VarChar(180)
+  extended        Boolean                 @default(false)
+  enabled         Boolean                 @default(true)
+  equipment       PlantEquipmentMapping[]
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  industrialLeads IndustrialLead[]
+}
+
+model Equipment {
+  id                 String                     @id @default(cuid()) @db.VarChar(30)
+  name               String                     @unique @db.VarChar(200)
+  category           String?                    @db.VarChar(120)
+  typicalCurrentFuel String?                    @db.VarChar(255)
+  gasSideChange      String?                    @db.Text
+  active             Boolean                    @default(true)
+  plantMappings      PlantEquipmentMapping[]
+  industryMappings   IndustryEquipmentMapping[]
+  specifications     EquipmentSpecification[]
+  conversionFactors  FuelConversionFactor[]
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+}
+
+model PlantEquipmentMapping {
+  id          String    @id @default(cuid()) @db.VarChar(30)
+  plantTypeId String    @db.VarChar(30)
+  equipmentId String    @db.VarChar(30)
+  sortOrder   Int       @default(0)
+  plantType   PlantType @relation(fields: [plantTypeId], references: [id], onDelete: Cascade)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([plantTypeId, equipmentId])
+  @@index([plantTypeId, sortOrder])
+}
+
+model Fuel {
+  id                   String                 @id @default(cuid()) @db.VarChar(30)
+  name                 String                 @unique @db.VarChar(180)
+  group                FuelGroup
+  unit                 String                 @db.VarChar(30)
+  description          String?                @db.VarChar(500)
+  estimated            Boolean                @default(false)
+  ncvKcalPerUnit       Decimal?               @db.Decimal(16, 5)
+  density              Decimal?               @db.Decimal(12, 6)
+  combustionEfficiency Decimal?               @db.Decimal(8, 6)
+  kgLpgPerUnit         Decimal?               @db.Decimal(16, 8)
+  co2KgPerUnit         Decimal?               @db.Decimal(16, 8)
+  active               Boolean                @default(true)
+  conversions          FuelConversionFactor[]
+  prices               FuelPriceHistory[]
+  industrialLeads      IndustrialLead[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+}
+
+model FuelConversionFactor {
+  id          String     @id @default(cuid()) @db.VarChar(30)
+  fuelId      String     @db.VarChar(30)
+  equipmentId String?    @db.VarChar(30)
+  factor      Decimal    @db.Decimal(16, 8)
+  unit        String     @db.VarChar(30)
+  source      String?    @db.VarChar(255)
+  fuel        Fuel       @relation(fields: [fuelId], references: [id], onDelete: Cascade)
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@unique([fuelId, equipmentId, unit])
+  @@index([fuelId])
+}
+
+model FuelPriceHistory {
+  id            String    @id @default(cuid()) @db.VarChar(30)
+  fuelId        String    @db.VarChar(30)
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+  price         Decimal   @db.Decimal(16, 4)
+  adder         Decimal   @default(0) @db.Decimal(16, 4)
+  currency      String    @default("INR") @db.Char(3)
+  source        String?   @db.VarChar(255)
+  fuel          Fuel      @relation(fields: [fuelId], references: [id], onDelete: Cascade)
+
+  @@index([fuelId, effectiveFrom, effectiveTo])
+}
+
+model PricingParameter {
+  id                 String    @id @default(cuid()) @db.VarChar(30)
+  effectiveFrom      DateTime  @db.Date
+  effectiveTo        DateTime? @db.Date
+  lpgPricePerKg      Decimal   @db.Decimal(16, 4)
+  netOffPerKg        Decimal   @default(0) @db.Decimal(16, 4)
+  transportPerKg     Decimal   @default(0) @db.Decimal(16, 4)
+  maintenancePercent Decimal   @default(0) @db.Decimal(8, 4)
+  preHeatPerUnit     Decimal   @default(0) @db.Decimal(16, 4)
+  lpgCo2KgPerKg      Decimal   @default(2.9816) @db.Decimal(12, 6)
+  reason             String?   @db.VarChar(500)
+  createdBy          String?   @db.VarChar(30)
+  createdAt          DateTime  @default(now())
+
+  @@index([effectiveFrom, effectiveTo])
+}
+
+model IndustryType {
+  id        String                     @id @default(cuid()) @db.VarChar(30)
+  name      String                     @unique @db.VarChar(180)
+  active    Boolean                    @default(true)
+  equipment IndustryEquipmentMapping[]
+  leads     TeaasLead[]
+}
+
+model IndustryEquipmentMapping {
+  id             String       @id @default(cuid()) @db.VarChar(30)
+  industryTypeId String       @db.VarChar(30)
+  equipmentId    String       @db.VarChar(30)
+  sortOrder      Int          @default(0)
+  industryType   IndustryType @relation(fields: [industryTypeId], references: [id], onDelete: Cascade)
+  equipment      Equipment    @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([industryTypeId, equipmentId])
+  @@index([industryTypeId, sortOrder])
+}
+
+model EquipmentSpecification {
+  id          String    @id @default(cuid()) @db.VarChar(30)
+  equipmentId String    @db.VarChar(30)
+  key         String    @db.VarChar(100)
+  label       String    @db.VarChar(150)
+  unit        String?   @db.VarChar(40)
+  required    Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([equipmentId, key])
+  @@index([equipmentId, sortOrder])
+}
+
+model RetailPriceList {
+  id            String    @id @default(cuid()) @db.VarChar(30)
+  businessType  String    @db.VarChar(100)
+  cylinderType  String    @db.VarChar(100)
+  brand         String?   @db.VarChar(100)
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+  priceInclGst  Decimal   @db.Decimal(16, 4)
+  discount      Decimal   @default(0) @db.Decimal(9, 4)
+  margin        Decimal?  @db.Decimal(16, 4)
+  updatedAt     DateTime  @updatedAt
+
+  @@index([businessType, cylinderType, effectiveFrom])
+}
+
+model ScoringParameter {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  leadType  LeadType @default(INDUSTRIAL)
+  factorKey String   @db.VarChar(80)
+  name      String   @db.VarChar(120)
+  maxPoints Int
+  rulesText String   @db.Text
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([leadType, factorKey])
+}
+
+model FollowUpParameter {
+  id         String    @id @default(cuid()) @db.VarChar(30)
+  leadType   LeadType  @default(INDUSTRIAL)
+  stage      LeadStage
+  offsetDays Int?
+  enabled    Boolean   @default(true)
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([leadType, stage])
+}
+
+model Lead {
+  id           String             @id @default(cuid()) @db.VarChar(30)
+  leadType     LeadType
+  stage        LeadStage          @default(NEW)
+  companyName  String             @db.VarChar(200)
+  gstin        String?            @db.VarChar(15)
+  pan          String?            @db.VarChar(10)
+  cin          String?            @db.VarChar(21)
+  udyam        String?            @db.VarChar(30)
+  city         String?            @db.VarChar(120)
+  state        String?            @db.VarChar(120)
+  address      String?            @db.VarChar(500)
+  latitude     Decimal?           @db.Decimal(10, 7)
+  longitude    Decimal?           @db.Decimal(10, 7)
+  ownerId      String?            @db.VarChar(30)
+  source       String?            @db.VarChar(100)
+  remarks      String?            @db.Text
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  deletedAt    DateTime?
+  owner        User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  industrial   IndustrialLead?
+  retail       RetailLead?
+  teaas        TeaasLead?
+  contacts     LeadContact[]
+  stages       LeadStageHistory[]
+  activities   LeadActivity[]
+  notes        LeadNote[]
+  followUps    LeadFollowUp[]
+  calculations LeadCalculation[]
+  attachments  LeadAttachment[]
+  tasks        Task[]
+  fieldVisits  FieldVisit[]
+
+  @@index([leadType, stage, deletedAt])
+  @@index([ownerId, createdAt])
+  @@index([companyName])
+}
+
+model IndustrialLead {
+  id               String     @id @default(cuid()) @db.VarChar(30)
+  leadId           String     @unique @db.VarChar(30)
+  plantTypeId      String?    @db.VarChar(30)
+  fuelId           String?    @db.VarChar(30)
+  plantMobility    String?    @db.VarChar(40)
+  equipmentJson    Json?
+  dailyMin         Decimal?   @db.Decimal(16, 4)
+  dailyMax         Decimal?   @db.Decimal(16, 4)
+  dailyUnit        String?    @db.VarChar(30)
+  monthlyQuantity  Decimal?   @db.Decimal(16, 4)
+  hoursPerDay      Decimal?   @db.Decimal(8, 3)
+  workingDays      Int?
+  currentFuelPrice Decimal?   @db.Decimal(16, 4)
+  contactTitle     String?    @db.VarChar(120)
+  fuelNotes        String?    @db.Text
+  lead             Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  plantType        PlantType? @relation(fields: [plantTypeId], references: [id], onDelete: SetNull)
+  fuel             Fuel?      @relation(fields: [fuelId], references: [id], onDelete: SetNull)
+}
+
+model RetailLead {
+  id              String               @id @default(cuid()) @db.VarChar(30)
+  leadId          String               @unique @db.VarChar(30)
+  businessType    String?              @db.VarChar(120)
+  vendorName      String?              @db.VarChar(180)
+  dealValue       Decimal?             @db.Decimal(16, 4)
+  discountOffered Decimal?             @db.Decimal(9, 4)
+  marginAmount    Decimal?             @db.Decimal(16, 4)
+  lead            Lead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  cylinders       RetailCylinderLine[]
+}
+
+model RetailCylinderLine {
+  id                String     @id @default(cuid()) @db.VarChar(30)
+  retailLeadId      String     @db.VarChar(30)
+  brand             String?    @db.VarChar(100)
+  cylinderType      String     @db.VarChar(100)
+  quantityPerMonth  Decimal    @db.Decimal(14, 3)
+  priceIncludingGst Decimal    @db.Decimal(16, 4)
+  discount          Decimal    @default(0) @db.Decimal(9, 4)
+  ourPrice          Decimal?   @db.Decimal(16, 4)
+  discountWeOffer   Decimal?   @db.Decimal(9, 4)
+  retailLead        RetailLead @relation(fields: [retailLeadId], references: [id], onDelete: Cascade)
+
+  @@index([retailLeadId])
+}
+
+model TeaasLead {
+  id              String        @id @default(cuid()) @db.VarChar(30)
+  leadId          String        @unique @db.VarChar(30)
+  industryTypeId  String?       @db.VarChar(30)
+  equipmentJson   Json?
+  suppliedFuelId  String?       @db.VarChar(30)
+  currentFuelBill Decimal?      @db.Decimal(16, 4)
+  tariff          Decimal?      @db.Decimal(16, 4)
+  tenureMonths    Int?
+  estimateJson    Json?
+  lead            Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  industryType    IndustryType? @relation(fields: [industryTypeId], references: [id], onDelete: SetNull)
+}
+
+model LeadContact {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  leadId      String   @db.VarChar(30)
+  name        String   @db.VarChar(180)
+  designation String?  @db.VarChar(120)
+  phone       String?  @db.VarChar(30)
+  email       String?  @db.VarChar(255)
+  isPrimary   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, isPrimary])
+}
+
+model LeadStageHistory {
+  id        String     @id @default(cuid()) @db.VarChar(30)
+  leadId    String     @db.VarChar(30)
+  fromStage LeadStage?
+  toStage   LeadStage
+  changedAt DateTime   @default(now())
+  changedBy String?    @db.VarChar(30)
+  lead      Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, changedAt])
+}
+
+model LeadActivity {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  leadId    String   @db.VarChar(30)
+  kind      String   @db.VarChar(80)
+  summary   String   @db.VarChar(500)
+  details   Json?
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model LeadNote {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  leadId     String   @db.VarChar(30)
+  body       String   @db.Text
+  visibility String   @default("TEAM") @db.VarChar(30)
+  createdBy  String?  @db.VarChar(30)
+  createdAt  DateTime @default(now())
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model LeadFollowUp {
+  id          String    @id @default(cuid()) @db.VarChar(30)
+  leadId      String    @db.VarChar(30)
+  dueAt       DateTime
+  description String?   @db.VarChar(500)
+  completedAt DateTime?
+  taskId      String?   @unique @db.VarChar(30)
+  createdAt   DateTime  @default(now())
+  lead        Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  task        Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, dueAt, completedAt])
+}
+
+model LeadCalculation {
+  id                 String   @id @default(cuid()) @db.VarChar(30)
+  leadId             String   @db.VarChar(30)
+  calculatedAt       DateTime @default(now())
+  fuelKgPerHour      Decimal? @db.Decimal(16, 6)
+  fuelKgPerDay       Decimal? @db.Decimal(16, 6)
+  fuelKgPerMonth     Decimal? @db.Decimal(16, 6)
+  savingPerHour      Decimal? @db.Decimal(16, 4)
+  savingPerDay       Decimal? @db.Decimal(16, 4)
+  savingPerMonth     Decimal? @db.Decimal(16, 4)
+  savingPerYear      Decimal? @db.Decimal(16, 4)
+  savingPercent      Decimal? @db.Decimal(9, 4)
+  co2KgPerMonth      Decimal? @db.Decimal(16, 4)
+  score              Int?
+  priority           String?  @db.VarChar(30)
+  retailMarginAmount Decimal? @db.Decimal(16, 4)
+  priceBasisSnapshot Json?
+  scoreBreakdown     Json?
+  lead               Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, calculatedAt])
+}
+
+model LeadAttachment {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  leadId     String   @db.VarChar(30)
+  fileName   String   @db.VarChar(255)
+  storageKey String   @db.VarChar(500)
+  mimeType   String   @db.VarChar(150)
+  sizeBytes  BigInt
+  uploadedBy String?  @db.VarChar(30)
+  createdAt  DateTime @default(now())
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model Task {
+  id          String           @id @default(cuid()) @db.VarChar(30)
+  title       String           @db.VarChar(200)
+  description String?          @db.Text
+  status      TaskStatus       @default(OPEN)
+  priority    TaskPriority     @default(NORMAL)
+  dueAt       DateTime?
+  createdBy   String?          @db.VarChar(30)
+  leadId      String?          @db.VarChar(30)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+  lead        Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignments TaskAssignment[]
+  comments    TaskComment[]
+  attachments TaskAttachment[]
+  reminders   TaskReminder[]
+  activities  TaskActivity[]
+  followUp    LeadFollowUp?
+
+  @@index([status, dueAt, deletedAt])
+  @@index([leadId])
+}
+
+model TaskAssignment {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  taskId     String   @db.VarChar(30)
+  userId     String   @db.VarChar(30)
+  assignedAt DateTime @default(now())
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@index([userId, assignedAt])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  taskId    String   @db.VarChar(30)
+  authorId  String?  @db.VarChar(30)
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+}
+
+model TaskAttachment {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  taskId     String   @db.VarChar(30)
+  fileName   String   @db.VarChar(255)
+  storageKey String   @db.VarChar(500)
+  mimeType   String   @db.VarChar(150)
+  sizeBytes  BigInt
+  createdAt  DateTime @default(now())
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model TaskReminder {
+  id        String    @id @default(cuid()) @db.VarChar(30)
+  taskId    String    @db.VarChar(30)
+  remindAt  DateTime
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([sentAt, remindAt])
+}
+
+model TaskActivity {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  taskId    String   @db.VarChar(30)
+  actorId   String?  @db.VarChar(30)
+  action    String   @db.VarChar(80)
+  details   Json?
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+}
+
+model Attendance {
+  id          String           @id @default(cuid()) @db.VarChar(30)
+  userId      String           @db.VarChar(30)
+  officeId    String?          @db.VarChar(30)
+  workDate    DateTime         @db.Date
+  status      AttendanceStatus @default(PRESENT)
+  checkInAt   DateTime?
+  checkInLat  Decimal?         @db.Decimal(10, 7)
+  checkInLng  Decimal?         @db.Decimal(10, 7)
+  checkOutAt  DateTime?
+  checkOutLat Decimal?         @db.Decimal(10, 7)
+  checkOutLng Decimal?         @db.Decimal(10, 7)
+  checkInNote String?          @db.VarChar(500)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  office      Office?          @relation(fields: [officeId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, workDate])
+  @@index([officeId, workDate])
+}
+
+model FieldSession {
+  id         String             @id @default(cuid()) @db.VarChar(30)
+  userId     String             @db.VarChar(30)
+  status     FieldSessionStatus @default(ACTIVE)
+  startedAt  DateTime           @default(now())
+  endedAt    DateTime?
+  lastSyncAt DateTime?
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gpsPoints  GpsPoint[]
+  visits     FieldVisit[]
+  stops      FieldStop[]
+
+  @@index([userId, status, startedAt])
+}
+
+model FieldVisit {
+  id              String            @id @default(cuid()) @db.VarChar(30)
+  sessionId       String            @db.VarChar(30)
+  leadId          String?           @db.VarChar(30)
+  memberId        String            @db.VarChar(30)
+  checkInAt       DateTime          @default(now())
+  checkInLat      Decimal?          @db.Decimal(10, 7)
+  checkInLng      Decimal?          @db.Decimal(10, 7)
+  accuracyMeters  Decimal?          @db.Decimal(9, 2)
+  distanceFromPin Decimal?          @db.Decimal(10, 2)
+  offsiteReason   String?           @db.VarChar(500)
+  outcome         VisitOutcome?
+  objectiveMet    String?           @db.VarChar(30)
+  nextStep        String?           @db.VarChar(500)
+  followUpAt      DateTime?
+  checkOutAt      DateTime?
+  checkOutLat     Decimal?          @db.Decimal(10, 7)
+  checkOutLng     Decimal?          @db.Decimal(10, 7)
+  notes           String?           @db.Text
+  session         FieldSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  lead            Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  member          User              @relation("VisitMember", fields: [memberId], references: [id], onDelete: Cascade)
+  attachments     VisitAttachment[]
+
+  @@index([memberId, checkInAt])
+  @@index([leadId, checkInAt])
+  @@index([sessionId, checkInAt])
+}
+
+model GpsPoint {
+  id         String       @id @default(cuid()) @db.VarChar(30)
+  sessionId  String       @db.VarChar(30)
+  capturedAt DateTime
+  latitude   Decimal      @db.Decimal(10, 7)
+  longitude  Decimal      @db.Decimal(10, 7)
+  accuracy   Decimal?     @db.Decimal(9, 2)
+  speed      Decimal?     @db.Decimal(9, 2)
+  sequenceNo Int
+  syncKey    String       @unique @db.VarChar(100)
+  session    FieldSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, sequenceNo])
+  @@index([sessionId, capturedAt])
+}
+
+model FieldStop {
+  id        String       @id @default(cuid()) @db.VarChar(30)
+  sessionId String       @db.VarChar(30)
+  startedAt DateTime
+  endedAt   DateTime?
+  latitude  Decimal?     @db.Decimal(10, 7)
+  longitude Decimal?     @db.Decimal(10, 7)
+  stopType  String       @db.VarChar(40)
+  session   FieldSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, startedAt])
+}
+
+model VisitAttachment {
+  id         String     @id @default(cuid()) @db.VarChar(30)
+  visitId    String     @db.VarChar(30)
+  fileName   String     @db.VarChar(255)
+  storageKey String     @db.VarChar(500)
+  mimeType   String     @db.VarChar(150)
+  sizeBytes  BigInt
+  createdAt  DateTime   @default(now())
+  visit      FieldVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+}
+
+model OfflineSyncRecord {
+  id          String    @id @default(cuid()) @db.VarChar(30)
+  clientKey   String    @unique @db.VarChar(100)
+  userId      String    @db.VarChar(30)
+  entityType  String    @db.VarChar(80)
+  entityId    String?   @db.VarChar(30)
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?   @db.Text
+
+  @@index([userId, processedAt, receivedAt])
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  actorId    String?  @db.VarChar(30)
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(100)
+  entityId   String?  @db.VarChar(30)
+  details    Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model TrashEntry {
+  id          String    @id @default(cuid()) @db.VarChar(30)
+  entityType  String    @db.VarChar(80)
+  entityId    String    @db.VarChar(30)
+  deletedById String?   @db.VarChar(30)
+  deletedAt   DateTime  @default(now())
+  expiresAt   DateTime
+  restoredAt  DateTime?
+  deletedBy   User?     @relation("TrashDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@unique([entityType, entityId])
+  @@index([restoredAt, expiresAt])
+}
+
+model ImportBatch {
+  id          String        @id @default(cuid()) @db.VarChar(30)
+  entityType  String        @db.VarChar(80)
+  fileName    String        @db.VarChar(255)
+  startedBy   String?       @db.VarChar(30)
+  status      String        @default("PENDING") @db.VarChar(30)
+  totalRows   Int           @default(0)
+  successRows Int           @default(0)
+  errorRows   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  errors      ImportError[]
+
+  @@index([entityType, createdAt])
+}
+
+model ImportError {
+  id         String      @id @default(cuid()) @db.VarChar(30)
+  batchId    String      @db.VarChar(30)
+  rowNumber  Int
+  field      String?     @db.VarChar(100)
+  message    String      @db.Text
+  rowPayload Json?
+  batch      ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, rowNumber])
+}

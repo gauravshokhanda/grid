@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+coverage/
+.expo/
+.npm-cache/
+.npm-logs/
+.tmp/
+backend/uploads/
+**/.env
+**/.env.*
+!**/.env.example
+*.log
+.DS_Store

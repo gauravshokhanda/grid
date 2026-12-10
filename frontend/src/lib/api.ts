@@ -1,0 +1,25 @@
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:5000/api/v1';
+
+export type SessionUser = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  displayName: string;
+  role: { key: string; name: string };
+  permissions: Array<{ pageKey: string; accessLevel: string }>;
+};
+
+export type AuthResult = { accessToken: string; user: SessionUser };
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { message?: string } | null;
+    throw new Error(body?.message ?? `Request failed (${response.status}).`);
+  }
+  return response.json() as Promise<T>;
+}

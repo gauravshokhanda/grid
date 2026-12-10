@@ -1,0 +1,1 @@
+{"expo":{"name":"Grid V2","slug":"grid-v2","scheme":"gridv2","version":"0.1.0","orientation":"portrait","plugins":["expo-router","expo-secure-store","expo-sqlite","expo-location","expo-camera","expo-audio"],"experiments":{"typedRoutes":true},"android":{"package":"com.clearenergy.gridv2"},"ios":{"bundleIdentifier":"com.clearenergy.gridv2"}}}

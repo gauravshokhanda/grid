@@ -1,0 +1,137 @@
+require('dotenv').config({ path: require('node:path').resolve(__dirname, '../.env') });
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const bcrypt = require('bcryptjs');
+const { PrismaClient } = require('@prisma/client');
+
+const prisma = new PrismaClient();
+const dataDir = path.join(__dirname, 'seed-data');
+const read = (name) => JSON.parse(fs.readFileSync(path.join(dataDir, name), 'utf8'));
+const stableId = (scope, key) => createHash('sha256').update(`${scope}:${String(key).toLowerCase()}`).digest('hex').slice(0, 24);
+const numeric = (value) => {
+  if (value == null || value === '') return null;
+  const parsed = Number(String(value).replace(/[₹,%\s,]/g, ''));
+  return Number.isFinite(parsed) ? parsed : null;
+};
+const enumKey = (value) => String(value || 'OTHER').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+async function seed() {
+  const plantTypes = read('plant-types.json');
+  const equipment = read('equipment.json');
+  const fuels = read('fuels.json');
+  const scoring = read('scoring-parameters.json');
+  const cadence = read('follow-up-cadence.json');
+  const seedAdminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (Boolean(seedAdminEmail) !== Boolean(seedAdminPassword)) {
+    throw new Error('Set both SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD, or leave both unset.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const [key, name] of [['ADMIN', 'Admin'], ['MANAGER', 'Manager'], ['MEMBER', 'Member']]) {
+      await tx.role.upsert({
+        where: { key },
+        create: { id: stableId('role', key), key, name, isSystem: true },
+        update: {},
+      });
+    }
+
+    const equipmentIds = new Map();
+    for (const item of equipment) {
+      const id = stableId('equipment', item.name);
+      equipmentIds.set(item.name, id);
+      await tx.equipment.upsert({
+        where: { name: item.name },
+        create: { id, name: item.name, category: item.category || null, typicalCurrentFuel: item.typicalCurrentFuel || null, gasSideChange: item.gasSideChange || null, active: !item.isOther },
+        update: {},
+      });
+    }
+
+    const plantIds = new Map();
+    for (const item of plantTypes) {
+      const id = stableId('plant', item.name);
+      plantIds.set(item.name, id);
+      await tx.plantType.upsert({
+        where: { name: item.name },
+        create: { id, name: item.name, extended: item.kind === 'extended', enabled: item.enabledByDefault },
+        update: {},
+      });
+    }
+    for (const plant of plantTypes) {
+      const plantTypeId = plantIds.get(plant.name);
+      for (let sortOrder = 0; sortOrder < plant.equipment.length; sortOrder += 1) {
+        const name = plant.equipment[sortOrder];
+        let equipmentId = equipmentIds.get(name);
+        if (!equipmentId) {
+          equipmentId = stableId('equipment', name);
+          equipmentIds.set(name, equipmentId);
+          await tx.equipment.upsert({ where: { name }, create: { id: equipmentId, name }, update: {} });
+        }
+        await tx.plantEquipmentMapping.upsert({
+          where: { plantTypeId_equipmentId: { plantTypeId, equipmentId } },
+          create: { id: stableId('plant-equipment', `${plant.name}:${name}`), plantTypeId, equipmentId, sortOrder },
+          update: {},
+        });
+      }
+    }
+
+    for (const item of fuels) {
+      const group = enumKey(item.group);
+      const name = item.name;
+      const kgLpgPerUnit = numeric(item.kgLpgPerUnit);
+      await tx.fuel.upsert({
+        where: { name },
+        create: {
+          id: stableId('fuel', name), name, group, unit: item.unit, description: item.description || null,
+          estimated: kgLpgPerUnit !== null, ncvKcalPerUnit: numeric(item.ncvKcalPerKg), density: numeric(item.density),
+          combustionEfficiency: numeric(item.combustionEfficiency) == null ? null : numeric(item.combustionEfficiency) / 100,
+          kgLpgPerUnit, co2KgPerUnit: numeric(item.co2KgPerUnit), active: true,
+        },
+        update: {},
+      });
+    }
+
+    for (let index = 0; index < scoring.length; index += 1) {
+      const item = scoring[index];
+      const factorKey = enumKey(item.factor);
+      await tx.scoringParameter.upsert({
+        where: { leadType_factorKey: { leadType: 'INDUSTRIAL', factorKey } },
+        create: { id: stableId('score', factorKey), leadType: 'INDUSTRIAL', factorKey, name: item.factor, maxPoints: Number(item.maximumPoints), rulesText: item.rule, sortOrder: index },
+        update: {},
+      });
+    }
+    for (const item of cadence) {
+      await tx.followUpParameter.upsert({
+        where: { leadType_stage: { leadType: 'INDUSTRIAL', stage: item.stage } },
+        create: { id: stableId('followup', item.stage), leadType: 'INDUSTRIAL', stage: item.stage, offsetDays: item.offsetDays },
+        update: {},
+      });
+    }
+
+    if (seedAdminEmail && seedAdminPassword) {
+      const existingAdmin = await tx.user.findUnique({ where: { email: seedAdminEmail }, select: { id: true } });
+      if (!existingAdmin) {
+        if (seedAdminPassword.length < 12) throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters.');
+        const adminRole = await tx.role.findUniqueOrThrow({ where: { key: 'ADMIN' }, select: { id: true } });
+        await tx.user.create({
+          data: {
+            id: stableId('admin-user', seedAdminEmail), email: seedAdminEmail,
+            phone: process.env.SEED_ADMIN_PHONE || null, displayName: 'Grid V2 Admin',
+            passwordHash: await bcrypt.hash(seedAdminPassword, 12), status: 'ACTIVE', roleId: adminRole.id,
+          },
+        });
+      }
+    }
+  }, { timeout: 120000 });
+  console.log(`Processed roles (3), plant types (${plantTypes.length}), equipment names (${equipmentIds.size}), fuels (${fuels.length}), scoring rules (${scoring.length}), and follow-up rules (${cadence.length}) using insert-only upserts.`);
+  if (seedAdminEmail && seedAdminPassword) console.log('Admin seed configuration was supplied; an existing account was preserved if its email already exists.');
+  else console.log('Admin user creation skipped: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in backend/.env.');
+  console.log('Price basis values and Phase 2 catalog were intentionally not seeded.');
+}
+
+seed().catch((error) => {
+  console.error('Grid V2 seed failed. Check local DB configuration and target without sharing credentials.');
+  console.error(error instanceof Error ? error.message : 'Unknown seed error');
+  process.exitCode = 1;
+}).finally(async () => prisma.$disconnect());

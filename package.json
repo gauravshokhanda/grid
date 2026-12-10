@@ -1,0 +1,21 @@
+{
+  "name": "grid-v2",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend",
+    "mobile"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace frontend run dev",
+    "dev:api": "npm --workspace backend run start:dev",
+    "dev:mobile": "npm --workspace mobile run start",
+    "build:web": "npm --workspace frontend run build",
+    "build:api": "npm --workspace backend run build"
+  },
+  "devDependencies": {
+    "cheerio": "^1.2.0",
+    "pdf-parse": "^2.4.5"
+  }
+}
