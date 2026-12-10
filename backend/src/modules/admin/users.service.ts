@@ -1,0 +1,97 @@
+import { ConflictException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Prisma, UserStatus } from '@prisma/client';
+import { hash } from 'bcryptjs';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { PrismaService } from '../prisma.service';
+import { CreateUserDto, UpdateUserDto } from './users.dto';
+
+const userSelect = {
+  id: true, email: true, phone: true, displayName: true, status: true, roleId: true,
+  officeId: true, managerId: true, createdAt: true, updatedAt: true,
+  role: { select: { id: true, key: true, name: true } },
+  office: { select: { id: true, name: true } },
+  manager: { select: { id: true, displayName: true } },
+} satisfies Prisma.UserSelect;
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async options() {
+    const [roles, offices, members] = await Promise.all([
+      this.prisma.role.findMany({ select: { id: true, key: true, name: true }, orderBy: { name: 'asc' } }),
+      this.prisma.office.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE }, select: { id: true, displayName: true }, orderBy: { displayName: 'asc' } }),
+    ]);
+    return { roles, offices, managers: members };
+  }
+
+  async list(q?: string, status?: string) {
+    const where: Prisma.UserWhereInput = {};
+    const term = q?.trim();
+    if (term) where.OR = [
+      { displayName: { contains: term } }, { email: { contains: term } }, { phone: { contains: term } },
+    ];
+    if (status && Object.values(UserStatus).includes(status as UserStatus)) where.status = status as UserStatus;
+    return this.prisma.user.findMany({ where, select: userSelect, orderBy: [{ status: 'asc' }, { displayName: 'asc' }] });
+  }
+
+  async create(actor: AuthenticatedUser, dto: CreateUserDto) {
+    const email = dto.email.trim().toLowerCase();
+    const duplicate = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (duplicate) throw new ConflictException('A user with this email already exists.');
+    if (dto.managerId === actor.id) throw new BadRequestException('A user cannot report to themselves.');
+    const passwordHash = await hash(dto.password, 12);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({ data: {
+          email, passwordHash, displayName: dto.displayName.trim(), roleId: dto.roleId,
+          phone: dto.phone?.trim() || null, officeId: dto.officeId || null, managerId: dto.managerId || null,
+          status: UserStatus.ACTIVE,
+        }, select: userSelect });
+        await tx.auditEvent.create({ data: { actorId: actor.id, action: 'USER_CREATED', entityType: 'User', entityId: user.id, details: { email, roleId: dto.roleId } } });
+        return user;
+      });
+    } catch (error) { this.rethrowUnique(error); }
+  }
+
+  async update(actor: AuthenticatedUser, id: string, dto: UpdateUserDto) {
+    const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new NotFoundException('User was not found.');
+    if (dto.managerId === id) throw new BadRequestException('A user cannot report to themselves.');
+    const data: Prisma.UserUpdateInput = {};
+    if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
+    if (dto.password !== undefined) data.passwordHash = await hash(dto.password, 12);
+    if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
+    if (dto.phone !== undefined) data.phone = dto.phone?.trim() || null;
+    if (dto.status !== undefined) data.status = dto.status;
+    if (dto.roleId !== undefined) data.role = { connect: { id: dto.roleId } };
+    if (dto.officeId !== undefined) data.office = dto.officeId ? { connect: { id: dto.officeId } } : { disconnect: true };
+    if (dto.managerId !== undefined) data.manager = dto.managerId ? { connect: { id: dto.managerId } } : { disconnect: true };
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({ where: { id }, data, select: userSelect });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'USER_UPDATED', entityType: 'User', entityId: id, details: { changedFields: Object.keys(dto).filter((key) => key !== 'password') } } });
+      return user;
+    }).catch((error) => this.rethrowUnique(error));
+  }
+
+  async setStatus(actor: AuthenticatedUser, id: string, status: UserStatus) {
+    if (actor.id === id && status !== UserStatus.ACTIVE) throw new BadRequestException('You cannot deactivate your own account.');
+    const existing = await this.prisma.user.findUnique({ where: { id }, include: { role: true } });
+    if (!existing) throw new NotFoundException('User was not found.');
+    if (existing.role.key === 'ADMIN' && status !== UserStatus.ACTIVE) {
+      const activeAdmins = await this.prisma.user.count({ where: { status: UserStatus.ACTIVE, role: { key: 'ADMIN' } } });
+      if (activeAdmins <= 1) throw new BadRequestException('At least one active Admin account must remain.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({ where: { id }, data: { status }, select: userSelect });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: status === UserStatus.ACTIVE ? 'USER_ACTIVATED' : 'USER_DEACTIVATED', entityType: 'User', entityId: id } });
+      return user;
+    });
+  }
+
+  private rethrowUnique(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('A user with one of these details already exists.');
+    throw error;
+  }
+}

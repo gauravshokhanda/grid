@@ -17,7 +17,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await apiRequest<AuthResult>('/auth/web/login', { method: 'POST', body: JSON.stringify({ email, password }) });
-      router.replace('/workspace');
+      router.replace('/today');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to sign in.');
     } finally {

@@ -22,13 +22,19 @@ export class AuthController {
   }
 
   private clearWebRefreshCookie(response: Response) {
-    response.clearCookie('grid_v2_refresh', { httpOnly: true, sameSite: 'lax', path: '/api/v1/auth/web' });
+    response.clearCookie('grid_v2_refresh', {
+      httpOnly: true,
+      secure: this.config.get<string>('NODE_ENV') === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth/web',
+    });
   }
 
   private webRefreshToken(request: Request) {
     const cookieHeader = request.headers.cookie ?? '';
     const value = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('grid_v2_refresh='))?.slice('grid_v2_refresh='.length);
-    return value ? decodeURIComponent(value) : undefined;
+    try { return value ? decodeURIComponent(value) : undefined; }
+    catch { return undefined; }
   }
 
   @Post('login')
@@ -49,10 +55,15 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async webRefresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const token = this.webRefreshToken(request);
-    if (!token) return this.auth.refresh('');
-    const result = await this.auth.refresh(token);
-    this.setWebRefreshCookie(response, result.refreshToken);
-    return { accessToken: result.accessToken, user: result.user };
+    try {
+      if (!token) return this.auth.refresh('');
+      const result = await this.auth.refresh(token);
+      this.setWebRefreshCookie(response, result.refreshToken);
+      return { accessToken: result.accessToken, user: result.user };
+    } catch (error) {
+      this.clearWebRefreshCookie(response);
+      throw error;
+    }
   }
 
   @Post('refresh')

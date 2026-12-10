@@ -1,4 +1,5 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:5000/api/v1';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
+let webRefreshInFlight: Promise<AuthResult> | null = null;
 
 export type SessionUser = {
   id: string;
@@ -22,4 +23,12 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     throw new Error(body?.message ?? `Request failed (${response.status}).`);
   }
   return response.json() as Promise<T>;
+}
+
+export function refreshWebSession(): Promise<AuthResult> {
+  if (!webRefreshInFlight) {
+    webRefreshInFlight = apiRequest<AuthResult>('/auth/web/refresh', { method: 'POST' })
+      .finally(() => { webRefreshInFlight = null; });
+  }
+  return webRefreshInFlight;
 }
