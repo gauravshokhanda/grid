@@ -40,7 +40,7 @@ export class UsersService {
     const email = dto.email.trim().toLowerCase();
     const duplicate = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (duplicate) throw new ConflictException('A user with this email already exists.');
-    if (dto.managerId === actor.id) throw new BadRequestException('A user cannot report to themselves.');
+    await this.validateAssignments(dto.roleId, dto.officeId, dto.managerId);
     const passwordHash = await hash(dto.password, 12);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -56,9 +56,16 @@ export class UsersService {
   }
 
   async update(actor: AuthenticatedUser, id: string, dto: UpdateUserDto) {
-    const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true, status: true, role: { select: { key: true } } } });
     if (!existing) throw new NotFoundException('User was not found.');
-    if (dto.managerId === id) throw new BadRequestException('A user cannot report to themselves.');
+    await this.validateAssignments(dto.roleId, dto.officeId, dto.managerId, id);
+    if (existing.role.key === 'ADMIN' && (dto.status !== undefined && dto.status !== UserStatus.ACTIVE || dto.roleId !== undefined)) {
+      const nextRole = dto.roleId ? await this.prisma.role.findUnique({ where: { id: dto.roleId }, select: { key: true } }) : { key: 'ADMIN' };
+      if (nextRole?.key !== 'ADMIN' || dto.status !== UserStatus.ACTIVE && dto.status !== undefined) {
+        const activeAdminsLeft = await this.prisma.user.count({ where: { id: { not: id }, status: UserStatus.ACTIVE, role: { key: 'ADMIN' } } });
+        if (activeAdminsLeft === 0) throw new BadRequestException('At least one active Admin account must remain.');
+      }
+    }
     const data: Prisma.UserUpdateInput = {};
     if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
     if (dto.password !== undefined) data.passwordHash = await hash(dto.password, 12);
@@ -93,5 +100,28 @@ export class UsersService {
   private rethrowUnique(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('A user with one of these details already exists.');
     throw error;
+  }
+
+  private async validateAssignments(roleId?: string, officeId?: string | null, managerId?: string | null, userId?: string) {
+    if (roleId && !await this.prisma.role.findUnique({ where: { id: roleId }, select: { id: true } })) {
+      throw new BadRequestException('Select an existing role.');
+    }
+    if (officeId && !await this.prisma.office.findFirst({ where: { id: officeId, active: true }, select: { id: true } })) {
+      throw new BadRequestException('Select an active office.');
+    }
+    if (managerId && managerId === userId) throw new BadRequestException('A user cannot report to themselves.');
+    if (managerId) {
+      let manager = await this.prisma.user.findUnique({ where: { id: managerId }, select: { id: true, status: true, managerId: true } });
+      if (!manager || manager.status !== UserStatus.ACTIVE) throw new BadRequestException('Select an active reporting manager.');
+      const visited = new Set<string>();
+      while (manager) {
+        if (manager.id === userId) throw new BadRequestException('This reporting line would create a management cycle.');
+        if (visited.has(manager.id)) throw new BadRequestException('The selected reporting line already contains a cycle.');
+        visited.add(manager.id);
+        manager = manager.managerId
+          ? await this.prisma.user.findUnique({ where: { id: manager.managerId }, select: { id: true, status: true, managerId: true } })
+          : null;
+      }
+    }
   }
 }

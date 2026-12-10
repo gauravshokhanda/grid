@@ -7,7 +7,7 @@ export type SessionUser = {
   phone: string | null;
   displayName: string;
   role: { key: string; name: string };
-  permissions: Array<{ pageKey: string; accessLevel: string }>;
+  permissions: Array<{ pageKey: string; accessLevel: number }>;
 };
 
 export type AuthResult = { accessToken: string; user: SessionUser };

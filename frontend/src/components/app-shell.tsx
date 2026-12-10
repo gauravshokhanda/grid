@@ -55,6 +55,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...group,
     links: group.links.filter((link) => session?.user.role.key === 'ADMIN' || session?.user.permissions.some((p) => p.pageKey === link.permission && p.accessLevel > 0)),
   })).filter((group) => group.links.length), [session]);
+  const currentLink = navGroups.flatMap((group) => group.links).find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
+  const canOpenPage = !currentLink || session?.user.role.key === 'ADMIN' || session?.user.permissions.some((p) => p.pageKey === currentLink.permission && p.accessLevel > 0) === true;
 
   async function signOut() {
     if (!session) return;
@@ -74,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </section>)}</nav>
         <div className="sidebar-profile"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span className="profile-name">{session.user.displayName}<small>{session.user.role.name}</small></span><button className="signout" type="button" onClick={() => void signOut()}>Sign out</button></div>
       </aside>
-      <main className="app-main">{children}</main>
+      <main className="app-main">{canOpenPage ? children : <section className="access-denied"><h1>Access restricted</h1><p>Your role does not have access to this page.</p><Link href="/today">Return to Today</Link></section>}</main>
     </div>
   </SessionContext.Provider>;
 }

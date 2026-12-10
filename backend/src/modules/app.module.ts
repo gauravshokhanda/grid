@@ -9,6 +9,8 @@ import { PrismaModule } from './prisma.module';
 import { TodayController } from './today.controller';
 import { UsersController } from './admin/users.controller';
 import { UsersService } from './admin/users.service';
+import { MastersController } from './admin/masters.controller';
+import { MastersService } from './admin/masters.service';
 
 @Module({
   imports: [
@@ -17,7 +19,7 @@ import { UsersService } from './admin/users.service';
     PrismaModule,
     AuthModule,
   ],
-  controllers: [HealthController, TodayController, UsersController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, UsersService],
+  controllers: [HealthController, TodayController, UsersController, MastersController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, UsersService, MastersService],
 })
 export class AppModule {}

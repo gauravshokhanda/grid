@@ -8,6 +8,9 @@
 ## Stack and layout
 - Independent TypeScript applications: Next.js App Router (`frontend/`), NestJS + Prisma + MySQL (`backend/`), Expo React Native (`mobile/`); shared contracts in `shared/`.
 - MySQL only; local server is client-owned. Never create a container/server, reset a database, or apply migrations before credentials and target `grid_v2` are verified.
+- Local development uses the existing Node.js install and client-owned MySQL database. Docker, Redis, BullMQ, AWS services, and S3 are not local runtime prerequisites; do not add them.
+- Local uploads belong under `backend/uploads/`, with access controlled through authenticated backend routes. Keep storage behind a local storage interface; cloud storage is not part of current development.
+- Persist scheduled work and retry state in MySQL and use NestJS Scheduler for polling/dispatch. In-memory timers alone are not sufficient for important work.
 - Keep original reference files unchanged. Follow the provided design tokens and preserve prototype interaction patterns.
 
 ## Security and business rules
