@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma.module';
 import { TodayController } from './today.controller';
+import { TodayService } from './today.service';
 import { UsersController } from './admin/users.controller';
 import { UsersService } from './admin/users.service';
 import { MastersController } from './admin/masters.controller';
@@ -15,6 +16,11 @@ import { MastersService } from './admin/masters.service';
 import { LeadsModule } from './leads/leads.module';
 import { TasksModule } from './tasks/tasks.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { FieldActivityModule } from './field-activity/field-activity.module';
+import { SystemActivityController } from './admin/system-activity.controller';
+import { SystemActivityService } from './admin/system-activity.service';
+import { TrashController } from './admin/trash.controller';
+import { TrashService } from './admin/trash.service';
 
 @Module({
   imports: [
@@ -26,8 +32,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
     LeadsModule,
     TasksModule,
     DashboardModule,
+    FieldActivityModule,
   ],
-  controllers: [HealthController, TodayController, UsersController, MastersController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, UsersService, MastersService],
+  controllers: [HealthController, TodayController, UsersController, MastersController, SystemActivityController, TrashController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, UsersService, MastersService, TodayService, SystemActivityService, TrashService],
 })
 export class AppModule {}

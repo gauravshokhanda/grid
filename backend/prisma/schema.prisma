@@ -75,6 +75,13 @@ enum VisitOutcome {
   OTHER
 }
 
+enum PlannedVisitStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 enum OtpPurpose {
   LOGIN
   PHONE_VERIFICATION
@@ -90,6 +97,7 @@ model User {
   roleId              String               @db.VarChar(30)
   officeId            String?              @db.VarChar(30)
   managerId           String?              @db.VarChar(30)
+  isFieldBased        Boolean              @default(false)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   role                Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
@@ -107,6 +115,7 @@ model User {
   attendance          Attendance[]
   fieldSessions       FieldSession[]
   fieldVisits         FieldVisit[]         @relation("VisitMember")
+  plannedVisits       PlannedVisit[]
   auditEvents         AuditEvent[]         @relation("AuditActor")
   deletedTrashEntries TrashEntry[]         @relation("TrashDeletedBy")
 
@@ -204,6 +213,7 @@ model Office {
   address    String?      @db.VarChar(500)
   latitude   Decimal?     @db.Decimal(10, 7)
   longitude  Decimal?     @db.Decimal(10, 7)
+  checkInRadiusMeters Int  @default(200)
   active     Boolean      @default(true)
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
@@ -218,6 +228,7 @@ model ReportingSchedule {
   workStart      String?  @db.VarChar(5)
   workEnd        String?  @db.VarChar(5)
   reportDue      String?  @db.VarChar(5)
+  graceMinutes   Int      @default(30)
   activeDaysMask Int      @default(31)
   timezone       String   @default("Asia/Kolkata") @db.VarChar(64)
   updatedAt      DateTime @updatedAt
@@ -440,6 +451,7 @@ model Lead {
   attachments  LeadAttachment[]
   tasks        Task[]
   fieldVisits  FieldVisit[]
+  plannedVisits PlannedVisit[]
 
   @@index([leadType, stage, deletedAt])
   @@index([ownerId, createdAt])
@@ -734,6 +746,7 @@ model Attendance {
 model FieldSession {
   id         String             @id @default(cuid()) @db.VarChar(30)
   userId     String             @db.VarChar(30)
+  activeUserKey String?         @unique @db.VarChar(30)
   status     FieldSessionStatus @default(ACTIVE)
   startedAt  DateTime           @default(now())
   endedAt    DateTime?
@@ -749,6 +762,7 @@ model FieldSession {
 model FieldVisit {
   id              String            @id @default(cuid()) @db.VarChar(30)
   sessionId       String            @db.VarChar(30)
+  plannedVisitId  String?           @db.VarChar(30)
   leadId          String?           @db.VarChar(30)
   memberId        String            @db.VarChar(30)
   checkInAt       DateTime          @default(now())
@@ -766,6 +780,7 @@ model FieldVisit {
   checkOutLng     Decimal?          @db.Decimal(10, 7)
   notes           String?           @db.Text
   session         FieldSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  plannedVisit    PlannedVisit?     @relation(fields: [plannedVisitId], references: [id], onDelete: SetNull)
   lead            Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
   member          User              @relation("VisitMember", fields: [memberId], references: [id], onDelete: Cascade)
   attachments     VisitAttachment[]
@@ -773,6 +788,25 @@ model FieldVisit {
   @@index([memberId, checkInAt])
   @@index([leadId, checkInAt])
   @@index([sessionId, checkInAt])
+  @@index([plannedVisitId])
+}
+
+model PlannedVisit {
+  id          String             @id @default(cuid()) @db.VarChar(30)
+  leadId      String             @db.VarChar(30)
+  memberId    String             @db.VarChar(30)
+  createdById String             @db.VarChar(30)
+  scheduledAt DateTime
+  status      PlannedVisitStatus @default(PLANNED)
+  notes       String?            @db.VarChar(500)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  lead        Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  member      User               @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  visits      FieldVisit[]
+
+  @@index([memberId, scheduledAt, status])
+  @@index([leadId, scheduledAt])
 }
 
 model GpsPoint {
@@ -782,7 +816,10 @@ model GpsPoint {
   latitude   Decimal      @db.Decimal(10, 7)
   longitude  Decimal      @db.Decimal(10, 7)
   accuracy   Decimal?     @db.Decimal(9, 2)
+  altitude   Decimal?     @db.Decimal(9, 2)
   speed      Decimal?     @db.Decimal(9, 2)
+  heading    Decimal?     @db.Decimal(7, 2)
+  receivedAt DateTime     @default(now())
   sequenceNo Int
   syncKey    String       @unique @db.VarChar(100)
   session    FieldSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -851,7 +888,7 @@ model TrashEntry {
   entityId    String    @db.VarChar(30)
   deletedById String?   @db.VarChar(30)
   deletedAt   DateTime  @default(now())
-  expiresAt   DateTime
+  expiresAt   DateTime?
   restoredAt  DateTime?
   deletedBy   User?     @relation("TrashDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
 

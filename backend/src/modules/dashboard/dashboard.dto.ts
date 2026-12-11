@@ -1,21 +1,15 @@
-import { IsOptional, IsDateString, IsIn, IsString } from 'class-validator';
+import { IsOptional, IsDateString, IsIn } from 'class-validator';
 
 export class DashboardQueryDto {
   /**
-   * Preset range: today | week | month | prev_month | fin_year
-   * If omitted, 'month' (current calendar month) is the default.
+   * Preset ranges confirmed by the V101 Dashboard.
+   * Numeric options represent the last N complete calendar months.
    */
-  @IsOptional() @IsIn(['today', 'week', 'month', 'prev_month', 'fin_year']) range?: string;
+  @IsOptional() @IsIn(['today', 'yesterday', 'lastweek', '3', '6', '12', 'custom']) range?: string;
 
-  /** Custom range start (ISO date, overrides range) */
+  /** Custom inclusive start date in Asia/Kolkata */
   @IsOptional() @IsDateString() from?: string;
 
-  /** Custom range end (ISO date, overrides range) */
+  /** Custom inclusive end date in Asia/Kolkata */
   @IsOptional() @IsDateString() to?: string;
-
-  /** Filter to specific owner user ID (Admin/Manager only) */
-  @IsOptional() @IsString() ownerId?: string;
-
-  /** Filter to specific lead type (INDUSTRIAL | RETAIL | TEAAS) */
-  @IsOptional() @IsIn(['INDUSTRIAL', 'RETAIL', 'TEAAS']) leadType?: string;
 }

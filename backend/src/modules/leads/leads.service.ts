@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { LeadStage, Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { LeadStage, LeadType, Prisma, ScoringParameter } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
 import {
@@ -7,6 +7,7 @@ import {
   calculateRetailLead,
   calculateTeaasLead,
   ContactQuality,
+  deriveFuelFitFromName,
   IndustrialFuelFit,
   RetailCalcLine,
   RetailPriceEntry,
@@ -25,14 +26,26 @@ import {
   ListTeaasLeadsDto,
   StageChangeDto,
   UpdateIndustrialLeadDto,
+  UpdateScoringConfigurationDto,
   UpdateRetailLeadDto,
   UpdateTeaasLeadDto,
 } from './leads.dto';
+import { parseEffectiveDateRange } from './pricing-date';
+import { DEFAULT_INDUSTRIAL_RUBRIC, DEFAULT_TEAAS_RUBRIC, ScoreRubric, scoreWithRubric, validateScoreRubric } from './scoring-rubric';
 
 const STAGE_LABEL: Record<LeadStage, string> = {
   NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified', SITE_SURVEY: 'Site Survey',
   PROPOSAL_SENT: 'Proposal Sent', NEGOTIATION: 'Negotiation', ON_HOLD: 'On Hold', WON: 'Won', LOST: 'Lost',
 };
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function istDayBounds(now = new Date()) {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const date = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
+  const from = new Date(date.getTime() - IST_OFFSET_MS);
+  return { from, to: new Date(from.getTime() + DAY_MS) };
+}
 
 function deriveFuelFit(fuel: { name: string; group: string }): IndustrialFuelFit {
   const n = fuel.name.toLowerCase();
@@ -68,7 +81,7 @@ export class LeadsService {
 
   // ─── List ───────────────────────────────────────────────────────────────────
 
-  async listIndustrial(query: ListIndustrialLeadsDto) {
+  async listIndustrial(query: ListIndustrialLeadsDto, actor: AuthenticatedUser) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -86,6 +99,12 @@ export class LeadsService {
         ],
       } : {}),
     };
+    if (!this.isAdmin(actor)) {
+      if (actor.role.key === 'MANAGER') {
+        const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
+        where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
+      } else where.ownerId = actor.id;
+    }
 
     const [total, rows] = await Promise.all([
       this.prisma.lead.count({ where }),
@@ -206,7 +225,8 @@ export class LeadsService {
 
   // ─── Find one ────────────────────────────────────────────────────────────────
 
-  async findOneIndustrial(id: string) {
+  async findOneIndustrial(id: string, actor?: AuthenticatedUser) {
+    if (actor) await this.requireLeadScope(actor, id);
     const lead = await this.prisma.lead.findFirst({
       where: { id, leadType: 'INDUSTRIAL', deletedAt: null },
       include: {
@@ -289,9 +309,12 @@ export class LeadsService {
   // ─── Soft delete ─────────────────────────────────────────────────────────────
 
   async removeIndustrial(actor: AuthenticatedUser, id: string) {
+    await this.requireLeadScope(actor, id);
     await this.requireLead(id);
     await this.prisma.$transaction(async tx => {
-      await tx.lead.update({ where: { id }, data: { deletedAt: new Date() } });
+      const deletedAt = new Date();
+      await tx.lead.update({ where: { id }, data: { deletedAt } });
+      await tx.trashEntry.upsert({ where: { entityType_entityId: { entityType: 'Lead', entityId: id } }, create: { entityType: 'Lead', entityId: id, deletedById: actor.id, deletedAt, expiresAt: null }, update: { deletedById: actor.id, deletedAt, expiresAt: null, restoredAt: null } });
       await tx.auditEvent.create({ data: { actorId: actor.id, action: 'INDUSTRIAL_LEAD_DELETED', entityType: 'Lead', entityId: id, details: {} } });
     });
     return { success: true };
@@ -338,17 +361,168 @@ export class LeadsService {
     });
   }
 
-  async listNotes(id: string) {
+  async listNotes(id: string, actor?: AuthenticatedUser) {
+    if (actor) await this.requireLeadScope(actor, id);
     await this.requireAnyLead(id);
     return this.prisma.leadNote.findMany({ where: { leadId: id }, orderBy: { createdAt: 'desc' } });
   }
 
-  async listActivities(id: string) {
+  async listActivities(id: string, actor?: AuthenticatedUser) {
+    if (actor) await this.requireLeadScope(actor, id);
     await this.requireAnyLead(id);
     return this.prisma.leadActivity.findMany({ where: { leadId: id }, orderBy: { createdAt: 'desc' }, take: 50 });
   }
 
   // ─── Priority Parameters ─────────────────────────────────────────────────────
+
+  private scoringLeadType(value: string): 'INDUSTRIAL' | 'TEAAS' {
+    const normalized = value.toUpperCase();
+    if (normalized !== 'INDUSTRIAL' && normalized !== 'TEAAS') throw new BadRequestException('Scoring lead type must be INDUSTRIAL or TEAAS.');
+    return normalized;
+  }
+
+  private async readScoringRubric(db: Prisma.TransactionClient | PrismaService, leadType: 'INDUSTRIAL' | 'TEAAS') {
+    const row = await db.scoringParameter.findUnique({ where: { leadType_factorKey: { leadType, factorKey: 'RUBRIC_CONFIG' } } });
+    const fallback = leadType === 'INDUSTRIAL' ? DEFAULT_INDUSTRIAL_RUBRIC : DEFAULT_TEAAS_RUBRIC;
+    if (!row) return { rubric: fallback, updatedAt: null as Date | null, row: null as ScoringParameter | null };
+    try {
+      const rubric = validateScoreRubric(JSON.parse(row.rulesText), leadType);
+      return { rubric, updatedAt: row.updatedAt, row };
+    } catch (error) {
+      throw new InternalServerErrorException(`Stored ${leadType} scoring configuration is invalid: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+
+  async getScoringConfiguration(rawLeadType: string) {
+    const leadType = this.scoringLeadType(rawLeadType);
+    const { rubric, updatedAt, row } = await this.readScoringRubric(this.prisma, leadType);
+    return { leadType, rubric, updatedAt: updatedAt?.toISOString() ?? null, persisted: !!row };
+  }
+
+  async getScoringConfigurationHistory(rawLeadType: string) {
+    const leadType = this.scoringLeadType(rawLeadType);
+    const row = await this.prisma.scoringParameter.findUnique({ where: { leadType_factorKey: { leadType, factorKey: 'RUBRIC_CONFIG' } }, select: { id: true } });
+    if (!row) return [];
+    return this.prisma.auditEvent.findMany({
+      where: { entityType: 'ScoringParameter', entityId: row.id, action: 'SCORING_CONFIGURATION_UPDATED' },
+      select: { id: true, actorId: true, action: true, entityType: true, entityId: true, details: true, createdAt: true, actor: { select: { displayName: true } } },
+      orderBy: { createdAt: 'desc' }, take: 50,
+    });
+  }
+
+  private async rescoreIndustrialWithinTx(tx: Prisma.TransactionClient, leadId: string, rubric: ScoreRubric, rubricVersion: string) {
+    const lead = await tx.lead.findFirst({ where: { id: leadId, leadType: 'INDUSTRIAL', deletedAt: null }, include: { industrial: { include: { fuel: true } }, contacts: true, calculations: { orderBy: { calculatedAt: 'desc' }, take: 1 } } });
+    if (!lead?.industrial) throw new BadRequestException(`Industrial lead ${leadId} has no Industrial details; the scoring update has been rolled back.`);
+    const prior = lead.calculations[0] ?? null;
+    const fuelFit = lead.industrial.fuel ? deriveFuelFit({ name: lead.industrial.fuel.name, group: lead.industrial.fuel.group }) : 'UNKNOWN';
+    const scored = scoreIndustrialLead({
+      lpgKgPerMonth: prior?.fuelKgPerMonth?.toString() ?? null,
+      savingPerMonth: prior?.savingPerMonth?.toString() ?? null,
+      fuelFit,
+      contactQuality: deriveContactQuality(lead.contacts),
+      hasMobile: lead.contacts.some(c => !!c.phone),
+      hasEmail: lead.contacts.some(c => !!c.email),
+      stage: toScoredStage(lead.stage),
+    }, rubric);
+    const calc = await tx.leadCalculation.create({ data: {
+      leadId,
+      fuelKgPerHour: prior?.fuelKgPerHour ?? null,
+      fuelKgPerDay: prior?.fuelKgPerDay ?? null,
+      fuelKgPerMonth: prior?.fuelKgPerMonth ?? null,
+      savingPerHour: prior?.savingPerHour ?? null,
+      savingPerDay: prior?.savingPerDay ?? null,
+      savingPerMonth: prior?.savingPerMonth ?? null,
+      savingPerYear: prior?.savingPerYear ?? null,
+      savingPercent: prior?.savingPercent ?? null,
+      co2KgPerMonth: prior?.co2KgPerMonth ?? null,
+      score: scored.total,
+      priority: scored.priority,
+      ...(prior?.priceBasisSnapshot ? { priceBasisSnapshot: prior.priceBasisSnapshot as Prisma.InputJsonValue } : {}),
+      scoreBreakdown: { ...scored.breakdown, scoringRubricVersion: rubricVersion } as unknown as Prisma.InputJsonValue,
+    } });
+    await tx.leadActivity.create({ data: { leadId, kind: 'CALCULATED', summary: `Score re-calculated: ${scored.total} (${scored.priority})` } });
+    return calc;
+  }
+
+  private async rescoreTeaasWithinTx(tx: Prisma.TransactionClient, leadId: string, rubric: ScoreRubric, rubricVersion: string) {
+    const lead = await tx.lead.findFirst({ where: { id: leadId, leadType: 'TEAAS', deletedAt: null }, include: { teaas: true, contacts: true, calculations: { orderBy: { calculatedAt: 'desc' }, take: 1 } } });
+    if (!lead?.teaas) throw new BadRequestException(`TEaaS lead ${leadId} has no TEaaS details; the scoring update has been rolled back.`);
+    const prior = lead.calculations[0] ?? null;
+    const previousEstimate = lead.teaas.estimateJson && typeof lead.teaas.estimateJson === 'object' && !Array.isArray(lead.teaas.estimateJson)
+      ? lead.teaas.estimateJson as Record<string, unknown> : {};
+    const gcal = previousEstimate.gcalPerMonth == null ? null : String(previousEstimate.gcalPerMonth);
+    const heatLoad = gcal == null ? null : new Prisma.Decimal(gcal).mul(1_000_000).toString();
+    const saving = prior?.savingPerMonth?.toString() ?? (previousEstimate.savingPerMonth == null ? null : String(previousEstimate.savingPerMonth));
+    const scored = scoreWithRubric({
+      sizeValue: heatLoad,
+      savingValue: saving,
+      fuelFit: deriveFuelFitFromName(lead.teaas.currentFuelType),
+      contactQuality: deriveContactQuality(lead.contacts),
+      hasMobile: lead.contacts.some(c => !!c.phone),
+      hasEmail: lead.contacts.some(c => !!c.email),
+      stage: toScoredStage(lead.stage),
+    }, rubric);
+    const scoreBreakdown = { ...scored.breakdown, scoringRubricVersion: rubricVersion };
+    const updatedEstimate = { ...previousEstimate, score: scored.total, priority: scored.priority, scoreBreakdown } as Prisma.InputJsonValue;
+    await tx.teaasLead.update({ where: { leadId }, data: { estimateJson: updatedEstimate } });
+    const calc = await tx.leadCalculation.create({ data: {
+      leadId,
+      fuelKgPerHour: prior?.fuelKgPerHour ?? null,
+      fuelKgPerDay: prior?.fuelKgPerDay ?? null,
+      fuelKgPerMonth: prior?.fuelKgPerMonth ?? null,
+      savingPerHour: prior?.savingPerHour ?? null,
+      savingPerDay: prior?.savingPerDay ?? null,
+      savingPerMonth: prior?.savingPerMonth ?? (saving ?? null),
+      savingPerYear: prior?.savingPerYear ?? null,
+      savingPercent: prior?.savingPercent ?? null,
+      co2KgPerMonth: prior?.co2KgPerMonth ?? null,
+      score: scored.total,
+      priority: scored.priority,
+      ...(prior?.priceBasisSnapshot ? { priceBasisSnapshot: prior.priceBasisSnapshot as Prisma.InputJsonValue } : {}),
+      scoreBreakdown: scoreBreakdown as unknown as Prisma.InputJsonValue,
+    } });
+    await tx.leadActivity.create({ data: { leadId, kind: 'CALCULATED', summary: `Score re-calculated: ${scored.total} (${scored.priority})` } });
+    return calc;
+  }
+
+  async updateScoringConfiguration(actor: AuthenticatedUser, rawLeadType: string, dto: UpdateScoringConfigurationDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const leadType = this.scoringLeadType(rawLeadType);
+    const rubric = validateScoreRubric(dto.rubric, leadType);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const existing = await tx.scoringParameter.findUnique({ where: { leadType_factorKey: { leadType, factorKey: 'RUBRIC_CONFIG' } } });
+        if (existing && !dto.expectedUpdatedAt) throw new BadRequestException('expectedUpdatedAt is required when updating a saved configuration. Reload the current values and retry.');
+        if (existing && dto.expectedUpdatedAt && existing.updatedAt.toISOString() !== new Date(dto.expectedUpdatedAt).toISOString()) throw new ConflictException('Scoring configuration changed since it was loaded. Reload and review the current values.');
+        if (!existing && dto.expectedUpdatedAt) throw new ConflictException('Scoring configuration was initialized concurrently. Reload and retry.');
+        const previous = (await this.readScoringRubric(tx, leadType)).rubric;
+        if (existing && JSON.stringify(previous) === JSON.stringify(rubric)) {
+          return { leadType, configuration: previous, updatedAt: existing.updatedAt.toISOString(), leadsRescored: 0, outcome: 'NO_CHANGE' as const };
+        }
+        const row = await tx.scoringParameter.upsert({
+          where: { leadType_factorKey: { leadType, factorKey: 'RUBRIC_CONFIG' } },
+          create: { leadType, factorKey: 'RUBRIC_CONFIG', name: `${leadType === 'TEAAS' ? 'TEaaS' : 'Industrial'} scoring rubric`, maxPoints: 100, rulesText: JSON.stringify(rubric), sortOrder: 0 },
+          update: { name: `${leadType === 'TEAAS' ? 'TEaaS' : 'Industrial'} scoring rubric`, maxPoints: 100, rulesText: JSON.stringify(rubric) },
+        });
+        const affected = await tx.lead.findMany({ where: { leadType, deletedAt: null }, select: { id: true }, orderBy: { id: 'asc' } });
+        for (const lead of affected) {
+          if (leadType === 'INDUSTRIAL') await this.rescoreIndustrialWithinTx(tx, lead.id, rubric, row.updatedAt.toISOString());
+          else await this.rescoreTeaasWithinTx(tx, lead.id, rubric, row.updatedAt.toISOString());
+        }
+        await tx.auditEvent.create({ data: {
+          actorId: actor.id,
+          action: 'SCORING_CONFIGURATION_UPDATED',
+          entityType: 'ScoringParameter',
+          entityId: row.id,
+          details: { leadType, previous, updated: rubric, affectedLeadCount: affected.length, outcome: 'COMPLETED' } as Prisma.InputJsonValue,
+        } });
+        return { leadType, configuration: rubric, updatedAt: row.updatedAt.toISOString(), leadsRescored: affected.length, outcome: 'COMPLETED' as const };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 10_000, timeout: 120_000 });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') throw new ConflictException('A concurrent scoring update conflicted with this request. Reload and retry.');
+      throw error;
+    }
+  }
 
   async listPricingParameters() {
     return this.prisma.pricingParameter.findMany({ orderBy: { effectiveFrom: 'desc' } });
@@ -366,19 +540,30 @@ export class LeadsService {
   }
 
   async addPricingParameter(actor: AuthenticatedUser, dto: AddPricingParameterDto) {
-    return this.prisma.pricingParameter.create({
-      data: {
-        effectiveFrom: new Date(dto.effectiveFrom),
-        effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
-        lpgPricePerKg: dto.lpgPricePerKg,
-        netOffPerKg: dto.netOffPerKg ?? 0,
-        transportPerKg: dto.transportPerKg ?? 0,
-        maintenancePercent: dto.maintenancePercent ?? 0,
-        preHeatPerUnit: dto.preHeatPerUnit ?? 0,
-        lpgCo2KgPerKg: dto.lpgCo2KgPerKg ?? 2.9816,
-        reason: dto.reason?.trim() || null,
-        createdBy: actor.id,
-      },
+    if (actor.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');
+    const dateRange = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async (tx) => {
+      const record = await tx.pricingParameter.create({
+        data: {
+          ...dateRange,
+          lpgPricePerKg: dto.lpgPricePerKg,
+          netOffPerKg: dto.netOffPerKg ?? 0,
+          transportPerKg: dto.transportPerKg ?? 0,
+          maintenancePercent: dto.maintenancePercent ?? 0,
+          preHeatPerUnit: dto.preHeatPerUnit ?? 0,
+          lpgCo2KgPerKg: dto.lpgCo2KgPerKg ?? 2.9816,
+          reason: dto.reason?.trim() || null,
+          createdBy: actor.id,
+        },
+      });
+      await tx.auditEvent.create({ data: {
+        actorId: actor.id,
+        action: 'PRICING_PARAMETER_CREATED',
+        entityType: 'PricingParameter',
+        entityId: record.id,
+        details: { effectiveFrom: dto.effectiveFrom, effectiveTo: dto.effectiveTo ?? null, changedFields: Object.keys(dto) },
+      } });
+      return record;
     });
   }
 
@@ -405,19 +590,33 @@ export class LeadsService {
     await tx.leadFollowUp.create({ data: { leadId, dueAt, description: `Follow up after moving to ${STAGE_LABEL[stage]}` } });
   }
 
-  private async runCalculation(leadId: string, _actorId: string) {
-    const lead = await this.prisma.lead.findFirst({
+  private async runCalculation(leadId: string, _actorId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false) {
+    const db = tx ?? this.prisma;
+    const lead = await db.lead.findFirst({
       where: { id: leadId },
       include: { industrial: true, contacts: true },
     });
-    if (!lead?.industrial?.fuelId) return null;
+    if (!lead) return null;
+    const configState = rubricOverride ? { rubric: rubricOverride, updatedAt: null } : await this.readScoringRubric(db, 'INDUSTRIAL');
+    const rubric = configState.rubric;
+    const rubricVersion = configState.updatedAt?.toISOString() ?? 'confirmed-default';
+    const persistScoreOnly = () => tx
+      ? this.rescoreIndustrialWithinTx(tx, leadId, rubric, rubricVersion)
+      : this.prisma.$transaction(client => this.rescoreIndustrialWithinTx(client, leadId, rubric, rubricVersion));
+    if (!lead.industrial?.fuelId) {
+      if (strict) throw new BadRequestException(`Industrial lead ${leadId} is missing its fuel configuration and could not be re-scored.`);
+      return persistScoreOnly();
+    }
     const ind = lead.industrial;
 
     const [fuel, pricing] = await Promise.all([
-      this.prisma.fuel.findUnique({ where: { id: ind.fuelId! } }),
-      this.getCurrentPricingParameter(),
+      db.fuel.findUnique({ where: { id: ind.fuelId! } }),
+      db.pricingParameter.findFirst({ where: { effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }] }, orderBy: { effectiveFrom: 'desc' } }),
     ]);
-    if (!fuel || !pricing) return null;
+    if (!fuel || !pricing) {
+      if (strict) throw new BadRequestException(`Industrial lead ${leadId} cannot be re-scored because fuel or current Price Basis data is missing.`);
+      return persistScoreOnly();
+    }
 
     const workingDays = ind.workingDays ?? 26;
     const fuelFit = deriveFuelFit({ name: fuel.name, group: fuel.group });
@@ -456,8 +655,9 @@ export class LeadsService {
         preHeatPerUnit: pricing.preHeatPerUnit.toString(),
         lpgCo2KgPerKg: pricing.lpgCo2KgPerKg.toString(),
       });
-    } catch {
-      return null;
+    } catch (error) {
+      if (strict) throw new BadRequestException(`Industrial lead ${leadId} calculation failed: ${error instanceof Error ? error.message : 'unknown calculation error'}`);
+      return persistScoreOnly();
     }
 
     const scored = scoreIndustrialLead({
@@ -468,10 +668,10 @@ export class LeadsService {
       hasMobile,
       hasEmail,
       stage: toScoredStage(lead.stage),
-    });
+    }, rubric);
 
-    return this.prisma.$transaction(async tx => {
-      const calc = await tx.leadCalculation.create({
+    const persist = async (client: Prisma.TransactionClient) => {
+      const calc = await client.leadCalculation.create({
         data: {
           leadId,
           fuelKgPerHour: estimate.lpgKgPerHour,
@@ -490,10 +690,10 @@ export class LeadsService {
             netOffPerKg: pricing.netOffPerKg.toString(),
             effectiveFrom: pricing.effectiveFrom.toISOString(),
           } as Prisma.InputJsonValue,
-          scoreBreakdown: scored.breakdown as unknown as Prisma.InputJsonValue,
+          scoreBreakdown: { ...scored.breakdown, scoringRubricVersion: rubricVersion } as unknown as Prisma.InputJsonValue,
         },
       });
-      await tx.leadActivity.create({
+      await client.leadActivity.create({
         data: {
           leadId,
           kind: 'CALCULATED',
@@ -501,7 +701,8 @@ export class LeadsService {
         },
       });
       return calc;
-    });
+    };
+    return tx ? persist(tx) : this.prisma.$transaction(persist);
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -516,6 +717,18 @@ export class LeadsService {
   };
 
   private isAdmin(actor: AuthenticatedUser) { return actor.role.key === 'ADMIN'; }
+
+  private async requireLeadScope(actor: AuthenticatedUser, id: string) {
+    if (this.isAdmin(actor)) return;
+    const ownerIds = actor.role.key === 'MANAGER'
+      ? [actor.id, ...(await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } })).map(user => user.id)]
+      : [actor.id];
+    const visible = await this.prisma.lead.findFirst({
+      where: { id, deletedAt: null, ownerId: { in: ownerIds } },
+      select: { id: true },
+    });
+    if (!visible) throw new NotFoundException('Lead not found.');
+  }
 
   async listRetail(actor: AuthenticatedUser, query: ListRetailLeadsDto) {
     const page = query.page ?? 1;
@@ -535,6 +748,12 @@ export class LeadsService {
         ],
       } : {}),
     };
+    if (!this.isAdmin(actor)) {
+      if (actor.role.key === 'MANAGER') {
+        const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
+        where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
+      } else where.ownerId = actor.id;
+    }
 
     const [total, rows] = await Promise.all([
       this.prisma.lead.count({ where }),
@@ -644,10 +863,11 @@ export class LeadsService {
     });
 
     await this.runRetailCalculation(leadId);
-    return this.findOneRetailRaw(leadId);
+    return this.findOneRetail(actor, leadId);
   }
 
   async findOneRetail(actor: AuthenticatedUser, id: string) {
+    await this.requireLeadScope(actor, id);
     const lead = await this.findOneRetailRaw(id);
     if (!this.isAdmin(actor)) {
       // Strip Admin-only margin from retail sub-record and calculations
@@ -745,9 +965,12 @@ export class LeadsService {
   }
 
   async removeRetail(actor: AuthenticatedUser, id: string) {
+    await this.requireLeadScope(actor, id);
     await this.requireRetailLead(id);
     await this.prisma.$transaction(async tx => {
-      await tx.lead.update({ where: { id }, data: { deletedAt: new Date() } });
+      const deletedAt = new Date();
+      await tx.lead.update({ where: { id }, data: { deletedAt } });
+      await tx.trashEntry.upsert({ where: { entityType_entityId: { entityType: 'Lead', entityId: id } }, create: { entityType: 'Lead', entityId: id, deletedById: actor.id, deletedAt, expiresAt: null }, update: { deletedById: actor.id, deletedAt, expiresAt: null, restoredAt: null } });
       await tx.auditEvent.create({ data: { actorId: actor.id, action: 'RETAIL_LEAD_DELETED', entityType: 'Lead', entityId: id, details: {} } });
     });
     return { success: true };
@@ -806,7 +1029,7 @@ export class LeadsService {
     WON: 'Active', LOST: 'Lost',
   };
 
-  async listTeaas(query: ListTeaasLeadsDto) {
+  async listTeaas(query: ListTeaasLeadsDto, actor: AuthenticatedUser) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -824,6 +1047,12 @@ export class LeadsService {
         ],
       } : {}),
     };
+    if (!this.isAdmin(actor)) {
+      if (actor.role.key === 'MANAGER') {
+        const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
+        where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
+      } else where.ownerId = actor.id;
+    }
 
     const [total, rows] = await Promise.all([
       this.prisma.lead.count({ where }),
@@ -938,7 +1167,8 @@ export class LeadsService {
     return this.findOneTeaas(leadId);
   }
 
-  async findOneTeaas(id: string) {
+  async findOneTeaas(id: string, actor?: AuthenticatedUser) {
+    if (actor) await this.requireLeadScope(actor, id);
     const lead = await this.prisma.lead.findFirst({
       where: { id, leadType: 'TEAAS', deletedAt: null },
       include: {
@@ -1013,9 +1243,12 @@ export class LeadsService {
   }
 
   async removeTeaas(actor: AuthenticatedUser, id: string) {
+    await this.requireLeadScope(actor, id);
     await this.requireTeaasLead(id);
     await this.prisma.$transaction(async tx => {
-      await tx.lead.update({ where: { id }, data: { deletedAt: new Date() } });
+      const deletedAt = new Date();
+      await tx.lead.update({ where: { id }, data: { deletedAt } });
+      await tx.trashEntry.upsert({ where: { entityType_entityId: { entityType: 'Lead', entityId: id } }, create: { entityType: 'Lead', entityId: id, deletedById: actor.id, deletedAt, expiresAt: null }, update: { deletedById: actor.id, deletedAt, expiresAt: null, restoredAt: null } });
       await tx.auditEvent.create({ data: { actorId: actor.id, action: 'TEAAS_LEAD_DELETED', entityType: 'Lead', entityId: id, details: {} } });
     });
     return { success: true };
@@ -1064,18 +1297,24 @@ export class LeadsService {
     await tx.leadFollowUp.create({ data: { leadId, dueAt, description: `Follow up after moving to ${this.TEAAS_STAGE_LABEL[stage]}` } });
   }
 
-  private async runTeaasCalculation(leadId: string) {
-    const lead = await this.prisma.lead.findFirst({
+  private async runTeaasCalculation(leadId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false) {
+    const db = tx ?? this.prisma;
+    const lead = await db.lead.findFirst({
       where: { id: leadId },
       include: { teaas: true, contacts: true },
     });
-    if (!lead?.teaas) return null;
+    if (!lead?.teaas) {
+      if (strict) throw new BadRequestException(`TEaaS lead ${leadId} is missing its TEaaS details and could not be re-scored.`);
+      return null;
+    }
     const teaas = lead.teaas;
 
     const equipLines: TeaasEquipmentLine[] = Array.isArray(teaas.equipmentJson)
       ? (teaas.equipmentJson as unknown as TeaasEquipmentLine[])
       : [];
-    if (!equipLines.length) return null;
+    const configState = rubricOverride ? { rubric: rubricOverride, updatedAt: null } : await this.readScoringRubric(db, 'TEAAS');
+    const rubric = configState.rubric;
+    const rubricVersion = configState.updatedAt?.toISOString() ?? 'confirmed-default';
 
     const contactQuality = deriveContactQuality(lead.contacts);
     const hasMobile = lead.contacts.some(c => !!c.phone);
@@ -1093,23 +1332,27 @@ export class LeadsService {
         contactQuality,
         hasMobile,
         hasEmail,
+        scoringRubric: rubric,
       });
-    } catch {
-      return null;
+    } catch (error) {
+      if (strict) throw new BadRequestException(`TEaaS lead ${leadId} calculation failed: ${error instanceof Error ? error.message : 'unknown calculation error'}`);
+      return tx
+        ? this.rescoreTeaasWithinTx(tx, leadId, rubric, rubricVersion)
+        : this.prisma.$transaction(client => this.rescoreTeaasWithinTx(client, leadId, rubric, rubricVersion));
     }
 
-    return this.prisma.$transaction(async tx => {
-      await tx.teaasLead.update({
+    const persist = async (client: Prisma.TransactionClient) => {
+      await client.teaasLead.update({
         where: { leadId },
         data: { estimateJson: estimate as unknown as Prisma.InputJsonValue },
       });
-      const calc = await tx.leadCalculation.create({
+      const calc = await client.leadCalculation.create({
         data: {
           leadId,
           savingPerMonth: estimate.savingPerMonth,
           score: estimate.score,
           priority: estimate.priority,
-          scoreBreakdown: estimate.scoreBreakdown as unknown as Prisma.InputJsonValue,
+          scoreBreakdown: { ...estimate.scoreBreakdown, scoringRubricVersion: rubricVersion } as unknown as Prisma.InputJsonValue,
           priceBasisSnapshot: {
             gcalPerMonth: estimate.gcalPerMonth,
             steamTonnesPerMonth: estimate.steamTonnesPerMonth,
@@ -1118,7 +1361,7 @@ export class LeadsService {
           } as Prisma.InputJsonValue,
         },
       });
-      await tx.leadActivity.create({
+      await client.leadActivity.create({
         data: {
           leadId,
           kind: 'CALCULATED',
@@ -1126,7 +1369,8 @@ export class LeadsService {
         },
       });
       return calc;
-    });
+    };
+    return tx ? persist(tx) : this.prisma.$transaction(persist);
   }
 
   // ─── Industry types (TEaaS master) ────────────────────────────────────────
@@ -1227,12 +1471,30 @@ export class LeadsService {
     const where: Prisma.LeadFollowUpWhereInput = {};
     if (opts.status === 'pending') where.completedAt = null;
     else if (opts.status === 'completed') where.completedAt = { not: null };
-
-    if (opts.leadType || opts.ownerId) {
-      where.lead = {};
-      if (opts.leadType) (where.lead as any).leadType = opts.leadType;
-      if (opts.ownerId) (where.lead as any).ownerId = opts.ownerId;
+    else if (opts.status === 'overdue') {
+      where.completedAt = null;
+      where.dueAt = { lt: istDayBounds().from };
+    } else if (opts.status === 'today') {
+      const today = istDayBounds();
+      where.completedAt = null;
+      where.dueAt = { gte: today.from, lt: today.to };
     }
+
+    const leadFilter: Prisma.LeadWhereInput = { deletedAt: null };
+    if (opts.leadType) leadFilter.leadType = opts.leadType as LeadType;
+    if (this.isAdmin(actor)) {
+      if (opts.ownerId) leadFilter.ownerId = opts.ownerId;
+    } else if (actor.role.key === 'MANAGER') {
+      const reports = await this.prisma.user.findMany({
+        where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true },
+      });
+      const teamIds = [actor.id, ...reports.map((user) => user.id)];
+      if (opts.ownerId && !teamIds.includes(opts.ownerId)) return { data: [], total: 0, page, limit };
+      leadFilter.ownerId = opts.ownerId ?? { in: teamIds };
+    } else {
+      leadFilter.ownerId = actor.id;
+    }
+    where.lead = leadFilter;
 
     const [data, total] = await Promise.all([
       this.prisma.leadFollowUp.findMany({
@@ -1252,6 +1514,8 @@ export class LeadsService {
   async completeFollowUp(followUpId: string, actor: AuthenticatedUser) {
     const fu = await this.prisma.leadFollowUp.findUnique({ where: { id: followUpId } });
     if (!fu) throw new NotFoundException('Follow-up not found');
+    await this.requireLeadScope(actor, fu.leadId);
+    if (fu.completedAt) return { ok: true };
     await this.prisma.leadFollowUp.update({ where: { id: followUpId }, data: { completedAt: new Date() } });
     if (fu.taskId) {
       await this.prisma.task.update({ where: { id: fu.taskId }, data: { status: 'COMPLETED' } });

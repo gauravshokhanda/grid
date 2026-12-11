@@ -1,6 +1,6 @@
 import { LeadStage } from '@prisma/client';
 import {
-  IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsNumber, IsOptional, IsString,
+  IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString,
   Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -111,6 +111,11 @@ export class AddPricingParameterDto {
   @IsOptional() @IsNumber() @Min(0) preHeatPerUnit?: number;
   @IsOptional() @IsNumber() @Min(0) lpgCo2KgPerKg?: number;
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+export class UpdateScoringConfigurationDto {
+  @IsObject() rubric!: Record<string, unknown>;
+  @IsOptional() @IsISO8601() expectedUpdatedAt?: string;
 }
 
 // ─── Retail Leads ─────────────────────────────────────────────────────────────

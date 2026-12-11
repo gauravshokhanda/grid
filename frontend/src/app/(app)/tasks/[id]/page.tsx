@@ -17,7 +17,7 @@ type Task = {
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
-  lead: { id: string; companyName: string; type: string } | null;
+  lead: { id: string; companyName: string; leadType: string } | null;
   assignments: { userId: string; user: { id: string; displayName: string } }[];
   _count: { comments: number; attachments: number };
   reminders: { id: string; remindAt: string; channel: string; recurDays: number | null; sentAt: string | null }[];
@@ -179,7 +179,7 @@ export default function TaskDetailPage() {
           {task.lead && (
             <div className="content-card">
               <div className="section-heading">Linked Lead</div>
-              <Link href={`/leads/${task.lead.type?.toLowerCase?.() ?? 'industrial'}/${task.lead.id}`} className="lead-link">
+              <Link href={`/leads/${task.lead.leadType?.toLowerCase?.() ?? 'industrial'}/${task.lead.id}`} className="lead-link">
                 {task.lead.companyName}
               </Link>
               {task.followUp && (

@@ -56,6 +56,61 @@ async function seed() {
         });
       }
 
+      // Dashboard is in the signed Phase 1 scope for every standard role.
+      // Members and Managers receive view access; data scope is enforced by DashboardService.
+      const dashboardPermission = await tx.permission.upsert({
+        where: { pageKey: 'DASHBOARD' },
+        create: {
+          id: stableId('permission', 'DASHBOARD'),
+          pageKey: 'DASHBOARD',
+          name: 'Dashboard',
+          description: 'View role-scoped Dashboard summaries.',
+        },
+        update: {},
+        select: { id: true },
+      });
+      for (const roleKey of ['MANAGER', 'MEMBER']) {
+        const role = await tx.role.findUniqueOrThrow({ where: { key: roleKey }, select: { id: true } });
+        await tx.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: dashboardPermission.id } },
+          create: {
+            id: stableId('role-permission', `${roleKey}:DASHBOARD`),
+            roleId: role.id,
+            permissionId: dashboardPermission.id,
+            accessLevel: 1,
+          },
+          update: {},
+        });
+      }
+
+      // Trash access is needed for standard roles to restore records they
+      // removed. Record ownership is checked by TrashService; this grants no
+      // organization-wide visibility or permanent-delete capability.
+      const trashPermission = await tx.permission.upsert({
+        where: { pageKey: 'TRASH' },
+        create: {
+          id: stableId('permission', 'TRASH'),
+          pageKey: 'TRASH',
+          name: 'Trash',
+          description: 'Restore records within the caller’s permitted Trash scope.',
+        },
+        update: {},
+        select: { id: true },
+      });
+      for (const roleKey of ['MANAGER', 'MEMBER']) {
+        const role = await tx.role.findUniqueOrThrow({ where: { key: roleKey }, select: { id: true } });
+        await tx.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: trashPermission.id } },
+          create: {
+            id: stableId('role-permission', `${roleKey}:TRASH`),
+            roleId: role.id,
+            permissionId: trashPermission.id,
+            accessLevel: 1,
+          },
+          update: {},
+        });
+      }
+
       const equipmentIds = new Map();
       for (const item of equipment) {
         const id = stableId("equipment", item.name);

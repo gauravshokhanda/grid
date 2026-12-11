@@ -22,7 +22,8 @@ const navGroups = [
     { href: '/field-activity', label: 'Field activity', permission: 'FIELD_ACTIVITY' },
   ] },
   { title: 'Admin', links: [
-    { href: '/admin/priority-parameters', label: 'Priority parameters', permission: 'PRIORITY_PARAMETERS' },
+    { href: '/admin/priority-parameters', label: 'Priority parameters', permission: 'PRIORITY_PARAMETERS', adminOnly: true },
+    { href: '/admin/teaas-scoring', label: 'TEaaS scoring', permission: 'PRIORITY_PARAMETERS', adminOnly: true },
     { href: '/admin/masters', label: 'Masters', permission: 'ADMIN_MASTERS' },
     { href: '/admin/users', label: 'Users & permissions', permission: 'ADMIN_USERS' },
     { href: '/admin/offices', label: 'Offices', permission: 'ADMIN_OFFICES' },
@@ -53,10 +54,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const visibleGroups = useMemo(() => navGroups.map((group) => ({
     ...group,
-    links: group.links.filter((link) => session?.user.role.key === 'ADMIN' || session?.user.permissions.some((p) => p.pageKey === link.permission && p.accessLevel > 0)),
+    links: group.links.filter((link) => link.adminOnly ? session?.user.role.key === 'ADMIN' : (session?.user.role.key === 'ADMIN' || (link.href !== '/field-activity' && session?.user.permissions.some((p) => p.pageKey === link.permission && p.accessLevel > 0)))),
   })).filter((group) => group.links.length), [session]);
   const currentLink = navGroups.flatMap((group) => group.links).find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
-  const canOpenPage = !currentLink || session?.user.role.key === 'ADMIN' || session?.user.permissions.some((p) => p.pageKey === currentLink.permission && p.accessLevel > 0) === true;
+  const canOpenPage = !currentLink || (currentLink.adminOnly ? session?.user.role.key === 'ADMIN' : (session?.user.role.key === 'ADMIN' || (currentLink.href !== '/field-activity' && session?.user.permissions.some((p) => p.pageKey === currentLink.permission && p.accessLevel > 0) === true)));
 
   async function signOut() {
     if (!session) return;

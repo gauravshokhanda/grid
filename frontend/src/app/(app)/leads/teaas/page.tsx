@@ -71,10 +71,17 @@ export default function TeaasLeadsPage() {
   const [data, setData] = useState<ListResponse | null>(null);
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
+  const [queryInitialized, setQueryInitialized] = useState(false);
   const [priority, setPriority] = useState('');
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const initialStage = new URLSearchParams(window.location.search).get('stage') ?? '';
+    if (STAGES.some((item) => item.value === initialStage)) setStage(initialStage);
+    setQueryInitialized(true);
+  }, []);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -96,7 +103,7 @@ export default function TeaasLeadsPage() {
     }
   }, [session, page, search, stage, priority]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   const totalPages = data ? Math.ceil(data.total / 20) : 1;
 

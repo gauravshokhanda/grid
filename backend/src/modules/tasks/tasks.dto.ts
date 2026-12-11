@@ -1,7 +1,7 @@
 import {
   IsString, IsOptional, IsEnum, IsDateString, IsArray, IsBoolean, IsInt, Min, Max, IsIn,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export enum TaskStatus { OPEN = 'OPEN', IN_PROGRESS = 'IN_PROGRESS', COMPLETED = 'COMPLETED', CANCELLED = 'CANCELLED' }
 export enum TaskPriority { HIGH = 'HIGH', NORMAL = 'NORMAL', LOW = 'LOW' }
@@ -53,7 +53,7 @@ export class ListTasksDto {
   @IsOptional() @IsString() leadId?: string;
   @IsOptional() @IsDateString() dueFrom?: string;
   @IsOptional() @IsDateString() dueTo?: string;
-  @IsOptional() @IsBoolean() overdueOnly?: boolean;
+  @IsOptional() @Transform(({ value }) => value === true || value === 'true') @IsBoolean() overdueOnly?: boolean;
 }
 
 export class CalendarQueryDto {

@@ -1,392 +1,362 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
 import { apiRequest } from '@/lib/api';
+import styles from './dashboard.module.css';
 
-// ─── Types ───────────────────────────────────────────────────────────
-type DateRange = { from: string; to: string; label: string };
-type Operations = {
-  overdueTasks: number; followUpsDueToday: number; overdueFollowUps: number;
-  checkedInToday: number | null;
+type DateRange = { from: string; to: string; label: string; preset: string; previousFrom: string; previousTo: string };
+type Sales = {
+  current: { leadsCreated: number; proposalsSent: number; won: number; pipelineCustomerSavingPerYear: string };
+  previous: { leadsCreated: number; proposalsSent: number; won: number };
+  savingPipelinePreviousAvailable: boolean;
+  trends: Array<{ label: string; leadsCreated: number; proposalsSent: number; won: number }>;
+};
+type LeadTypeStat = {
+  open: number; createdInPeriod: number; proposalsSentInPeriod: number; wonInPeriod: number;
+  priorities: Record<string, number>; priorityTotal: number;
+  pipelineFuelKgPerMonth?: string; customerSavingPerYear?: string;
+  supplying?: number; pipelineMarginPerMonth?: string;
+  pipelineGcalPerMonth?: string; customerSavingPerMonth?: string;
 };
 type PipelineRow = { stage: string; leadType: string; count: number };
-type LeadTypeStat = {
-  open: number; createdInPeriod: number; wonInPeriod: number;
-  pipelineKgPerMonth?: number; pipelineSavingPerYear?: number; highPriority?: number;
-  supplying?: number; pipelineMarginPerMonth?: number;
-  pipelineGcalPerMonth?: number;
-};
-type Tasks = { total: number; open: number; inProgress: number; completed: number; overdue: number; completedInPeriod: number };
-type FollowUps = { pending: number; dueToday: number; overdue: number; completedInPeriod: number };
 type TeamRow = {
-  userId: string; displayName: string; roleKey: string;
-  openLeads: number; createdInPeriod: number; overdueFollowUps: number;
-  openTasks: number; completedTasksInPeriod: number;
+  userId: string; displayName: string; roleKey: string; office: string | null;
+  leadsCreated: number; proposalsSent: number; won: number; winRatePercent: string; visits: number;
 };
 type DashboardData = {
+  scope: 'ORGANIZATION' | 'TEAM' | 'OWN';
   dateRange: DateRange;
-  operations: Operations;
-  leads: {
-    openLeads: number; createdInPeriod: number; wonInPeriod: number;
-    pipeline: PipelineRow[];
-    byType: { INDUSTRIAL: LeadTypeStat; RETAIL: LeadTypeStat; TEAAS: LeadTypeStat };
+  sales: Sales;
+  operations: {
+    overdueTasks: number; followUpsOverdue: number; followUpsDueToday: number;
+    attendance: { checkedIn: number; late: number; onLeave: number; absent: number; noRecord: number; activeMembers: number; dataSource: string };
   };
-  tasks: Tasks;
-  followUps: FollowUps;
-  team: TeamRow[] | null;
+  leads: {
+    byType: { INDUSTRIAL: LeadTypeStat; RETAIL: LeadTypeStat; TEAAS: LeadTypeStat };
+    pipeline: PipelineRow[]; stageDistribution: PipelineRow[];
+    priorityDistribution: Record<string, Record<string, number>>;
+  };
+  tasks: { byStatus: Record<string, number>; total: number; overdue: number };
+  followUps: { pending: number; dueToday: number; overdue: number; dueInPeriod: number; completedInPeriod: number };
+  teamPerformance: TeamRow[];
+  fieldActivity: { status: string; visitsInPeriod: number; visitsInPreviousPeriod: number; perMember: Array<{ userId: string; count: number }>; message: string };
+  leave: { available: boolean; message: string };
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────
-const RANGE_OPTS = [
-  { value: 'month', label: 'This month' },
-  { value: 'week', label: 'This week' },
-  { value: 'today', label: 'Today' },
-  { value: 'prev_month', label: 'Previous month' },
-  { value: 'fin_year', label: 'Current FY' },
-];
-
-const STAGE_ORDER = ['NEW','CONTACTED','QUALIFIED','SITE_SURVEY','PROPOSAL_SENT','NEGOTIATION','ON_HOLD','WON','LOST'];
-const STAGE_LABELS: Record<string, string> = {
-  NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified', SITE_SURVEY: 'Site Survey',
-  PROPOSAL_SENT: 'Proposal Sent', NEGOTIATION: 'Negotiation', ON_HOLD: 'On Hold', WON: 'Won', LOST: 'Lost',
+const RANGE_OPTIONS = [
+  ['today', 'Today'], ['yesterday', 'Yesterday'], ['lastweek', 'Last week'],
+  ['3', 'Last 3 months'], ['6', 'Last 6 months'], ['12', 'Last 12 months'], ['custom', 'Custom dates…'],
+] as const;
+const STAGE_ORDER = ['NEW', 'CONTACTED', 'QUALIFIED', 'SITE_SURVEY', 'PROPOSAL_SENT', 'NEGOTIATION', 'ON_HOLD', 'WON', 'LOST'];
+const STAGE_LABEL: Record<string, string> = {
+  NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified', SITE_SURVEY: 'Site survey',
+  PROPOSAL_SENT: 'Proposal sent', NEGOTIATION: 'Negotiation', ON_HOLD: 'On hold', WON: 'Won', LOST: 'Lost',
 };
-const STAGE_CSS: Record<string, string> = {
-  NEW: 'stage-new', CONTACTED: 'stage-contacted', QUALIFIED: 'stage-qualified',
-  SITE_SURVEY: 'stage-survey', PROPOSAL_SENT: 'stage-proposal',
-  NEGOTIATION: 'stage-negotiation', ON_HOLD: 'stage-hold', WON: 'stage-won', LOST: 'stage-lost',
-};
+const LEAD_ROUTES: Record<string, string> = { INDUSTRIAL: '/leads/industrial', RETAIL: '/leads/retail', TEAAS: '/leads/teaas' };
+const LEAD_PERMISSIONS: Record<string, string> = { INDUSTRIAL: 'INDUSTRIAL_LEADS', RETAIL: 'RETAIL_LEADS', TEAAS: 'TEAAS_LEADS' };
+const TYPE_LABEL: Record<string, string> = { INDUSTRIAL: 'Industrial', RETAIL: 'Retail Business', TEAAS: 'SaaS / TEaaS' };
 
-function fmt(n: number | undefined | null, unit?: string): string {
-  if (n == null) return '—';
-  if (n >= 100_000) return `${(n / 100_000).toFixed(1)} L${unit ? ' ' + unit : ''}`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)} K${unit ? ' ' + unit : ''}`;
-  return `${n}${unit ? ' ' + unit : ''}`;
+function exactFormat(value: string | number | null | undefined, prefix = ''): string {
+  if (value == null || value === '') return '—';
+  const raw = String(value);
+  const negative = raw.startsWith('-');
+  const [integerRaw, decimals] = raw.replace(/^-/, '').split('.');
+  const integer = integerRaw || '0';
+  const grouped = integer.length <= 3
+    ? integer
+    : `${integer.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${integer.slice(-3)}`;
+  return `${negative ? '-' : ''}${prefix}${grouped}${decimals ? `.${decimals}` : ''}`;
 }
 
-function KpiCard({ label, value, sub, link, alert }: {
-  label: string; value: string | number; sub?: string; link?: string; alert?: boolean;
-}) {
-  const inner = (
-    <div className="kpi-card" style={{
-      background: 'var(--surface)',
-      border: `1px solid ${alert ? 'var(--danger, #c0392b)' : 'var(--border)'}`,
-      borderRadius: '0.75rem',
-      padding: '0.875rem 1rem',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '0.2rem',
-      cursor: link ? 'pointer' : 'default',
-      transition: 'box-shadow 0.15s',
-    }}>
-      <div style={{ fontSize: '1.5rem', fontWeight: 700, color: alert ? 'var(--danger, #c0392b)' : 'inherit', lineHeight: 1 }}>
-        {value}
-      </div>
-      <div style={{ fontSize: '0.6875rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 600 }}>
-        {label}
-      </div>
-      {sub && <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{sub}</div>}
-    </div>
-  );
-  return link ? <Link href={link} style={{ textDecoration: 'none', color: 'inherit' }}>{inner}</Link> : inner;
+function deltaLabel(current: number, previous: number): string {
+  if (previous === 0) return current === 0 ? 'No change from previous period' : 'Up from 0';
+  const delta = Math.round(((current - previous) / previous) * 100);
+  return `${delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} ${Math.abs(delta)}% vs previous period`;
 }
 
-function SectionHead({ title, sub }: { title: string; sub?: string }) {
-  return (
-    <div style={{ marginBottom: '0.75rem' }}>
-      <div className="section-heading" style={{ marginBottom: sub ? '0.1rem' : 0 }}>{title}</div>
-      {sub && <div style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>{sub}</div>}
-    </div>
-  );
+function csvCell(value: unknown): string {
+  const text = value == null ? '' : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────
-export default function DashboardPage() {
+function downloadCsv(data: DashboardData, isAdmin: boolean) {
+  const rows: unknown[][] = [
+    ['Grid · Workspace pulse', data.dateRange.label, `Scope: ${data.scope}`],
+    ['Metric', 'Value', 'Previous period'],
+    ['Leads created', data.sales.current.leadsCreated, data.sales.previous.leadsCreated],
+    ['Proposals sent', data.sales.current.proposalsSent, data.sales.previous.proposalsSent],
+    ['Won', data.sales.current.won, data.sales.previous.won],
+    ['Customer saving pipeline / year', data.sales.current.pipelineCustomerSavingPerYear, 'Historical snapshot unavailable'],
+    ['Tasks overdue', data.operations.overdueTasks, ''],
+    ['Follow-ups overdue', data.operations.followUpsOverdue, ''],
+    ['Follow-ups due today', data.operations.followUpsDueToday, ''],
+    ['Checked in today', data.operations.attendance.checkedIn, `of ${data.operations.attendance.activeMembers}`],
+    ['Field visits in period', data.fieldActivity.visitsInPeriod, data.fieldActivity.visitsInPreviousPeriod],
+    ['Leave panel', data.leave.available ? 'Available' : 'Unavailable', data.leave.message],
+    [], ['Lead type', 'Open', 'Created in period', 'Proposals sent in period', 'Won in period', 'High priority', 'Medium priority', 'Low priority', 'Unrated'],
+  ];
+  for (const [key, stat] of Object.entries(data.leads.byType)) {
+    rows.push([TYPE_LABEL[key], stat.open, stat.createdInPeriod, stat.proposalsSentInPeriod, stat.wonInPeriod,
+      stat.priorities.HIGH ?? 0, stat.priorities.MEDIUM ?? 0, stat.priorities.LOW ?? 0, stat.priorities.UNRATED ?? 0]);
+  }
+  if (isAdmin) rows.push([], ['Retail margin / month', data.leads.byType.RETAIL.pipelineMarginPerMonth ?? '', '']);
+  rows.push([], ['Pipeline by stage', 'Lead type', 'Count']);
+  data.leads.stageDistribution.forEach((row) => rows.push([STAGE_LABEL[row.stage] ?? row.stage, TYPE_LABEL[row.leadType] ?? row.leadType, row.count]));
+  rows.push([], ['Task status', 'Count']);
+  Object.entries(data.tasks.byStatus).forEach(([status, count]) => rows.push([status, count]));
+  rows.push([], ['Follow-up status', 'Count']);
+  rows.push(['Pending', data.followUps.pending], ['Due today', data.followUps.dueToday], ['Overdue', data.followUps.overdue], ['Due in selected period', data.followUps.dueInPeriod], ['Completed in selected period', data.followUps.completedInPeriod]);
+  rows.push([], ['Team member', 'Office', 'Leads created', 'Proposals sent', 'Won', 'Win rate %', 'Visits']);
+  data.teamPerformance.forEach((row) => rows.push([row.displayName, row.office ?? '', row.leadsCreated, row.proposalsSent, row.won, row.winRatePercent, row.visits]));
+  const blob = new Blob(['\uFEFF', rows.map((row) => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  anchor.download = `grid-dashboard-${istDate}.csv`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function SectionTitle({ id, title, action }: { id?: string; title: string; action?: React.ReactNode }) {
+  return <div className={styles.sectionTitle}><h2 id={id}>{title}</h2>{action}</div>;
+}
+
+function TrendChart({ rows }: { rows: Sales['trends'] }) {
+  const max = Math.max(1, ...rows.flatMap((row) => [row.leadsCreated, row.proposalsSent, row.won]));
+  if (!rows.length || max === 0) return <div className={styles.empty}>No lead activity recorded in this period.</div>;
+  const chartWidth = Math.max(640, rows.length * 54);
+  const chartHeight = 190;
+  const plotTop = 12;
+  const plotBottom = 150;
+  const series = [
+    { key: 'leadsCreated', color: '#1B5E3F', label: 'Created' },
+    { key: 'proposalsSent', color: '#C9A14A', label: 'Proposals' },
+    { key: 'won', color: '#B85C45', label: 'Won' },
+  ] as const;
+  const pointLine = (key: typeof series[number]['key']) => rows.map((row, index) => {
+    const x = 28 + (rows.length === 1 ? chartWidth / 2 : index * (chartWidth - 56) / (rows.length - 1));
+    const y = plotBottom - (row[key] / max) * (plotBottom - plotTop);
+    return `${x},${y}`;
+  }).join(' ');
+  return <div className={styles.chartScroll}>
+    <svg className={styles.trendSvg} viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Leads created, proposals sent, and won during the selected date range">
+      {[0, 0.5, 1].map((ratio) => {
+        const y = plotBottom - ratio * (plotBottom - plotTop);
+        return <g key={ratio}><line x1="20" x2={chartWidth - 12} y1={y} y2={y} stroke="#EBE2CD"/><text x="0" y={y + 4} fontSize="10" fill="#8A847C">{Math.round(max * ratio)}</text></g>;
+      })}
+      {series.map((item) => <polyline key={item.key} points={pointLine(item.key)} fill="none" stroke={item.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>)}
+      {rows.map((row, index) => {
+        const x = 28 + (rows.length === 1 ? chartWidth / 2 : index * (chartWidth - 56) / (rows.length - 1));
+        return <text key={`${row.label}-${index}`} x={x} y="180" textAnchor="middle" fontSize="9" fill="#6F6A63">{row.label}</text>;
+      })}
+      {series.map((item) => <g key={item.key} transform={`translate(${20 + series.indexOf(item) * 118}, 8)`}><circle r="4" fill={item.color}/><text x="8" y="4" fontSize="10" fill="#6F6A63">{item.label}</text></g>)}
+    </svg>
+  </div>;
+}
+
+function DashboardPage() {
   const session = useAppSession();
+  const [selectedRange, setSelectedRange] = useState('6');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [applied, setApplied] = useState({ range: '6', from: '', to: '' });
+  const [refreshKey, setRefreshKey] = useState(0);
   const [data, setData] = useState<DashboardData | null>(null);
-  const [range, setRange] = useState('month');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!session) return;
+    let active = true;
+    const params = new URLSearchParams({ range: applied.range });
+    if (applied.range === 'custom') { params.set('from', applied.from); params.set('to', applied.to); }
     setLoading(true);
     setError('');
-    try {
-      const res = await apiRequest<DashboardData>(`/dashboard/summary?range=${range}`, {
-        headers: { Authorization: `Bearer ${session.accessToken}` },
-      });
-      setData(res);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to load dashboard.');
-    } finally {
-      setLoading(false);
-    }
-  }, [session, range]);
+    void apiRequest<DashboardData>(`/dashboard/summary?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    }).then((result) => { if (active) setData(result); })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Dashboard could not be loaded.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [session, applied, refreshKey]);
 
-  useEffect(() => { void load(); }, [load]);
+  const isAdmin = session?.user.role.key === 'ADMIN';
+  const canAccessPage = (pageKey: string) => Boolean(isAdmin || session?.user.permissions.some((permission) => permission.pageKey === pageKey && permission.accessLevel > 0));
+  const canAccessFollowUps = ['INDUSTRIAL_LEADS', 'RETAIL_LEADS', 'TEAAS_LEADS'].some(canAccessPage);
+  const isTeamView = data?.scope === 'ORGANIZATION' || data?.scope === 'TEAM';
+  const pipelineRows = useMemo(() => [...(data?.leads.pipeline ?? [])].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)), [data]);
+  const stageMax = Math.max(1, ...pipelineRows.map((row) => row.count));
+  const todayIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-  const isAdmin = session?.user?.role?.key === 'ADMIN';
-  const isManager = session?.user?.role?.key === 'MANAGER';
-  const canSeeTeam = isAdmin || isManager;
+  const setPreset = useCallback((value: string) => {
+    setSelectedRange(value);
+    if (value !== 'custom') setApplied({ range: value, from: '', to: '' });
+  }, []);
 
-  const pipelineByType = (type: string) =>
-    data?.leads.pipeline.filter(r => r.leadType === type).sort((a, b) =>
-      STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)
-    ) ?? [];
+  const applyCustomRange = () => {
+    if (!customFrom || !customTo) { setError('Choose both dates before applying a custom range.'); return; }
+    if (customFrom > customTo) { setError('From date must be on or before To date.'); return; }
+    setApplied({ range: 'custom', from: customFrom, to: customTo });
+  };
 
-  return (
-    <div className="page-content">
-      <div className="page-header">
+  const openStage = (row: PipelineRow) => `${LEAD_ROUTES[row.leadType]}?stage=${encodeURIComponent(row.stage)}`;
+
+  return <main className={styles.dashboard}>
+    <header className={styles.hero}>
+      <div className={styles.heroTop}>
         <div>
-          <div className="eyebrow">Clear Energy</div>
-          <h1>Dashboard</h1>
-          {data && <p style={{ margin: '0.2rem 0 0', fontSize: '0.875rem', color: 'var(--muted)' }}>{data.dateRange.label}</p>}
+          <div className={styles.eyebrow}>CLEAR ENERGY · GRID V2</div>
+          <h1>Workspace <em>pulse</em></h1>
+          <p>{data?.scope === 'OWN' ? 'Your numbers and today’s work' : 'Sales and operations at a glance'}{data ? ` · ${data.dateRange.label}` : ''}</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <select value={range} onChange={e => setRange(e.target.value)} style={{ minWidth: '10rem' }}>
-            {RANGE_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <div className={styles.toolbar}>
+          <label className={styles.visuallyHidden} htmlFor="dashboard-range">Date range</label>
+          <select id="dashboard-range" value={selectedRange} onChange={(event) => setPreset(event.target.value)}>
+            {RANGE_OPTIONS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
-          <button className="btn btn-secondary" onClick={load} disabled={loading}>
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          {selectedRange === 'custom' && <div className={styles.customRange}>
+            <label><span className={styles.visuallyHidden}>From date</span><input type="date" value={customFrom} max={todayIst} onChange={(event) => setCustomFrom(event.target.value)}/></label>
+            <label><span className={styles.visuallyHidden}>To date</span><input type="date" value={customTo} max={todayIst} onChange={(event) => setCustomTo(event.target.value)}/></label>
+            <button type="button" className={styles.buttonPrimary} onClick={applyCustomRange}>Apply</button>
+          </div>}
+          <button type="button" className={styles.button} onClick={() => data && downloadCsv(data, Boolean(isAdmin))} disabled={!data}>Download CSV</button>
+          <button type="button" className={styles.button} onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}>Refresh</button>
         </div>
       </div>
+      {data && <div className={styles.scopeNote}>{data.scope === 'ORGANIZATION' ? 'Organization view' : data.scope === 'TEAM' ? 'Your direct team view' : 'Your authorized records only'}</div>}
+    </header>
 
-      {error && <div className="error-message">{error}</div>}
-      {loading && !data && <div className="loading-state">Loading dashboard…</div>}
+    {error && <div className={styles.error} role="alert">{error}</div>}
+    {loading && !data && <div className={styles.loading} role="status">Loading Dashboard…</div>}
+    {!loading && !data && !error && <div className={styles.empty}>No Dashboard data is available.</div>}
 
-      {data && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    {data && <div className={styles.body}>
+      {loading && <div className={styles.refreshing} role="status">Updating Dashboard…</div>}
 
-          {/* ── Operations row (always today) ── */}
-          <div className="content-card">
-            <SectionHead title="Operations" sub="Real-time — always today" />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem' }}>
-              <KpiCard
-                label="Overdue tasks"
-                value={data.operations.overdueTasks}
-                alert={data.operations.overdueTasks > 0}
-                link="/tasks"
-              />
-              <KpiCard
-                label="Follow-ups due today"
-                value={data.operations.followUpsDueToday}
-                alert={data.operations.followUpsDueToday > 0}
-                link="/leads/follow-ups?status=pending"
-              />
-              <KpiCard
-                label="Overdue follow-ups"
-                value={data.operations.overdueFollowUps}
-                alert={data.operations.overdueFollowUps > 0}
-                link="/leads/follow-ups?status=pending"
-              />
-              {data.operations.checkedInToday !== null && (
-                <KpiCard
-                  label="Checked in today"
-                  value={data.operations.checkedInToday}
-                  sub="Field Activity not yet tracked"
-                />
-              )}
-            </div>
-          </div>
-
-          {/* ── Leads summary ── */}
-          <div className="content-card">
-            <SectionHead title="Leads" sub={`Period: ${data.dateRange.label}`} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <KpiCard label="Open leads" value={data.leads.openLeads} link="/leads/industrial" />
-              <KpiCard label="Created this period" value={data.leads.createdInPeriod} />
-              <KpiCard label="Won this period" value={data.leads.wonInPeriod} />
-            </div>
-
-            {/* Lead type breakdown */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-              {/* Industrial */}
-              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '0.875rem' }}>
-                <div style={{ fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.875rem' }}>Industrial</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8125rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Open leads</span>
-                    <Link href="/leads/industrial" style={{ color: 'var(--accent)', fontWeight: 500 }}>{data.leads.byType.INDUSTRIAL.open}</Link>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>High priority</span>
-                    <span>{data.leads.byType.INDUSTRIAL.highPriority ?? 0}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Pipeline LPG</span>
-                    <span>{fmt(data.leads.byType.INDUSTRIAL.pipelineKgPerMonth)} kg/mo</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Est. saving/yr</span>
-                    <span>&#8377;{fmt(data.leads.byType.INDUSTRIAL.pipelineSavingPerYear)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Won period</span>
-                    <span>{data.leads.byType.INDUSTRIAL.wonInPeriod}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Retail */}
-              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '0.875rem' }}>
-                <div style={{ fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.875rem' }}>Retail</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8125rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Open leads</span>
-                    <Link href="/leads/retail" style={{ color: 'var(--accent)', fontWeight: 500 }}>{data.leads.byType.RETAIL.open}</Link>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Supplying</span>
-                    <span>{data.leads.byType.RETAIL.supplying ?? 0}</span>
-                  </div>
-                  {isAdmin && data.leads.byType.RETAIL.pipelineMarginPerMonth !== undefined && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--muted)' }}>Pipeline margin/mo</span>
-                      <span>&#8377;{fmt(data.leads.byType.RETAIL.pipelineMarginPerMonth)}</span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Won period</span>
-                    <span>{data.leads.byType.RETAIL.wonInPeriod}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* TEaaS */}
-              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '0.875rem' }}>
-                <div style={{ fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.875rem' }}>TEaaS</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8125rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Open leads</span>
-                    <Link href="/leads/teaas" style={{ color: 'var(--accent)', fontWeight: 500 }}>{data.leads.byType.TEAAS.open}</Link>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Heat load</span>
-                    <span>{data.leads.byType.TEAAS.pipelineGcalPerMonth ?? 0} Gcal/mo</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Won period</span>
-                    <span>{data.leads.byType.TEAAS.wonInPeriod}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Pipeline by stage ── */}
-          <div className="content-card">
-            <SectionHead title="Pipeline by Stage" />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-              {(['INDUSTRIAL', 'RETAIL', 'TEAAS'] as const).map(type => {
-                const rows = pipelineByType(type);
-                const total = rows.reduce((s, r) => s + r.count, 0);
-                return (
-                  <div key={type}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.5rem', color: 'var(--muted)' }}>{type}</div>
-                    {rows.length === 0 ? (
-                      <div style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>No leads</div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                        {rows.map(row => {
-                          const pct = total > 0 ? Math.round(row.count / total * 100) : 0;
-                          return (
-                            <div key={row.stage}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem', marginBottom: '2px' }}>
-                                <span>
-                                  <span className={`stage-badge ${STAGE_CSS[row.stage] ?? ''}`} style={{ fontSize: '0.7rem' }}>
-                                    {STAGE_LABELS[row.stage] ?? row.stage}
-                                  </span>
-                                </span>
-                                <span style={{ fontWeight: 500 }}>{row.count}</span>
-                              </div>
-                              <div style={{ height: '4px', background: 'var(--border)', borderRadius: '2px' }}>
-                                <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: '2px', transition: 'width 0.3s' }} />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Tasks & Follow-ups ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div className="content-card">
-              <SectionHead title="Tasks" sub={data.dateRange.label} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                <KpiCard label="Open" value={data.tasks.open} link="/tasks?status=OPEN" />
-                <KpiCard label="In Progress" value={data.tasks.inProgress} link="/tasks?status=IN_PROGRESS" />
-                <KpiCard label="Overdue" value={data.tasks.overdue} alert={data.tasks.overdue > 0} link="/tasks" />
-                <KpiCard label="Completed (period)" value={data.tasks.completedInPeriod} />
-              </div>
-            </div>
-
-            <div className="content-card">
-              <SectionHead title="Follow-ups" sub={data.dateRange.label} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                <KpiCard label="Pending" value={data.followUps.pending} link="/leads/follow-ups?status=pending" />
-                <KpiCard label="Due today" value={data.followUps.dueToday} alert={data.followUps.dueToday > 0} link="/leads/follow-ups?status=pending" />
-                <KpiCard label="Overdue" value={data.followUps.overdue} alert={data.followUps.overdue > 0} link="/leads/follow-ups?status=pending" />
-                <KpiCard label="Completed (period)" value={data.followUps.completedInPeriod} />
-              </div>
-            </div>
-          </div>
-
-          {/* ── Team Performance (Admin/Manager only) ── */}
-          {canSeeTeam && data.team && data.team.length > 0 && (
-            <div className="content-card">
-              <SectionHead title="Team Performance" sub={`Period: ${data.dateRange.label} · ${data.team.length} members`} />
-              <div className="table-wrapper">
-                <table className="leads-table">
-                  <thead>
-                    <tr>
-                      <th>Member</th>
-                      <th>Open leads</th>
-                      <th>Created</th>
-                      <th>Overdue follow-ups</th>
-                      <th>Open tasks</th>
-                      <th>Tasks completed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.team.map(row => (
-                      <tr key={row.userId}>
-                        <td>
-                          <strong>{row.displayName}</strong>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{row.roleKey}</div>
-                        </td>
-                        <td>{row.openLeads}</td>
-                        <td>{row.createdInPeriod}</td>
-                        <td style={{ color: row.overdueFollowUps > 0 ? 'var(--danger, #c0392b)' : 'inherit' }}>
-                          {row.overdueFollowUps > 0 ? <strong>{row.overdueFollowUps}</strong> : row.overdueFollowUps}
-                        </td>
-                        <td>{row.openTasks}</td>
-                        <td>{row.completedTasksInPeriod}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ── Field Activity placeholder ── */}
-          <div className="content-card" style={{ opacity: 0.7 }}>
-            <SectionHead title="Field Activity" sub="Not yet tracked — will show attendance and visit data when Field Activity module is active" />
-            <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--muted)', fontSize: '0.875rem', border: '1px dashed var(--border)', borderRadius: '0.5rem' }}>
-              Attendance check-ins, site visits and GPS routes will appear here once Field Activity is implemented.
-            </div>
-          </div>
-
+      <section aria-labelledby="sales-heading">
+        <SectionTitle id="sales-heading" title="Sales · selected period" action={<span className={styles.sectionNote}>Comparisons use the previous period of equal length</span>}/>
+        <div className={styles.salesGrid}>
+          <article className={styles.salesCard}><span>Leads created</span><strong>{data.sales.current.leadsCreated.toLocaleString('en-IN')}</strong><small>{deltaLabel(data.sales.current.leadsCreated, data.sales.previous.leadsCreated)}</small></article>
+          <article className={styles.salesCard}><span>Proposals sent</span><strong>{data.sales.current.proposalsSent.toLocaleString('en-IN')}</strong><small>{deltaLabel(data.sales.current.proposalsSent, data.sales.previous.proposalsSent)}</small></article>
+          <article className={styles.salesCard}><span>Won</span><strong>{data.sales.current.won.toLocaleString('en-IN')}</strong><small>{deltaLabel(data.sales.current.won, data.sales.previous.won)}</small></article>
+          <article className={styles.salesCard}><span>Customer saving pipeline / year</span><strong>{exactFormat(data.sales.current.pipelineCustomerSavingPerYear, '₹')}</strong><small>Open Industrial and TEaaS leads · annualized snapshot</small></article>
         </div>
-      )}
-    </div>
-  );
+      </section>
+
+      <section aria-labelledby="operations-heading">
+        <SectionTitle id="operations-heading" title="Today operations" action={<span className={styles.sectionNote}>Current Asia/Kolkata business date</span>}/>
+        <div className={styles.operationsGrid}>
+          {canAccessPage('TASKS') ? <Link className={`${styles.operationCard} ${data.operations.overdueTasks ? styles.alertCard : ''}`} href="/tasks?overdueOnly=true">
+            <span>Tasks overdue</span><strong>{data.operations.overdueTasks}</strong><small>Open and in progress</small>
+          </Link> : <article className={styles.operationCard}>
+            <span>Tasks overdue</span><strong>{data.operations.overdueTasks}</strong><small>Open and in progress</small>
+          </article>}
+          {canAccessFollowUps ? <Link className={`${styles.operationCard} ${data.operations.followUpsOverdue ? styles.alertCard : ''}`} href="/leads/follow-ups?status=overdue">
+            <span>Follow-ups overdue</span><strong>{data.operations.followUpsOverdue}</strong><small>{data.operations.followUpsDueToday} due today</small>
+          </Link> : <article className={styles.operationCard}>
+            <span>Follow-ups overdue</span><strong>{data.operations.followUpsOverdue}</strong><small>{data.operations.followUpsDueToday} due today</small>
+          </article>}
+          <article className={styles.operationCard}><span>Checked in today</span><strong>{data.operations.attendance.checkedIn} / {data.operations.attendance.activeMembers}</strong><small>{data.operations.attendance.late} late · {data.operations.attendance.onLeave} on leave · {data.operations.attendance.noRecord} without a record</small></article>
+          <article className={styles.operationCard}><span>Attendance records</span><strong>{data.operations.attendance.absent}</strong><small>Marked absent · {data.operations.attendance.dataSource}</small></article>
+        </div>
+      </section>
+
+      <div className={styles.contentGrid}>
+        <section className={styles.panel} aria-labelledby="trend-heading">
+          <SectionTitle id="trend-heading" title="Leads created and won" action={<span className={styles.sectionNote}>{data.dateRange.label}</span>}/>
+          <TrendChart rows={data.sales.trends}/>
+        </section>
+        <section className={styles.panel} aria-labelledby="pipeline-heading">
+          <SectionTitle id="pipeline-heading" title="Pipeline by stage" action={<span className={styles.sectionNote}>Current active leads</span>}/>
+          {pipelineRows.length === 0 ? <div className={styles.empty}>No active leads in this scope.</div> : <div className={styles.stageList}>
+            {pipelineRows.map((row) => {
+              const content = <><div className={styles.stageText}><span>{STAGE_LABEL[row.stage] ?? row.stage}</span><small>{TYPE_LABEL[row.leadType] ?? row.leadType}</small><b>{row.count}</b></div><div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${Math.max(0, (row.count / stageMax) * 100)}%` }}/></div></>;
+              return canAccessPage(LEAD_PERMISSIONS[row.leadType])
+                ? <Link className={styles.stageRow} href={openStage(row)} key={`${row.stage}-${row.leadType}`}>{content}</Link>
+                : <div className={styles.stageRow} key={`${row.stage}-${row.leadType}`}>{content}</div>;
+            })}
+          </div>}
+        </section>
+      </div>
+
+      <section>
+        <SectionTitle title="Lead type statistics" action={<span className={styles.sectionNote}>Pipeline quantities stay in their original units</span>}/>
+        <div className={styles.typeGrid}>
+          {(['INDUSTRIAL', 'RETAIL', 'TEAAS'] as const).map((type) => {
+            const stat = data.leads.byType[type];
+            return <article className={styles.typeCard} key={type}>
+              <div className={styles.typeHeader}><h3>{TYPE_LABEL[type]}</h3>{canAccessPage(LEAD_PERMISSIONS[type]) && <Link href={LEAD_ROUTES[type]}>Open leads →</Link>}</div>
+              <div className={styles.typeMetrics}>
+                <div><span>Open</span><strong>{stat.open}</strong></div>
+                <div><span>Created in period</span><strong>{stat.createdInPeriod}</strong></div>
+                <div><span>Proposals sent</span><strong>{stat.proposalsSentInPeriod}</strong></div>
+                <div><span>Won in period</span><strong>{stat.wonInPeriod}</strong></div>
+                {type === 'INDUSTRIAL' && <>
+                  <div><span>Pipeline fuel / month</span><strong>{exactFormat(stat.pipelineFuelKgPerMonth)} kg</strong></div>
+                  <div><span>Customer saving / year</span><strong>{exactFormat(stat.customerSavingPerYear, '₹')}</strong></div>
+                </>}
+                {type === 'RETAIL' && <>
+                  <div><span>Supplying</span><strong>{stat.supplying ?? 0}</strong></div>
+                {isAdmin && stat.pipelineMarginPerMonth !== undefined && <div className={styles.adminMargin}><span>Retail margin per month (Admin)</span><strong>{exactFormat(stat.pipelineMarginPerMonth, '₹')}</strong></div>}
+                </>}
+                {type === 'TEAAS' && <>
+                  <div><span>Heat load / month</span><strong>{exactFormat(stat.pipelineGcalPerMonth)} Gcal</strong></div>
+                  <div><span>Customer saving / month</span><strong>{exactFormat(stat.customerSavingPerMonth, '₹')}</strong></div>
+                </>}
+              </div>
+              <div className={styles.priorityStrip} aria-label={`${TYPE_LABEL[type]} priority distribution`}>
+                {(['HIGH', 'MEDIUM', 'LOW', 'UNRATED'] as const).map((priority) => <span key={priority}>{priority === 'UNRATED' ? 'Unrated' : priority}: <b>{stat.priorities[priority] ?? 0}</b></span>)}
+              </div>
+            </article>;
+          })}
+        </div>
+      </section>
+
+      <div className={styles.contentGrid}>
+        <section className={styles.panel}>
+          <SectionTitle title="Tasks by status" action={canAccessPage('TASKS') && <Link className={styles.textLink} href="/tasks">Open tasks →</Link>}/>
+          <div className={styles.taskStatusGrid}>
+            {Object.entries({ OPEN: 'Open', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' }).map(([status, label]) => canAccessPage('TASKS') ? <Link href={`/tasks?status=${status}`} className={styles.taskStatus} key={status}><span>{label}</span><b>{data.tasks.byStatus[status] ?? 0}</b></Link> : <div className={styles.taskStatus} key={status}><span>{label}</span><b>{data.tasks.byStatus[status] ?? 0}</b></div>)}
+          </div>
+          <p className={styles.sectionNote}>Each task is counted once, even when assigned to several Members. Overdue: {data.tasks.overdue}.</p>
+        </section>
+        <section className={styles.panel}>
+          <SectionTitle title="Follow-ups" action={canAccessFollowUps && <Link className={styles.textLink} href="/leads/follow-ups?status=pending">Open follow-ups →</Link>}/>
+          <div className={styles.taskStatusGrid}>
+            {([['pending', 'Pending', data.followUps.pending], ['today', 'Due today', data.followUps.dueToday], ['overdue', 'Overdue', data.followUps.overdue], ['completed', 'Completed in period', data.followUps.completedInPeriod]] as const).map(([status, label, count]) => canAccessFollowUps ? <Link className={styles.taskStatus} href={`/leads/follow-ups?status=${status}`} key={status}><span>{label}</span><b>{count}</b></Link> : <div className={styles.taskStatus} key={status}><span>{label}</span><b>{count}</b></div>)}
+          </div>
+        </section>
+      </div>
+
+      {isTeamView && <section className={styles.panel}>
+        <SectionTitle title="Sales team performance" action={<span className={styles.sectionNote}>Metrics use current lead owner; Visits use recorded FieldVisit rows</span>}/>
+        {data.teamPerformance.length === 0 ? <div className={styles.empty}>No active team Members have sales records in this scope.</div> : <div className={styles.tableScroll}><table className={styles.teamTable}>
+          <thead><tr><th>Member</th><th>Office</th><th>Leads</th><th>Proposals</th><th>Won</th><th>Win rate</th><th>Visits</th></tr></thead>
+          <tbody>{data.teamPerformance.map((row) => <tr key={row.userId}><td><strong>{row.displayName}</strong><small>{row.roleKey}</small></td><td>{row.office ?? '—'}</td><td>{row.leadsCreated}</td><td>{row.proposalsSent}</td><td>{row.won}</td><td>{row.winRatePercent}%</td><td>{row.visits}</td></tr>)}</tbody>
+        </table></div>}
+      </section>}
+      {!isTeamView && data.teamPerformance.length > 0 && <section className={styles.panel}>
+        <SectionTitle title="My sales numbers"/>
+        <div className={styles.taskStatusGrid}><div className={styles.taskStatus}><span>Leads</span><b>{data.teamPerformance[0].leadsCreated}</b></div><div className={styles.taskStatus}><span>Proposals</span><b>{data.teamPerformance[0].proposalsSent}</b></div><div className={styles.taskStatus}><span>Won</span><b>{data.teamPerformance[0].won}</b></div><div className={styles.taskStatus}><span>Visits recorded</span><b>{data.teamPerformance[0].visits}</b></div></div>
+      </section>}
+
+      <div className={styles.contentGrid}>
+        <section className={styles.panel}>
+          <SectionTitle title="Field activity"/>
+          <div className={styles.boundaryCard}><strong>{data.fieldActivity.visitsInPeriod} visits recorded in this period</strong><p>{data.fieldActivity.message}</p><small>Attendance above uses only saved Attendance records. GPS routes, travel time, and unplanned stops are not shown.</small></div>
+        </section>
+        <section className={styles.panel}>
+          <SectionTitle title="Who’s out · next 2 weeks"/>
+          <div className={styles.boundaryCard}><strong>{data.leave.available ? 'Leave data available' : 'Leave data unavailable'}</strong><p>{data.leave.message}</p></div>
+        </section>
+      </div>
+    </div>}
+  </main>;
 }
+
+export default DashboardPage;

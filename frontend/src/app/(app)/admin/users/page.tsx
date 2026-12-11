@@ -6,13 +6,13 @@ import { useAppSession } from '@/components/app-shell';
 
 type UserRow = {
   id: string; email: string | null; phone: string | null; displayName: string; status: 'ACTIVE' | 'INACTIVE' | 'INVITED';
-  roleId: string; officeId: string | null; managerId: string | null;
+  roleId: string; officeId: string | null; managerId: string | null; isFieldBased: boolean;
   role: { id: string; key: string; name: string }; office: { id: string; name: string } | null;
   manager: { id: string; displayName: string } | null;
 };
 type Options = { roles: Array<{ id: string; name: string }>; offices: Array<{ id: string; name: string }>; managers: Array<{ id: string; displayName: string }> };
-type UserForm = { email: string; password: string; displayName: string; roleId: string; phone: string; officeId: string; managerId: string };
-const emptyForm: UserForm = { email: '', password: '', displayName: '', roleId: '', phone: '', officeId: '', managerId: '' };
+type UserForm = { email: string; password: string; displayName: string; roleId: string; phone: string; officeId: string; managerId: string; isFieldBased: boolean };
+const emptyForm: UserForm = { email: '', password: '', displayName: '', roleId: '', phone: '', officeId: '', managerId: '', isFieldBased: false };
 
 export default function AdminUsersPage() {
   const session = useAppSession();
@@ -45,13 +45,13 @@ export default function AdminUsersPage() {
 
   function edit(user: UserRow) {
     setEditing(user.id); setError(''); setNotice('');
-    setForm({ email: user.email ?? '', password: '', displayName: user.displayName, roleId: user.roleId, phone: user.phone ?? '', officeId: user.officeId ?? '', managerId: user.managerId ?? '' });
+    setForm({ email: user.email ?? '', password: '', displayName: user.displayName, roleId: user.roleId, phone: user.phone ?? '', officeId: user.officeId ?? '', managerId: user.managerId ?? '', isFieldBased: user.isFieldBased });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!session) return;
     setBusy(true); setError(''); setNotice('');
-    const payload: Record<string, string> = { email: form.email, displayName: form.displayName, roleId: form.roleId, phone: form.phone, officeId: form.officeId, managerId: form.managerId };
+    const payload: Record<string, string | boolean> = { email: form.email, displayName: form.displayName, roleId: form.roleId, phone: form.phone, officeId: form.officeId, managerId: form.managerId, isFieldBased: form.isFieldBased };
     if (form.password) payload.password = form.password;
     if (!editing) payload.password = form.password;
     try {
@@ -85,12 +85,13 @@ export default function AdminUsersPage() {
         <label>Phone<input maxLength={30} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
         <label>Office<select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })}><option value="">No office</option>{options.offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}</select></label>
         <label>Reporting manager<select value={form.managerId} onChange={(e) => setForm({ ...form, managerId: e.target.value })}><option value="">No manager</option>{options.managers.filter((member) => member.id !== editing).map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>)}</select></label>
+        <label className="user-field-based"><input type="checkbox" checked={form.isFieldBased} onChange={(e) => setForm({ ...form, isFieldBased: e.target.checked })} /> Field-based Member (may start a working day and record route points)</label>
         <div className="form-actions"><button disabled={busy || !options.roles.length} type="submit">{busy ? 'Saving…' : editing ? 'Save changes' : 'Create Member'}</button></div>
       </form>
     </section>
     <section className="content-card user-list-card"><div className="section-heading"><div><h2>Members</h2><p>{users.length} matching accounts</p></div></div>
       <div className="user-filters"><label>Search<input placeholder="Name, email or phone" value={search} onChange={(e) => setSearch(e.target.value)} /></label><label>Status<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="INVITED">Invited</option></select></label></div>
-      <div className="table-scroll"><table className="user-table"><thead><tr><th>Member</th><th>Role</th><th>Office</th><th>Reporting manager</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.displayName}</strong><span>{user.email}</span></td><td>{user.role.name}</td><td>{user.office?.name ?? '—'}</td><td>{user.manager?.displayName ?? '—'}</td><td><span className={`status-pill ${user.status === 'ACTIVE' ? 'status-good' : ''}`}>{user.status.toLowerCase()}</span></td><td><div className="row-actions"><button type="button" className="text-button" onClick={() => edit(user)}>Edit</button>{user.id !== session?.user.id && <button type="button" className="text-button" onClick={() => void toggleStatus(user)}>{user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</button>}</div></td></tr>)}</tbody></table></div>
+      <div className="table-scroll"><table className="user-table"><thead><tr><th>Member</th><th>Role</th><th>Field activity</th><th>Office</th><th>Reporting manager</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.displayName}</strong><span>{user.email}</span></td><td>{user.role.name}</td><td>{user.isFieldBased ? 'Field-based' : 'Office-based'}</td><td>{user.office?.name ?? '—'}</td><td>{user.manager?.displayName ?? '—'}</td><td><span className={`status-pill ${user.status === 'ACTIVE' ? 'status-good' : ''}`}>{user.status.toLowerCase()}</span></td><td><div className="row-actions"><button type="button" className="text-button" onClick={() => edit(user)}>Edit</button>{user.id !== session?.user.id && <button type="button" className="text-button" onClick={() => void toggleStatus(user)}>{user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</button>}</div></td></tr>)}</tbody></table></div>
       {!users.length && <p className="empty-state">No Members match these filters.</p>}
     </section>
   </div>;

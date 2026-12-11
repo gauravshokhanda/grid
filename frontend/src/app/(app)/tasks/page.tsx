@@ -13,7 +13,7 @@ type TaskRow = {
   priority: string;
   dueAt: string | null;
   createdAt: string;
-  lead: { id: string; companyName: string; type: string } | null;
+  lead: { id: string; companyName: string; leadType: string } | null;
   assignments: { userId: string; user: { id: string; displayName: string } }[];
   _count: { comments: number; attachments: number };
 };
@@ -53,10 +53,20 @@ export default function TasksPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [queryInitialized, setQueryInitialized] = useState(false);
   const [myOnly, setMyOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialStatus = params.get('status') ?? '';
+    if (STATUSES.some((item) => item.value === initialStatus)) setStatus(initialStatus);
+    if (params.get('overdueOnly') === 'true') setOverdueOnly(true);
+    setQueryInitialized(true);
+  }, []);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -67,6 +77,7 @@ export default function TasksPage() {
       if (search) params.set('search', search);
       if (status) params.set('status', status);
       if (priority) params.set('priority', priority);
+      if (overdueOnly) params.set('overdueOnly', 'true');
       if (myOnly) params.set('assigneeId', session.user.id);
       const res = await apiRequest<ListResponse>(`/tasks?${params}`, {
         headers: { Authorization: `Bearer ${session.accessToken}` },
@@ -77,9 +88,9 @@ export default function TasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [session, page, search, status, priority, myOnly]);
+  }, [session, page, search, status, priority, myOnly, overdueOnly]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   const totalPages = data ? Math.ceil(data.total / 20) : 1;
 
@@ -111,6 +122,10 @@ export default function TasksPage() {
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem', cursor: 'pointer' }}>
           <input type="checkbox" checked={myOnly} onChange={e => { setMyOnly(e.target.checked); setPage(1); }} />
           My tasks
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+          <input type="checkbox" checked={overdueOnly} onChange={e => { setOverdueOnly(e.target.checked); setPage(1); }} />
+          Overdue only
         </label>
       </div>
 
@@ -148,7 +163,7 @@ export default function TasksPage() {
                       </td>
                       <td>
                         {task.lead
-                          ? <Link href={`/leads/${task.lead.type?.toLowerCase?.() ?? 'industrial'}/${task.lead.id}`} style={{ color: 'var(--accent)' }}>{task.lead.companyName}</Link>
+                          ? <Link href={`/leads/${task.lead.leadType?.toLowerCase?.() ?? 'industrial'}/${task.lead.id}`} style={{ color: 'var(--accent)' }}>{task.lead.companyName}</Link>
                           : '—'}
                       </td>
                       <td>

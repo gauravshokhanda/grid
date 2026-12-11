@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { UserStatus } from '@prisma/client';
 
 export class CreateUserDto {
@@ -9,6 +9,7 @@ export class CreateUserDto {
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
   @IsOptional() @IsString() @MaxLength(30) officeId?: string;
   @IsOptional() @IsString() @MaxLength(30) managerId?: string;
+  @IsOptional() @IsBoolean() isFieldBased?: boolean;
 }
 
 export class UpdateUserDto {
@@ -20,6 +21,7 @@ export class UpdateUserDto {
   @IsOptional() @IsString() @MaxLength(30) officeId?: string | null;
   @IsOptional() @IsString() @MaxLength(30) managerId?: string | null;
   @IsOptional() @IsEnum(UserStatus) status?: UserStatus;
+  @IsOptional() @IsBoolean() isFieldBased?: boolean;
 }
 
 export class SetUserStatusDto {

@@ -1,0 +1,17 @@
+ALTER TABLE `User`
+  ADD COLUMN `isFieldBased` BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE `Office`
+  ADD COLUMN `checkInRadiusMeters` INTEGER NOT NULL DEFAULT 120;
+
+ALTER TABLE `ReportingSchedule`
+  ADD COLUMN `graceMinutes` INTEGER NOT NULL DEFAULT 30;
+
+ALTER TABLE `FieldSession`
+  ADD COLUMN `activeUserKey` VARCHAR(30) NULL,
+  ADD UNIQUE INDEX `FieldSession_activeUserKey_key` (`activeUserKey`);
+
+ALTER TABLE `GpsPoint`
+  ADD COLUMN `altitude` DECIMAL(9,2) NULL,
+  ADD COLUMN `heading` DECIMAL(7,2) NULL,
+  ADD COLUMN `receivedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);

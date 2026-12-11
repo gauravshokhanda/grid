@@ -7,7 +7,7 @@ import { CreateUserDto, UpdateUserDto } from './users.dto';
 
 const userSelect = {
   id: true, email: true, phone: true, displayName: true, status: true, roleId: true,
-  officeId: true, managerId: true, createdAt: true, updatedAt: true,
+  officeId: true, managerId: true, isFieldBased: true, createdAt: true, updatedAt: true,
   role: { select: { id: true, key: true, name: true } },
   office: { select: { id: true, name: true } },
   manager: { select: { id: true, displayName: true } },
@@ -47,6 +47,7 @@ export class UsersService {
         const user = await tx.user.create({ data: {
           email, passwordHash, displayName: dto.displayName.trim(), roleId: dto.roleId,
           phone: dto.phone?.trim() || null, officeId: dto.officeId || null, managerId: dto.managerId || null,
+          isFieldBased: dto.isFieldBased ?? false,
           status: UserStatus.ACTIVE,
         }, select: userSelect });
         await tx.auditEvent.create({ data: { actorId: actor.id, action: 'USER_CREATED', entityType: 'User', entityId: user.id, details: { email, roleId: dto.roleId } } });
@@ -72,6 +73,7 @@ export class UsersService {
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.phone !== undefined) data.phone = dto.phone?.trim() || null;
     if (dto.status !== undefined) data.status = dto.status;
+    if (dto.isFieldBased !== undefined) data.isFieldBased = dto.isFieldBased;
     if (dto.roleId !== undefined) data.role = { connect: { id: dto.roleId } };
     if (dto.officeId !== undefined) data.office = dto.officeId ? { connect: { id: dto.officeId } } : { disconnect: true };
     if (dto.managerId !== undefined) data.manager = dto.managerId ? { connect: { id: dto.managerId } } : { disconnect: true };

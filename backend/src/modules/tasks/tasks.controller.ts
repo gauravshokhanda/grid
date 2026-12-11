@@ -19,7 +19,7 @@ export class TasksController {
 
   @Get()
   list(@Query() q: ListTasksDto, @Req() req: any) {
-    return this.svc.list(q, req.authUser.id);
+    return this.svc.list(q, req.authUser);
   }
 
   @Get('kanban')
@@ -38,8 +38,8 @@ export class TasksController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.svc.findOne(id);
+  findOne(@Param('id') id: string, @Req() req: any) {
+    return this.svc.findOne(id, req.authUser);
   }
 
   @Patch(':id')
@@ -49,12 +49,12 @@ export class TasksController {
 
   @Delete(':id')
   remove(@Param('id') id: string, @Req() req: any) {
-    return this.svc.remove(id, req.authUser.id);
+    return this.svc.remove(id, req.authUser);
   }
 
   @Post(':id/status')
   changeStatus(@Param('id') id: string, @Body() dto: ChangeTaskStatusDto, @Req() req: any) {
-    return this.svc.changeStatus(id, dto, req.authUser.id);
+    return this.svc.changeStatus(id, dto, req.authUser);
   }
 
   @Post(':id/assign')
@@ -68,8 +68,8 @@ export class TasksController {
   }
 
   @Get(':id/comments')
-  listComments(@Param('id') id: string) {
-    return this.svc.listComments(id);
+  listComments(@Param('id') id: string, @Req() req: any) {
+    return this.svc.listComments(id, req.authUser);
   }
 
   @Post(':id/comments')
@@ -78,8 +78,8 @@ export class TasksController {
   }
 
   @Get(':id/reminders')
-  listReminders(@Param('id') id: string) {
-    return this.svc.listReminders(id);
+  listReminders(@Param('id') id: string, @Req() req: any) {
+    return this.svc.listReminders(id, req.authUser);
   }
 
   @Post(':id/reminders')
@@ -93,8 +93,8 @@ export class TasksController {
   }
 
   @Get(':id/attachments')
-  listAttachments(@Param('id') id: string) {
-    return this.svc.listAttachments(id);
+  listAttachments(@Param('id') id: string, @Req() req: any) {
+    return this.svc.listAttachments(id, req.authUser);
   }
 
   @Post(':id/attachments')
@@ -108,8 +108,8 @@ export class TasksController {
   }
 
   @Get('attachments/:attachmentId/download')
-  async downloadAttachment(@Param('attachmentId') attachmentId: string, @Res() res: Response) {
-    const { filePath, fileName, mimeType } = await this.svc.getAttachmentFile(attachmentId);
+  async downloadAttachment(@Param('attachmentId') attachmentId: string, @Req() req: any, @Res() res: Response) {
+    const { filePath, fileName, mimeType } = await this.svc.getAttachmentFile(attachmentId, req.authUser);
     res.set({
       'Content-Type': mimeType,
       'Content-Disposition': `attachment; filename="${encodeURIComponent(fileName)}"`,

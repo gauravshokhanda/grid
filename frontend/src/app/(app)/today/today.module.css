@@ -1,0 +1,28 @@
+.today :global(.stat-grid){grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:20px}
+.today :global(.stat-card){min-width:0}
+.today :global(.stat-card) strong{font-size:30px}
+.today :global(.content-card){margin-bottom:16px}
+.today :global(.today-card-link){display:inline-block;margin-top:8px;color:var(--accent);font-size:12px}
+.card h2{margin:0;color:var(--primary-dark);font:600 22px 'Cormorant Garamond',Georgia,serif}
+.timeline{list-style:none}
+.today ol{list-style:none;margin:8px 0 0;padding:0}
+.today ol li{display:grid;grid-template-columns:70px 12px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--border)}
+.today ol li time{color:var(--muted);font-size:12px}
+.today ol li>span{height:10px;width:10px;margin-top:3px;border-radius:50%;background:var(--gold)}
+.today ol li div{display:grid;gap:4px;min-width:0}
+.today ol li strong{font-size:13px}
+.today ol li small,.today ol li a{font-size:11px;color:var(--muted)}
+.today ol li a{color:var(--accent)}
+.today :global(.today-task-row){grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:12px}
+.taskTitle{font-size:13px}
+.taskTitle{display:block;color:var(--charcoal);font-size:13px;font-weight:600;text-decoration:none}
+.taskSubtitle{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.todayRecordList{display:grid;gap:10px;margin-top:12px}
+.todayRecordList>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.todayRecordList span{color:var(--muted)}
+.todayRecordList a,.quickLinks a{color:var(--accent)}
+.unavailable{margin:12px 0 0;color:var(--muted);font-size:12px}
+.bottomGrid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.quickLinks{display:grid;gap:10px;margin-top:12px;font-size:13px}
+@media(max-width:1000px){.today :global(.stat-grid){grid-template-columns:repeat(3,minmax(0,1fr))}.today :global(.today-task-row){grid-template-columns:minmax(0,1fr) auto auto}}
+@media(max-width:650px){.today :global(.stat-grid){grid-template-columns:repeat(2,minmax(0,1fr))}.bottomGrid{grid-template-columns:1fr}.today :global(.today-task-row){grid-template-columns:minmax(0,1fr) auto}.today :global(.today-task-row) time,.today :global(.today-task-row) .priority-badge{display:none}.today :global(.today-task-row) button{grid-column:1/-1;justify-self:start}.today ol li{grid-template-columns:52px 10px minmax(0,1fr);gap:8px}}

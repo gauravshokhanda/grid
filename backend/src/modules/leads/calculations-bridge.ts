@@ -3,6 +3,7 @@
  * Mirrors shared/src/calculations.ts — update together when logic changes.
  */
 import Decimal from 'decimal.js';
+import { DEFAULT_INDUSTRIAL_RUBRIC, DEFAULT_TEAAS_RUBRIC, ScoreRubric, scoreWithRubric } from './scoring-rubric';
 
 Decimal.set({ precision: 32, rounding: Decimal.ROUND_HALF_UP });
 
@@ -281,6 +282,7 @@ export interface TeaasCalcInput {
   contactQuality: ContactQuality;
   hasMobile: boolean;
   hasEmail: boolean;
+  scoringRubric?: ScoreRubric;
 }
 
 const KCAL_PER_KG_STEAM = 600;
@@ -310,7 +312,7 @@ export interface TeaasEstimate {
   scoreBreakdown: { heatLoad: number; saving: number; fuelFit: number; contact: number; stage: number };
 }
 
-function deriveFuelFitFromName(name: string | null | undefined): IndustrialFuelFit {
+export function deriveFuelFitFromName(name: string | null | undefined): IndustrialFuelFit {
   if (!name) return 'UNKNOWN';
   const n = name.toLowerCase();
   if (n.includes('tyre') || n.includes('tire')) return 'TYRE_OIL';
@@ -360,16 +362,11 @@ export function calculateTeaasLead(input: TeaasCalcInput): TeaasEstimate {
 
   // Scoring (mirrors V101 tcalc scoring: heat load in kcal/month)
   const kcalMo = gcalMo * 1_000_000;
-  const heatLoadPts = kcalMo >= 3_000_000 ? 30 : kcalMo >= 1_500_000 ? 25 : kcalMo >= 750_000 ? 18 : kcalMo >= 300_000 ? 10 : kcalMo > 0 ? 4 : 0;
-  const savingPts = saving == null || saving <= 0 ? 0 : saving >= 500_000 ? 20 : saving >= 300_000 ? 16 : saving >= 150_000 ? 12 : saving >= 50_000 ? 7 : 3;
   const fuelFit = deriveFuelFitFromName(input.currentFuelName);
-  const fuelFitPts: Record<IndustrialFuelFit, number> = { TYRE_OIL: 15, FO: 13, LDO: 12, HSD_SKO: 10, COAL_BIOMASS: 5, UNKNOWN: 3, ALREADY_GAS: 0 };
-  const contactBasePts = input.contactQuality === 'DECISION_MAKER' ? 8 : input.contactQuality === 'MANAGER_ENGINEER' ? 5 : 2;
-  const contactPts = Math.min(15, contactBasePts + (input.hasMobile ? 4 : 0) + (input.hasEmail ? 3 : 0));
-  const stagePts: Record<ScoredStage, number> = { NEW: 2, CONTACTED: 5, QUALIFIED: 8, SITE_SURVEY: 12, PROPOSAL_SENT: 15, NEGOTIATION: 18, WON: 20, ON_HOLD: 3, LOST: 0 };
-  const scoreBreakdown = { heatLoad: heatLoadPts, saving: savingPts, fuelFit: fuelFitPts[fuelFit], contact: contactPts, stage: stagePts[input.stage] };
-  const score = Object.values(scoreBreakdown).reduce((s, v) => s + v, 0);
-  const priority: 'HIGH' | 'MEDIUM' | 'LOW' = score >= 70 ? 'HIGH' : score >= 45 ? 'MEDIUM' : 'LOW';
+  const scored = scoreWithRubric({ sizeValue: kcalMo, savingValue: saving, fuelFit, contactQuality: input.contactQuality, hasMobile: input.hasMobile, hasEmail: input.hasEmail, stage: input.stage }, input.scoringRubric ?? DEFAULT_TEAAS_RUBRIC);
+  const scoreBreakdown = scored.breakdown as TeaasEstimate['scoreBreakdown'];
+  const score = scored.total;
+  const priority = scored.priority;
 
   const fmt4 = (n: number | null) => n == null ? null : n.toFixed(4);
 
@@ -388,16 +385,6 @@ export function calculateTeaasLead(input: TeaasCalcInput): TeaasEstimate {
 
 // ─── Industrial scoring ───────────────────────────────────────────────────────
 
-export function scoreIndustrialLead(input: LeadScoreInput): ScoreResult {
-  const volume = nullablePositive(input.lpgKgPerMonth);
-  const saving = input.savingPerMonth == null ? null : decimal(input.savingPerMonth);
-  const volumePoints = !volume ? 0 : volume.gte(75_000) ? 30 : volume.gte(50_000) ? 25 : volume.gte(25_000) ? 18 : volume.gte(10_000) ? 10 : 4;
-  const savingPoints = !saving || saving.lte(0) ? 0 : saving.gte(500_000) ? 20 : saving.gte(300_000) ? 16 : saving.gte(150_000) ? 12 : saving.gte(50_000) ? 7 : 3;
-  const fuelPoints: Record<IndustrialFuelFit, number> = { TYRE_OIL: 15, FO: 13, LDO: 12, HSD_SKO: 10, COAL_BIOMASS: 5, UNKNOWN: 3, ALREADY_GAS: 0 };
-  const contactPoints = (input.contactQuality === 'DECISION_MAKER' ? 8 : input.contactQuality === 'MANAGER_ENGINEER' ? 5 : 2) + (input.hasMobile ? 4 : 0) + (input.hasEmail ? 3 : 0);
-  const stagePoints: Record<ScoredStage, number> = { NEW: 2, CONTACTED: 5, QUALIFIED: 8, SITE_SURVEY: 12, PROPOSAL_SENT: 15, NEGOTIATION: 18, WON: 20, ON_HOLD: 3, LOST: 0 };
-  const breakdown = { volume: volumePoints, saving: savingPoints, fuelFit: fuelPoints[input.fuelFit], contact: contactPoints, stage: stagePoints[input.stage] };
-  const total = Object.values(breakdown).reduce((sum, points) => sum + points, 0);
-  const priority = total >= 70 ? 'HIGH' : total >= 45 ? 'MEDIUM' : 'LOW';
-  return { total, priority, breakdown };
+export function scoreIndustrialLead(input: LeadScoreInput, rubric: ScoreRubric = DEFAULT_INDUSTRIAL_RUBRIC): ScoreResult {
+  return scoreWithRubric({ sizeValue: input.lpgKgPerMonth == null ? null : String(input.lpgKgPerMonth), savingValue: input.savingPerMonth == null ? null : String(input.savingPerMonth), fuelFit: input.fuelFit, contactQuality: input.contactQuality, hasMobile: input.hasMobile, hasEmail: input.hasEmail, stage: input.stage }, rubric) as ScoreResult;
 }

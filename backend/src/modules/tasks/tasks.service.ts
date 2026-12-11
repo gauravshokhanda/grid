@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { AuthenticatedUser } from '../auth/auth.types';
 import {
   CreateTaskDto, UpdateTaskDto, ChangeTaskStatusDto, AssignTaskDto,
   AddCommentDto, CreateReminderDto, ListTasksDto, CalendarQueryDto,
@@ -21,7 +22,7 @@ function ensureUploadDir() {
 const taskSelect = {
   id: true, title: true, description: true, status: true, priority: true,
   dueAt: true, createdBy: true, leadId: true, createdAt: true, updatedAt: true,
-  lead: { select: { id: true, companyName: true, type: true } },
+  lead: { select: { id: true, companyName: true, leadType: true } },
   assignments: {
     select: { userId: true, user: { select: { id: true, displayName: true } } },
   },
@@ -34,12 +35,26 @@ export class TasksService {
   constructor(private prisma: PrismaService) {}
 
   // ─── List ───────────────────────────────────────────────────────────
-  async list(dto: ListTasksDto, callerId: string) {
+  async list(dto: ListTasksDto, caller: AuthenticatedUser) {
     const page = dto.page ?? 1;
     const limit = dto.limit ?? 20;
     const skip = (page - 1) * limit;
 
     const where: any = { deletedAt: null };
+
+    // Keep task lists aligned with Dashboard visibility. Admin sees all tasks;
+    // Managers see their own assignments plus active direct reports; others see self.
+    if (caller.role.key === 'ADMIN') {
+      // Organization scope is intentionally unrestricted for Admin.
+    } else if (caller.role.key === 'MANAGER') {
+      const reports = await this.prisma.user.findMany({
+        where: { managerId: caller.id, status: 'ACTIVE' }, select: { id: true },
+      });
+      const memberIds = [caller.id, ...reports.map((user) => user.id)];
+      where.assignments = { some: { userId: { in: memberIds } } };
+    } else {
+      where.assignments = { some: { userId: caller.id } };
+    }
 
     if (dto.search) {
       where.OR = [
@@ -51,7 +66,14 @@ export class TasksService {
     if (dto.status) where.status = dto.status;
     if (dto.priority) where.priority = dto.priority;
     if (dto.leadId) where.leadId = dto.leadId;
-    if (dto.assigneeId) where.assignments = { some: { userId: dto.assigneeId } };
+    if (dto.assigneeId) {
+      const assignmentUserFilter = where.assignments?.some?.userId;
+      const scope = Array.isArray(assignmentUserFilter?.in)
+        ? assignmentUserFilter.in as string[]
+        : caller.role.key === 'ADMIN' ? undefined : [caller.id];
+      if (scope && !scope.includes(dto.assigneeId)) return { data: [], total: 0, page, limit };
+      where.assignments = { some: { userId: dto.assigneeId } };
+    }
     if (dto.dueFrom || dto.dueTo) {
       where.dueAt = {};
       if (dto.dueFrom) where.dueAt.gte = new Date(dto.dueFrom);
@@ -59,7 +81,7 @@ export class TasksService {
     }
     if (dto.overdueOnly) {
       where.dueAt = { lt: new Date() };
-      where.status = { notIn: ['COMPLETED', 'CANCELLED'] };
+      where.status = { in: ['OPEN', 'IN_PROGRESS'] };
     }
 
     const [data, total] = await Promise.all([
@@ -131,9 +153,16 @@ export class TasksService {
   }
 
   // ─── Find one ────────────────────────────────────────────────────────
-  async findOne(id: string) {
+  async findOne(id: string, caller?: AuthenticatedUser) {
+    let ownerIds: string[] | undefined;
+    if (caller?.role.key === 'MANAGER') {
+      const reports = await this.prisma.user.findMany({ where: { managerId: caller.id, status: 'ACTIVE' }, select: { id: true } });
+      ownerIds = [caller.id, ...reports.map(user => user.id)];
+    } else if (caller && caller.role.key !== 'ADMIN') {
+      ownerIds = [caller.id];
+    }
     const task = await this.prisma.task.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, ...(ownerIds ? { assignments: { some: { userId: { in: ownerIds } } } } : {}) },
       select: {
         ...taskSelect,
         reminders: {
@@ -149,6 +178,18 @@ export class TasksService {
     });
     if (!task) throw new NotFoundException('Task not found');
     return { ...task, statusLabel: TASK_STATUS_LABEL[task.status] };
+  }
+
+  private async requireTaskScope(id: string, caller?: AuthenticatedUser) {
+    if (!caller || caller.role.key === 'ADMIN') return;
+    const ownerIds = caller.role.key === 'MANAGER'
+      ? [caller.id, ...(await this.prisma.user.findMany({ where: { managerId: caller.id, status: 'ACTIVE' }, select: { id: true } })).map(user => user.id)]
+      : [caller.id];
+    const visible = await this.prisma.task.findFirst({
+      where: { id, deletedAt: null, assignments: { some: { userId: { in: ownerIds } } } },
+      select: { id: true },
+    });
+    if (!visible) throw new NotFoundException('Task not found');
   }
 
   // ─── Update ──────────────────────────────────────────────────────────
@@ -170,7 +211,10 @@ export class TasksService {
   }
 
   // ─── Change status ───────────────────────────────────────────────────
-  async changeStatus(id: string, dto: ChangeTaskStatusDto, callerId: string) {
+  async changeStatus(id: string, dto: ChangeTaskStatusDto, caller: AuthenticatedUser) {
+    // Status actions from Today and task detail must use the same authorized
+    // visibility scope as reads; knowing another task ID is not permission.
+    await this.requireTaskScope(id, caller);
     const existing = await this.requireTask(id);
     const task = await this.prisma.task.update({
       where: { id },
@@ -183,18 +227,23 @@ export class TasksService {
         where: { id: existing.followUp.id },
         data: { completedAt: new Date() },
       });
-      await this.scheduleNextFollowUp(existing.followUp.leadId, callerId);
+      await this.scheduleNextFollowUp(existing.followUp.leadId, caller.id);
     }
 
-    await this.logActivity(id, callerId, 'status_changed', { from: existing.status, to: dto.status });
+    await this.logActivity(id, caller.id, 'status_changed', { from: existing.status, to: dto.status });
     return { ...task, statusLabel: TASK_STATUS_LABEL[task.status] };
   }
 
   // ─── Delete (soft) ───────────────────────────────────────────────────
-  async remove(id: string, callerId: string) {
-    await this.requireTask(id);
-    await this.prisma.task.update({ where: { id }, data: { deletedAt: new Date() } });
-    await this.logActivity(id, callerId, 'deleted', {});
+  async remove(id: string, caller: AuthenticatedUser) {
+    const visible = await this.findOne(id, caller);
+    const deletedAt = new Date();
+    await this.prisma.$transaction(async tx => {
+      await tx.task.update({ where: { id: visible.id }, data: { deletedAt } });
+      await tx.trashEntry.upsert({ where: { entityType_entityId: { entityType: 'Task', entityId: id } }, create: { entityType: 'Task', entityId: id, deletedById: caller.id, deletedAt, expiresAt: null }, update: { deletedById: caller.id, deletedAt, expiresAt: null, restoredAt: null } });
+      await tx.taskActivity.create({ data: { taskId: id, actorId: caller.id, action: 'deleted', details: {} } });
+      await tx.auditEvent.create({ data: { actorId: caller.id, action: 'TASK_DELETED', entityType: 'Task', entityId: id } });
+    });
     return { ok: true };
   }
 
@@ -227,8 +276,9 @@ export class TasksService {
     return comment;
   }
 
-  async listComments(id: string) {
+  async listComments(id: string, caller?: AuthenticatedUser) {
     await this.requireTask(id);
+    await this.requireTaskScope(id, caller);
     return this.prisma.taskComment.findMany({
       where: { taskId: id },
       orderBy: { createdAt: 'asc' },
@@ -253,8 +303,9 @@ export class TasksService {
     return reminder;
   }
 
-  async listReminders(id: string) {
+  async listReminders(id: string, caller?: AuthenticatedUser) {
     await this.requireTask(id);
+    await this.requireTaskScope(id, caller);
     return this.prisma.taskReminder.findMany({
       where: { taskId: id },
       orderBy: { remindAt: 'asc' },
@@ -283,8 +334,9 @@ export class TasksService {
     return { ...att, sizeBytes: att.sizeBytes.toString() };
   }
 
-  async listAttachments(taskId: string) {
+  async listAttachments(taskId: string, caller?: AuthenticatedUser) {
     await this.requireTask(taskId);
+    await this.requireTaskScope(taskId, caller);
     const atts = await this.prisma.taskAttachment.findMany({
       where: { taskId }, orderBy: { createdAt: 'desc' },
       select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
@@ -292,9 +344,10 @@ export class TasksService {
     return (atts as any[]).map(a => ({ ...a, sizeBytes: a.sizeBytes.toString() }));
   }
 
-  async getAttachmentFile(attachmentId: string) {
+  async getAttachmentFile(attachmentId: string, caller?: AuthenticatedUser) {
     const att = await this.prisma.taskAttachment.findUnique({ where: { id: attachmentId } });
     if (!att) throw new NotFoundException('Attachment not found');
+    await this.requireTaskScope(att.taskId, caller);
     const filePath = path.join(UPLOADS_DIR, att.storageKey);
     if (!fs.existsSync(filePath)) throw new NotFoundException('File not found on disk');
     return { filePath, fileName: att.fileName, mimeType: att.mimeType };

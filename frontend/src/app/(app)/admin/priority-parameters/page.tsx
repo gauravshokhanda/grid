@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
+import { ScoringConfigurationEditor } from '@/components/scoring-configuration-editor';
 import { apiRequest } from '@/lib/api';
 
 type PricingParameter = {
@@ -32,6 +33,7 @@ export default function PriorityParametersPage() {
 
   // Form state
   const [effectiveFrom, setEffectiveFrom] = useState(() => new Date().toISOString().slice(0, 10));
+  const [effectiveTo, setEffectiveTo] = useState('');
   const [lpgPricePerKg, setLpgPricePerKg] = useState('');
   const [netOffPerKg, setNetOffPerKg] = useState('0');
   const [transportPerKg, setTransportPerKg] = useState('0');
@@ -78,6 +80,7 @@ export default function PriorityParametersPage() {
         headers: { Authorization: `Bearer ${session.accessToken}` },
         body: JSON.stringify({
           effectiveFrom,
+          effectiveTo: effectiveTo || undefined,
           lpgPricePerKg: parseFloat(lpgPricePerKg),
           netOffPerKg: parseFloat(netOffPerKg),
           transportPerKg: parseFloat(transportPerKg),
@@ -112,6 +115,8 @@ export default function PriorityParametersPage() {
 
       {(error || notice) && <div className={`notice ${error ? 'error-notice' : ''}`} role={error ? 'alert' : 'status'}>{error || notice}</div>}
 
+      <ScoringConfigurationEditor leadType="INDUSTRIAL" />
+
       {/* Current effective parameters */}
       {current && (
         <div className="content-card" style={{ marginBottom: 18 }}>
@@ -140,6 +145,10 @@ export default function PriorityParametersPage() {
               <label>
                 Effective from *
                 <input type="date" required value={effectiveFrom} onChange={e => setEffectiveFrom(e.target.value)} />
+              </label>
+              <label>
+                Effective to
+                <input type="date" min={effectiveFrom} value={effectiveTo} onChange={e => setEffectiveTo(e.target.value)} />
               </label>
               <label>
                 LPG price / kg (₹) *

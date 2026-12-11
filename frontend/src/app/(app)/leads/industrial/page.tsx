@@ -73,10 +73,17 @@ export default function IndustrialLeadsPage() {
   const [data, setData] = useState<ListResponse | null>(null);
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
+  const [queryInitialized, setQueryInitialized] = useState(false);
   const [priority, setPriority] = useState('');
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const initialStage = new URLSearchParams(window.location.search).get('stage') ?? '';
+    if (STAGES.some((item) => item.value === initialStage)) setStage(initialStage);
+    setQueryInitialized(true);
+  }, []);
 
   const load = useCallback(async (p = page) => {
     if (!session) return;
@@ -92,7 +99,7 @@ export default function IndustrialLeadsPage() {
     finally { setLoading(false); }
   }, [session, search, stage, priority, page]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   function applyFilters() { setPage(1); void load(1); }
 

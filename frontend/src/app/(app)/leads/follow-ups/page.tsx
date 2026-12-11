@@ -45,9 +45,17 @@ export default function FollowUpsPage() {
   const [status, setStatus] = useState('pending');
   const [leadType, setLeadType] = useState('');
   const [myOnly, setMyOnly] = useState(false);
+  const [queryInitialized, setQueryInitialized] = useState(false);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialStatus = params.get('status') ?? '';
+    if (['pending', 'completed', 'overdue', 'today', ''].includes(initialStatus)) setStatus(initialStatus);
+    setQueryInitialized(true);
+  }, []);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -69,7 +77,7 @@ export default function FollowUpsPage() {
     }
   }, [session, page, status, leadType, myOnly]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   async function markComplete(id: string) {
     if (!session) return;
@@ -100,6 +108,8 @@ export default function FollowUpsPage() {
           <option value="">All</option>
           <option value="pending">Pending</option>
           <option value="completed">Completed</option>
+          <option value="today">Due today</option>
+          <option value="overdue">Overdue</option>
         </select>
         <select value={leadType} onChange={e => { setLeadType(e.target.value); setPage(1); }}>
           <option value="">All types</option>

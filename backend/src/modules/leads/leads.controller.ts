@@ -1,12 +1,12 @@
 import {
-  Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards,
+  Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import {
   AddNoteDto, AddPricingParameterDto, CreateIndustrialLeadDto, CreateRetailLeadDto,
   CreateTeaasLeadDto, ListIndustrialLeadsDto, ListRetailLeadsDto, ListTeaasLeadsDto,
-  StageChangeDto, UpdateIndustrialLeadDto, UpdateRetailLeadDto, UpdateTeaasLeadDto,
+  StageChangeDto, UpdateIndustrialLeadDto, UpdateRetailLeadDto, UpdateScoringConfigurationDto, UpdateTeaasLeadDto,
 } from './leads.dto';
 import { LeadsService } from './leads.service';
 
@@ -18,8 +18,8 @@ export class LeadsController {
   // ─── Industrial Leads ────────────────────────────────────────────────────────
 
   @Get('industrial')
-  listIndustrial(@Query() query: ListIndustrialLeadsDto) {
-    return this.leads.listIndustrial(query);
+  listIndustrial(@Req() req: Request, @Query() query: ListIndustrialLeadsDto) {
+    return this.leads.listIndustrial(query, req.authUser!);
   }
 
   @Post('industrial')
@@ -28,8 +28,8 @@ export class LeadsController {
   }
 
   @Get('industrial/:id')
-  findOneIndustrial(@Param('id') id: string) {
-    return this.leads.findOneIndustrial(id);
+  findOneIndustrial(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.findOneIndustrial(id, req.authUser!);
   }
 
   @Patch('industrial/:id')
@@ -58,13 +58,13 @@ export class LeadsController {
   }
 
   @Get('industrial/:id/notes')
-  listNotes(@Param('id') id: string) {
-    return this.leads.listNotes(id);
+  listNotes(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listNotes(id, req.authUser!);
   }
 
   @Get('industrial/:id/activities')
-  listActivities(@Param('id') id: string) {
-    return this.leads.listActivities(id);
+  listActivities(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listActivities(id, req.authUser!);
   }
 
   // ─── Retail Leads ─────────────────────────────────────────────────────────────
@@ -110,20 +110,20 @@ export class LeadsController {
   }
 
   @Get('retail/:id/notes')
-  listRetailNotes(@Param('id') id: string) {
-    return this.leads.listNotes(id);
+  listRetailNotes(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listNotes(id, req.authUser!);
   }
 
   @Get('retail/:id/activities')
-  listRetailActivities(@Param('id') id: string) {
-    return this.leads.listActivities(id);
+  listRetailActivities(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listActivities(id, req.authUser!);
   }
 
   // ─── TEaaS Leads ─────────────────────────────────────────────────────────────
 
   @Get('teaas')
-  listTeaas(@Query() query: ListTeaasLeadsDto) {
-    return this.leads.listTeaas(query);
+  listTeaas(@Req() req: Request, @Query() query: ListTeaasLeadsDto) {
+    return this.leads.listTeaas(query, req.authUser!);
   }
 
   @Post('teaas')
@@ -137,8 +137,8 @@ export class LeadsController {
   }
 
   @Get('teaas/:id')
-  findOneTeaas(@Param('id') id: string) {
-    return this.leads.findOneTeaas(id);
+  findOneTeaas(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.findOneTeaas(id, req.authUser!);
   }
 
   @Patch('teaas/:id')
@@ -167,30 +167,53 @@ export class LeadsController {
   }
 
   @Get('teaas/:id/notes')
-  listTeaasNotes(@Param('id') id: string) {
-    return this.leads.listNotes(id);
+  listTeaasNotes(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listNotes(id, req.authUser!);
   }
 
   @Get('teaas/:id/activities')
-  listTeaasActivities(@Param('id') id: string) {
-    return this.leads.listActivities(id);
+  listTeaasActivities(@Req() req: Request, @Param('id') id: string) {
+    return this.leads.listActivities(id, req.authUser!);
   }
 
   // ─── Priority Parameters ─────────────────────────────────────────────────────
 
+  @Get('scoring-parameters/:leadType')
+  getScoringConfiguration(@Req() req: Request, @Param('leadType') leadType: string) {
+    this.requireAdmin(req);
+    return this.leads.getScoringConfiguration(leadType);
+  }
+
+  @Patch('scoring-parameters/:leadType')
+  updateScoringConfiguration(@Req() req: Request, @Param('leadType') leadType: string, @Body() dto: UpdateScoringConfigurationDto) {
+    return this.leads.updateScoringConfiguration(req.authUser!, leadType, dto);
+  }
+
+  @Get('scoring-parameters/:leadType/history')
+  getScoringConfigurationHistory(@Req() req: Request, @Param('leadType') leadType: string) {
+    this.requireAdmin(req);
+    return this.leads.getScoringConfigurationHistory(leadType);
+  }
+
   @Get('pricing-parameters')
-  listPricingParameters() {
+  listPricingParameters(@Req() req: Request) {
+    this.requireAdmin(req);
     return this.leads.listPricingParameters();
   }
 
   @Get('pricing-parameters/current')
-  getCurrentPricing() {
+  getCurrentPricing(@Req() req: Request) {
+    this.requireAdmin(req);
     return this.leads.getCurrentPricingParameter();
   }
 
   @Post('pricing-parameters')
   addPricingParameter(@Req() req: Request, @Body() dto: AddPricingParameterDto) {
     return this.leads.addPricingParameter(req.authUser!, dto);
+  }
+
+  private requireAdmin(req: Request) {
+    if (req.authUser?.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');
   }
 
   @Get('follow-ups')

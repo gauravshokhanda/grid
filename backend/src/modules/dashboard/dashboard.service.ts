@@ -1,441 +1,398 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { LeadStage, LeadType, Prisma, TaskStatus, UserStatus } from '@prisma/client';
+import Decimal from 'decimal.js';
 import { AuthenticatedUser } from '../auth/auth.types';
+import { PrismaService } from '../prisma.service';
 import { DashboardQueryDto } from './dashboard.dto';
-import { LeadStage, LeadType, Prisma, TaskStatus } from '@prisma/client';
+import {
+  dashboardTrendBuckets,
+  dashboardWindow,
+  istDayWindow,
+  previousDashboardWindow,
+} from './dashboard.date';
 
-// IST offset in ms (UTC+5:30)
-const IST_MS = 5.5 * 60 * 60 * 1000;
+const OPEN_STAGES: LeadStage[] = [
+  LeadStage.NEW, LeadStage.CONTACTED, LeadStage.QUALIFIED, LeadStage.SITE_SURVEY,
+  LeadStage.PROPOSAL_SENT, LeadStage.NEGOTIATION, LeadStage.ON_HOLD,
+];
+const PIPELINE_STAGES: LeadStage[] = [...OPEN_STAGES];
+const LEAD_TYPES: LeadType[] = [LeadType.INDUSTRIAL, LeadType.RETAIL, LeadType.TEAAS];
+const zero = () => new Decimal(0);
+const exact = (value: Prisma.Decimal | string | number | null | undefined) =>
+  value == null ? zero() : new Decimal(value.toString());
+const moneyString = (value: Decimal) => value.toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4);
 
-/** Start of day in IST, returned as UTC Date */
-function istDayStart(d: Date): Date {
-  const ist = new Date(d.getTime() + IST_MS);
-  ist.setUTCHours(0, 0, 0, 0);
-  return new Date(ist.getTime() - IST_MS);
-}
-
-function istDayEnd(d: Date): Date {
-  const start = istDayStart(d);
-  return new Date(start.getTime() + 86_400_000);
-}
-
-function computeDateRange(range: string | undefined, fromStr?: string, toStr?: string): {
-  from: Date; to: Date; label: string;
-} {
-  const now = new Date();
-
-  if (fromStr && toStr) {
-    return {
-      from: istDayStart(new Date(fromStr)),
-      to: istDayEnd(new Date(toStr)),
-      label: `${fromStr} – ${toStr}`,
-    };
-  }
-
-  const r = range ?? 'month';
-  const ist = new Date(now.getTime() + IST_MS);
-
-  if (r === 'today') {
-    return { from: istDayStart(now), to: istDayEnd(now), label: 'Today' };
-  }
-  if (r === 'week') {
-    // Week: Mon–Sun
-    const dow = (ist.getUTCDay() + 6) % 7; // 0=Mon
-    const mon = new Date(now.getTime() - dow * 86_400_000);
-    const sun = new Date(mon.getTime() + 7 * 86_400_000);
-    return { from: istDayStart(mon), to: istDayEnd(sun), label: 'This week' };
-  }
-  if (r === 'month') {
-    const y = ist.getUTCFullYear(), m = ist.getUTCMonth();
-    const from = new Date(Date.UTC(y, m, 1) - IST_MS);
-    const to = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999) - IST_MS);
-    return { from, to, label: now.toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) };
-  }
-  if (r === 'prev_month') {
-    const y = ist.getUTCFullYear(), m = ist.getUTCMonth() - 1;
-    const from = new Date(Date.UTC(y, m, 1) - IST_MS);
-    const to = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999) - IST_MS);
-    return { from, to, label: 'Previous month' };
-  }
-  if (r === 'fin_year') {
-    // Indian FY: Apr 1 – Mar 31
-    const y = ist.getUTCFullYear();
-    const fyStart = ist.getUTCMonth() >= 3 ? y : y - 1; // Apr=3
-    const from = new Date(Date.UTC(fyStart, 3, 1) - IST_MS);
-    const to = new Date(Date.UTC(fyStart + 1, 2, 31, 23, 59, 59, 999) - IST_MS);
-    return { from, to, label: `FY ${fyStart}–${fyStart + 1}` };
-  }
-  // default: current month
-  const y = ist.getUTCFullYear(), m = ist.getUTCMonth();
-  return {
-    from: new Date(Date.UTC(y, m, 1) - IST_MS),
-    to: new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999) - IST_MS),
-    label: now.toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
-  };
-}
+type LeadEvent = { id: string; createdAt: Date; leadType: LeadType; ownerId: string | null };
+type StageEvent = {
+  leadId: string;
+  toStage: LeadStage;
+  changedAt: Date;
+  lead: { id: string; leadType: LeadType; ownerId: string | null };
+};
+type UserScope = {
+  id: string;
+  displayName: string;
+  role: { key: string };
+  office: { name: string } | null;
+};
 
 @Injectable()
 export class DashboardService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  // ─── Team IDs for MANAGER scope ─────────────────────────────────────
+  private isAdmin(actor: AuthenticatedUser) { return actor.role.key === 'ADMIN'; }
+  private isManager(actor: AuthenticatedUser) { return actor.role.key === 'MANAGER'; }
+
+  private requireDashboardPermission(actor: AuthenticatedUser) {
+    if (this.isAdmin(actor)) return;
+    const access = actor.permissions.find((permission) => permission.pageKey === 'DASHBOARD')?.accessLevel ?? 0;
+    if (access < 1) throw new ForbiddenException('Dashboard access is not permitted for this role.');
+  }
+
   private async getTeamIds(actor: AuthenticatedUser): Promise<string[]> {
-    if (actor.role.key === 'ADMIN') {
-      const users = await this.prisma.user.findMany({ select: { id: true } });
-      return users.map(u => u.id);
+    if (this.isAdmin(actor)) {
+      const users = await this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE }, select: { id: true } });
+      return users.map((user) => user.id);
     }
-    if (actor.role.key === 'MANAGER') {
-      const members = await this.prisma.user.findMany({
-        where: { managerId: actor.id },
+    if (this.isManager(actor)) {
+      const reports = await this.prisma.user.findMany({
+        where: { managerId: actor.id, status: UserStatus.ACTIVE },
         select: { id: true },
       });
-      return [actor.id, ...members.map(m => m.id)];
+      return [actor.id, ...reports.map((user) => user.id)];
     }
     return [actor.id];
   }
 
-  // ─── Lead access scope ───────────────────────────────────────────────
-  private async leadWhere(actor: AuthenticatedUser, dto: DashboardQueryDto): Promise<Prisma.LeadWhereInput> {
+  private leadWhere(actor: AuthenticatedUser, teamIds: string[]): Prisma.LeadWhereInput {
     const where: Prisma.LeadWhereInput = { deletedAt: null };
-    if (dto.leadType) where.leadType = dto.leadType as LeadType;
-
-    const teamIds = await this.getTeamIds(actor);
-    if (actor.role.key !== 'ADMIN') {
-      where.ownerId = { in: teamIds };
-    } else if (dto.ownerId) {
-      where.ownerId = dto.ownerId;
-    }
+    if (!this.isAdmin(actor)) where.ownerId = { in: teamIds };
     return where;
   }
 
-  // ─── Main summary endpoint ───────────────────────────────────────────
-  async summary(dto: DashboardQueryDto, actor: AuthenticatedUser) {
-    const isAdmin = actor.role.key === 'ADMIN';
-    const isManager = actor.role.key === 'MANAGER';
-    const canSeeTeam = isAdmin || isManager;
-    const canSeeMargins = isAdmin;
-
-    const dateRange = computeDateRange(dto.range, dto.from, dto.to);
-    const now = new Date();
-    const todayStart = istDayStart(now);
-    const todayEnd = istDayEnd(now);
-
-    const teamIds = await this.getTeamIds(actor);
-    const baseLeadWhere = await this.leadWhere(actor, dto);
-
-    // === 1. OPERATIONS (always real-time / today) ===
-    const taskScope: Prisma.TaskWhereInput = {
-      deletedAt: null,
-      assignments: { some: { userId: { in: canSeeTeam ? teamIds : [actor.id] } } },
-    };
-
-    const [overdueTasks, followUpsDueToday, overdueFollowUps, checkedInToday] = await Promise.all([
-      this.prisma.task.count({
-        where: { ...taskScope, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] }, dueAt: { lt: now } },
-      }),
-      this.prisma.leadFollowUp.count({
-        where: {
-          completedAt: null,
-          dueAt: { lte: todayEnd },
-          lead: { ...baseLeadWhere, deletedAt: null },
-        },
-      }),
-      this.prisma.leadFollowUp.count({
-        where: {
-          completedAt: null,
-          dueAt: { lt: todayStart },
-          lead: { ...baseLeadWhere, deletedAt: null },
-        },
-      }),
-      canSeeTeam
-        ? this.prisma.attendance.count({
-            where: {
-              userId: { in: teamIds },
-              checkInAt: { gte: todayStart, lt: todayEnd },
-            },
-          })
-        : Promise.resolve(null),
-    ]);
-
-    // === 2. LEADS (date-range filtered) ===
-    const { from: periodFrom, to: periodTo } = dateRange;
-
-    // Open leads (not WON/LOST)
-    const openStages: LeadStage[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'SITE_SURVEY', 'PROPOSAL_SENT', 'NEGOTIATION', 'ON_HOLD'];
-
-    const [openLeads, createdInPeriod, wonInPeriod] = await Promise.all([
-      this.prisma.lead.count({ where: { ...baseLeadWhere, stage: { in: openStages } } }),
-      this.prisma.lead.count({ where: { ...baseLeadWhere, createdAt: { gte: periodFrom, lte: periodTo } } }),
-      this.prisma.leadStageHistory.count({
-        where: {
-          toStage: 'WON',
-          changedAt: { gte: periodFrom, lte: periodTo },
-          lead: baseLeadWhere,
-        },
-      }),
-    ]);
-
-    // Pipeline by stage
-    const stageGroups = await this.prisma.lead.groupBy({
-      by: ['stage', 'leadType'],
-      where: { ...baseLeadWhere },
-      _count: { id: true },
-    });
-
-    const pipeline = stageGroups.map(g => ({
-      stage: g.stage,
-      leadType: g.leadType,
-      count: g._count.id,
-    }));
-
-    // Per lead-type stats
-    const leadTypeStats = await this.computeLeadTypeStats(baseLeadWhere, openStages, periodFrom, periodTo, canSeeMargins);
-
-    // === 3. TASKS (date-range filtered) ===
-    const [totalTasks, openTasks, inProgressTasks, completedTasks, overdueTasksInPeriod, completedInPeriod] = await Promise.all([
-      this.prisma.task.count({ where: { ...taskScope, createdAt: { gte: periodFrom, lte: periodTo } } }),
-      this.prisma.task.count({ where: { ...taskScope, status: 'OPEN' } }),
-      this.prisma.task.count({ where: { ...taskScope, status: 'IN_PROGRESS' } }),
-      this.prisma.task.count({ where: { ...taskScope, status: 'COMPLETED' } }),
-      this.prisma.task.count({ where: { ...taskScope, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] }, dueAt: { lt: now } } }),
-      this.prisma.task.count({ where: { ...taskScope, status: 'COMPLETED', updatedAt: { gte: periodFrom, lte: periodTo } } }),
-    ]);
-
-    // === 4. FOLLOW-UPS ===
-    const [pendingFollowUps, completedFollowUpsInPeriod] = await Promise.all([
-      this.prisma.leadFollowUp.count({
-        where: { completedAt: null, lead: baseLeadWhere },
-      }),
-      this.prisma.leadFollowUp.count({
-        where: { completedAt: { gte: periodFrom, lte: periodTo }, lead: baseLeadWhere },
-      }),
-    ]);
-
-    // === 5. TEAM PERFORMANCE (admin/manager only) ===
-    const team = canSeeTeam ? await this.computeTeamPerformance(teamIds, baseLeadWhere, periodFrom, periodTo, openStages) : null;
-
-    return {
-      dateRange: { from: dateRange.from, to: dateRange.to, label: dateRange.label },
-      operations: {
-        overdueTasks,
-        followUpsDueToday,
-        overdueFollowUps,
-        checkedInToday,
-      },
-      leads: {
-        openLeads,
-        createdInPeriod,
-        wonInPeriod,
-        pipeline,
-        byType: leadTypeStats,
-      },
-      tasks: {
-        total: totalTasks,
-        open: openTasks,
-        inProgress: inProgressTasks,
-        completed: completedTasks,
-        overdue: overdueTasksInPeriod,
-        completedInPeriod,
-      },
-      followUps: {
-        pending: pendingFollowUps,
-        dueToday: followUpsDueToday,
-        overdue: overdueFollowUps,
-        completedInPeriod: completedFollowUpsInPeriod,
-      },
-      team,
-    };
+  private taskWhere(teamIds: string[]): Prisma.TaskWhereInput {
+    return { deletedAt: null, assignments: { some: { userId: { in: teamIds } } } };
   }
 
-  // ─── Lead type stats ─────────────────────────────────────────────────
-  private async computeLeadTypeStats(
-    baseWhere: Prisma.LeadWhereInput,
-    openStages: LeadStage[],
-    periodFrom: Date,
-    periodTo: Date,
-    canSeeMargins: boolean,
-  ) {
-    const result: Record<string, any> = {};
-
-    for (const type of ['INDUSTRIAL', 'RETAIL', 'TEAAS'] as LeadType[]) {
-      const typeWhere: Prisma.LeadWhereInput = { ...baseWhere, leadType: type };
-
-      const [open, createdInPeriod, wonInPeriod] = await Promise.all([
-        this.prisma.lead.count({ where: { ...typeWhere, stage: { in: openStages } } }),
-        this.prisma.lead.count({ where: { ...typeWhere, createdAt: { gte: periodFrom, lte: periodTo } } }),
-        this.prisma.leadStageHistory.count({
-          where: { toStage: 'WON', changedAt: { gte: periodFrom, lte: periodTo }, lead: typeWhere },
-        }),
-      ]);
-
-      const stat: any = { open, createdInPeriod, wonInPeriod };
-
-      if (type === 'INDUSTRIAL') {
-        // Aggregate latest calculation per open industrial lead
-        const openLeads = await this.prisma.lead.findMany({
-          where: { ...typeWhere, stage: { in: openStages } },
-          select: {
-            calculations: {
-              orderBy: { calculatedAt: 'desc' },
-              take: 1,
-              select: { fuelKgPerMonth: true, savingPerYear: true, score: true, priority: true },
-            },
-          },
-        });
-        let totalKgPerMonth = 0, totalSavingPerYear = 0, highPriority = 0;
-        for (const lead of openLeads) {
-          const calc = lead.calculations[0];
-          if (calc) {
-            totalKgPerMonth += Number(calc.fuelKgPerMonth ?? 0);
-            totalSavingPerYear += Number(calc.savingPerYear ?? 0);
-            if (calc.priority === 'HIGH') highPriority++;
-          }
-        }
-        stat.pipelineKgPerMonth = Math.round(totalKgPerMonth);
-        stat.pipelineSavingPerYear = Math.round(totalSavingPerYear);
-        stat.highPriority = highPriority;
-      }
-
-      if (type === 'RETAIL') {
-        const supplying = await this.prisma.lead.count({ where: { ...typeWhere, stage: 'WON' } });
-        stat.supplying = supplying;
-
-        // Pipeline deal value from LeadCalculation (retailMarginAmount as proxy for now)
-        if (canSeeMargins) {
-          const calcs = await this.prisma.lead.findMany({
-            where: { ...typeWhere, stage: { in: openStages } },
-            select: {
-              calculations: {
-                orderBy: { calculatedAt: 'desc' },
-                take: 1,
-                select: { retailMarginAmount: true },
-              },
-            },
-          });
-          const totalMargin = calcs.reduce((s, l) => s + Number(l.calculations[0]?.retailMarginAmount ?? 0), 0);
-          stat.pipelineMarginPerMonth = Math.round(totalMargin);
-        }
-      }
-
-      if (type === 'TEAAS') {
-        // Aggregate heat load from estimates
-        const teaasLeads = await this.prisma.lead.findMany({
-          where: { ...typeWhere, stage: { in: openStages } },
-          select: {
-            teaas: { select: { estimateJson: true } },
-          },
-        });
-        let totalGcalPerMonth = 0;
-        for (const lead of teaasLeads) {
-          const est = lead.teaas?.estimateJson as any;
-          if (est?.gcalPerMonth) totalGcalPerMonth += Number(est.gcalPerMonth);
-        }
-        stat.pipelineGcalPerMonth = Math.round(totalGcalPerMonth * 100) / 100;
-      }
-
-      result[type] = stat;
-    }
-    return result;
-  }
-
-  // ─── Team performance ────────────────────────────────────────────────
-  private async computeTeamPerformance(
-    teamIds: string[],
-    baseLeadWhere: Prisma.LeadWhereInput,
-    periodFrom: Date,
-    periodTo: Date,
-    openStages: LeadStage[],
-  ) {
+  private async getTeamUsers(teamIds: string[]): Promise<UserScope[]> {
     if (!teamIds.length) return [];
-
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: teamIds } },
-      select: { id: true, displayName: true, role: { select: { key: true } } },
+    return this.prisma.user.findMany({
+      where: { id: { in: teamIds }, status: UserStatus.ACTIVE },
+      select: { id: true, displayName: true, role: { select: { key: true } }, office: { select: { name: true } } },
       orderBy: { displayName: 'asc' },
     });
+  }
 
-    const rows = await Promise.all(users.map(async user => {
-      const userLeadWhere = { ...baseLeadWhere, ownerId: user.id };
-      const taskScope: Prisma.TaskWhereInput = {
-        deletedAt: null,
-        assignments: { some: { userId: user.id } },
-      };
+  private countEvents(events: StageEvent[], stage: LeadStage, window: { from: Date; to: Date }, ownerId?: string) {
+    const ids = new Set<string>();
+    for (const event of events) {
+      if (event.toStage !== stage || event.changedAt < window.from || event.changedAt >= window.to) continue;
+      if (ownerId && event.lead.ownerId !== ownerId) continue;
+      ids.add(event.leadId);
+    }
+    return ids.size;
+  }
 
-      const [openLeads, createdInPeriod, overdueFollowUps, openTasks, completedTasksInPeriod] = await Promise.all([
-        this.prisma.lead.count({ where: { ...userLeadWhere, stage: { in: openStages } } }),
-        this.prisma.lead.count({ where: { ...userLeadWhere, createdAt: { gte: periodFrom, lte: periodTo } } }),
-        this.prisma.leadFollowUp.count({
-          where: { completedAt: null, dueAt: { lt: new Date() }, lead: userLeadWhere },
-        }),
-        this.prisma.task.count({ where: { ...taskScope, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] } } }),
-        this.prisma.task.count({
-          where: { ...taskScope, status: 'COMPLETED', updatedAt: { gte: periodFrom, lte: periodTo } },
-        }),
-      ]);
+  private countCreated(events: LeadEvent[], window: { from: Date; to: Date }, ownerId?: string) {
+    return events.filter((event) => event.createdAt >= window.from && event.createdAt < window.to && (!ownerId || event.ownerId === ownerId)).length;
+  }
 
+  private async attendanceSummary(teamIds: string[], now = new Date()) {
+    const day = istDayWindow(now);
+    const workDate = new Date(day.from.getTime() + 5.5 * 60 * 60 * 1000);
+    const dateStart = new Date(Date.UTC(workDate.getUTCFullYear(), workDate.getUTCMonth(), workDate.getUTCDate()));
+    const dateEnd = new Date(dateStart.getTime() + 24 * 60 * 60 * 1000);
+    const [users, records] = await Promise.all([
+      teamIds.length ? this.prisma.user.count({ where: { id: { in: teamIds }, status: UserStatus.ACTIVE } }) : Promise.resolve(0),
+      teamIds.length ? this.prisma.attendance.findMany({
+        where: { userId: { in: teamIds }, workDate: { gte: dateStart, lt: dateEnd } },
+        select: { userId: true, status: true, checkInAt: true },
+      }) : Promise.resolve([] as Array<{ userId: string; status: string; checkInAt: Date | null }>),
+    ]) as [number, Array<{ userId: string; status: string; checkInAt: Date | null }>];
+    return {
+      checkedIn: records.filter((record) => record.checkInAt !== null).length,
+      late: records.filter((record) => record.status === 'LATE').length,
+      onLeave: records.filter((record) => record.status === 'ON_LEAVE').length,
+      absent: records.filter((record) => record.status === 'ABSENT').length,
+      noRecord: Math.max(0, users - records.length),
+      activeMembers: users,
+      dataSource: 'Attendance records for the current Asia/Kolkata business date',
+    };
+  }
+
+  private async operationsFor(teamIds: string[], leadWhere: Prisma.LeadWhereInput, now = new Date()) {
+    const day = istDayWindow(now);
+    const tasksWhere = this.taskWhere(teamIds);
+    const [followUpsOverdue, followUpsDueToday, attendance] = await Promise.all([
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: null, dueAt: { lt: day.from }, lead: leadWhere },
+      }),
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: null, dueAt: { gte: day.from, lt: day.to }, lead: leadWhere },
+      }),
+      this.attendanceSummary(teamIds, now),
+    ]);
+    return { followUpsOverdue, followUpsDueToday, attendance };
+  }
+
+  async summary(dto: DashboardQueryDto, actor: AuthenticatedUser) {
+    this.requireDashboardPermission(actor);
+    const range = dto.range ?? '6';
+    const dateRange = dashboardWindow({ ...dto, range });
+    const previousRange = previousDashboardWindow(dateRange, range);
+    const now = new Date();
+    const teamIds = await this.getTeamIds(actor);
+    const baseLeadWhere = this.leadWhere(actor, teamIds);
+    const taskWhere = this.taskWhere(teamIds);
+    const openLeadWhere: Prisma.LeadWhereInput = { ...baseLeadWhere, stage: { in: OPEN_STAGES } };
+
+    const [teamUsers, currentCreated, previousCreated, currentStageEvents, previousStageEvents,
+      stageGroups, openLeads, closedLeadIds, taskGroups, overdueTasks, pendingFollowUps, dueTodayFollowUps,
+      overdueFollowUps, dueInRangeFollowUps, completedFollowUps, currentVisits, previousVisits,
+      operations] = await Promise.all([
+      this.getTeamUsers(teamIds),
+      this.prisma.lead.findMany({
+        where: { ...baseLeadWhere, createdAt: { gte: dateRange.from, lt: dateRange.to } },
+        select: { id: true, createdAt: true, leadType: true, ownerId: true },
+      }),
+      this.prisma.lead.findMany({
+        where: { ...baseLeadWhere, createdAt: { gte: previousRange.from, lt: previousRange.to } },
+        select: { id: true, createdAt: true, leadType: true, ownerId: true },
+      }),
+      this.prisma.leadStageHistory.findMany({
+        where: {
+          toStage: { in: [LeadStage.PROPOSAL_SENT, LeadStage.WON] },
+          changedAt: { gte: dateRange.from, lt: dateRange.to },
+          lead: baseLeadWhere,
+        },
+        select: { leadId: true, toStage: true, changedAt: true, lead: { select: { id: true, leadType: true, ownerId: true } } },
+      }),
+      this.prisma.leadStageHistory.findMany({
+        where: {
+          toStage: { in: [LeadStage.PROPOSAL_SENT, LeadStage.WON] },
+          changedAt: { gte: previousRange.from, lt: previousRange.to },
+          lead: baseLeadWhere,
+        },
+        select: { leadId: true, toStage: true, changedAt: true, lead: { select: { id: true, leadType: true, ownerId: true } } },
+      }),
+      this.prisma.lead.groupBy({ by: ['stage', 'leadType'], where: baseLeadWhere, _count: { _all: true } }),
+      this.prisma.lead.findMany({
+        where: openLeadWhere,
+        select: {
+          id: true,
+          leadType: true,
+          ownerId: true,
+          calculations: {
+            orderBy: { calculatedAt: 'desc' }, take: 1,
+            select: {
+              fuelKgPerMonth: true, savingPerMonth: true, savingPerYear: true, score: true, priority: true,
+              ...(this.isAdmin(actor) ? { retailMarginAmount: true } : {}),
+            },
+          },
+          teaas: { select: { estimateJson: true } },
+        },
+      }),
+      this.prisma.lead.findMany({
+        where: { ...baseLeadWhere, stage: { in: [LeadStage.WON, LeadStage.LOST] } },
+        select: { id: true },
+      }),
+      this.prisma.task.groupBy({ by: ['status'], where: taskWhere, _count: { _all: true } }),
+      this.prisma.task.count({
+        where: { ...taskWhere, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] }, dueAt: { lt: now } },
+      }),
+      this.prisma.leadFollowUp.count({ where: { completedAt: null, lead: baseLeadWhere } }),
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: null, dueAt: { gte: istDayWindow(now).from, lt: istDayWindow(now).to }, lead: baseLeadWhere },
+      }),
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: null, dueAt: { lt: istDayWindow(now).from }, lead: baseLeadWhere },
+      }),
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: null, dueAt: { gte: dateRange.from, lt: dateRange.to }, lead: baseLeadWhere },
+      }),
+      this.prisma.leadFollowUp.count({
+        where: { completedAt: { gte: dateRange.from, lt: dateRange.to }, lead: baseLeadWhere },
+      }),
+      this.prisma.fieldVisit.findMany({
+        where: { memberId: { in: teamIds }, checkInAt: { gte: dateRange.from, lt: dateRange.to } },
+        select: { id: true, memberId: true, checkInAt: true },
+      }),
+      this.prisma.fieldVisit.findMany({
+        where: { memberId: { in: teamIds }, checkInAt: { gte: previousRange.from, lt: previousRange.to } },
+        select: { id: true, memberId: true, checkInAt: true },
+      }),
+      this.operationsFor(teamIds, baseLeadWhere, now),
+    ]);
+
+    const currentEvents = currentCreated as LeadEvent[];
+    const previousEvents = previousCreated as LeadEvent[];
+    const currentHistory = currentStageEvents as StageEvent[];
+    const previousHistory = previousStageEvents as StageEvent[];
+    const openStageGroups = stageGroups.filter((group) => PIPELINE_STAGES.includes(group.stage));
+    const stageDistribution = stageGroups
+      .map((group) => ({ stage: group.stage, leadType: group.leadType, count: group._count._all }))
+      .sort((a, b) => a.stage.localeCompare(b.stage) || a.leadType.localeCompare(b.leadType));
+    const closedLeadIdSet = new Set((closedLeadIds as Array<{ id: string }>).map((lead) => lead.id));
+    const currentClosedHistory = currentHistory.filter((event) => closedLeadIdSet.has(event.leadId));
+    const previousClosedHistory = previousHistory.filter((event) => closedLeadIdSet.has(event.leadId));
+    const pipeline = openStageGroups.map((group) => ({
+      stage: group.stage, leadType: group.leadType, count: group._count._all,
+    }));
+
+    const byType: Record<string, any> = {};
+    const priorityDistribution: Record<string, Record<string, number>> = {};
+    let industrialKgPerMonth = zero();
+    let industrialSavingPerYear = zero();
+    let teaasGcalPerMonth = zero();
+    let teaasSavingPerMonth = zero();
+    let retailMarginPerMonth = zero();
+    const priorityKeys = ['HIGH', 'MEDIUM', 'LOW', 'UNRATED'];
+    for (const type of LEAD_TYPES) {
+      const groups = openStageGroups.filter((group) => group.leadType === type);
+      const open = groups.reduce((total, group) => total + group._count._all, 0);
+      const createdInPeriod = currentEvents.filter((event) => event.leadType === type).length;
+      const proposalsSentInPeriod = new Set(currentHistory
+        .filter((event) => event.toStage === LeadStage.PROPOSAL_SENT && event.lead.leadType === type)
+        .map((event) => event.leadId)).size;
+      const wonInPeriod = new Set(currentClosedHistory.filter((event) => event.toStage === LeadStage.WON && event.lead.leadType === type).map((event) => event.leadId)).size;
+      const priorities = Object.fromEntries(priorityKeys.map((key) => [key, 0]));
+      byType[type] = { open, createdInPeriod, proposalsSentInPeriod, wonInPeriod, priorities };
+      priorityDistribution[type] = priorities;
+    }
+
+    for (const lead of openLeads) {
+      const calc = lead.calculations[0];
+      const priority = calc?.priority && priorityKeys.includes(calc.priority) ? calc.priority : 'UNRATED';
+      priorityDistribution[lead.leadType][priority]++;
+      byType[lead.leadType].priorities[priority]++;
+      if (lead.leadType === LeadType.INDUSTRIAL && calc) {
+        industrialKgPerMonth = industrialKgPerMonth.add(exact(calc.fuelKgPerMonth));
+        industrialSavingPerYear = industrialSavingPerYear.add(calc.savingPerYear != null
+          ? exact(calc.savingPerYear)
+          : exact(calc.savingPerMonth).mul(12));
+      }
+      if (lead.leadType === LeadType.RETAIL && this.isAdmin(actor) && calc && 'retailMarginAmount' in calc) {
+        retailMarginPerMonth = retailMarginPerMonth.add(exact(calc.retailMarginAmount));
+      }
+      if (lead.leadType === LeadType.TEAAS) {
+        const estimate = lead.teaas?.estimateJson as Record<string, unknown> | null;
+        if (estimate) {
+          teaasGcalPerMonth = teaasGcalPerMonth.add(exact(estimate.gcalPerMonth as string | number | null));
+          teaasSavingPerMonth = teaasSavingPerMonth.add(calc?.savingPerMonth != null
+            ? exact(calc.savingPerMonth)
+            : exact(estimate.savingPerMonth as string | number | null));
+        }
+      }
+    }
+
+    for (const type of LEAD_TYPES) {
+      byType[type].priorityTotal = Object.values(byType[type].priorities).reduce((sum: number, count: any) => sum + count, 0);
+    }
+    byType[LeadType.INDUSTRIAL].pipelineFuelKgPerMonth = moneyString(industrialKgPerMonth);
+    byType[LeadType.INDUSTRIAL].customerSavingPerYear = moneyString(industrialSavingPerYear);
+    byType[LeadType.RETAIL].supplying = stageGroups
+      .filter((group) => group.leadType === LeadType.RETAIL && group.stage === LeadStage.WON)
+      .reduce((sum, group) => sum + group._count._all, 0);
+    if (this.isAdmin(actor)) byType[LeadType.RETAIL].pipelineMarginPerMonth = moneyString(retailMarginPerMonth);
+    byType[LeadType.TEAAS].pipelineGcalPerMonth = moneyString(teaasGcalPerMonth);
+    byType[LeadType.TEAAS].customerSavingPerMonth = moneyString(teaasSavingPerMonth);
+
+    const currentSales = {
+      leadsCreated: currentEvents.length,
+      proposalsSent: new Set(currentHistory.filter((event) => event.toStage === LeadStage.PROPOSAL_SENT).map((event) => event.leadId)).size,
+      won: new Set(currentClosedHistory.filter((event) => event.toStage === LeadStage.WON).map((event) => event.leadId)).size,
+      pipelineCustomerSavingPerYear: moneyString(industrialSavingPerYear.add(teaasSavingPerMonth.mul(12))),
+    };
+    const priorSales = {
+      leadsCreated: previousEvents.length,
+      proposalsSent: new Set(previousHistory.filter((event) => event.toStage === LeadStage.PROPOSAL_SENT).map((event) => event.leadId)).size,
+      won: new Set(previousClosedHistory.filter((event) => event.toStage === LeadStage.WON).map((event) => event.leadId)).size,
+    };
+    const taskCounts = { OPEN: 0, IN_PROGRESS: 0, COMPLETED: 0, CANCELLED: 0 };
+    for (const group of taskGroups) taskCounts[group.status] = group._count._all;
+
+    const visiblePerformanceUsers = (this.isAdmin(actor) || this.isManager(actor))
+      ? teamUsers.filter((user) => user.role.key !== 'ADMIN' && user.role.key !== 'MANAGER')
+      : teamUsers.filter((user) => user.id === actor.id);
+    const teamPerformance = visiblePerformanceUsers.map((user) => {
+      const leadsCreated = this.countCreated(currentEvents, dateRange, user.id);
+      const proposalsSent = this.countEvents(currentHistory, LeadStage.PROPOSAL_SENT, dateRange, user.id);
+      const won = new Set(currentClosedHistory.filter((event) => event.toStage === LeadStage.WON && event.lead.ownerId === user.id).map((event) => event.leadId)).size;
+      const visits = currentVisits.filter((visit) => visit.memberId === user.id).length;
       return {
         userId: user.id,
         displayName: user.displayName,
         roleKey: user.role.key,
-        openLeads,
-        createdInPeriod,
-        overdueFollowUps,
-        openTasks,
-        completedTasksInPeriod,
+        office: user.office?.name ?? null,
+        leadsCreated,
+        proposalsSent,
+        won,
+        winRatePercent: leadsCreated ? new Decimal(won).div(leadsCreated).mul(100).toDecimalPlaces(1).toFixed(1) : 'n.a.',
+        visits,
       };
+    });
+
+    const salesRange = dashboardTrendBuckets(dateRange);
+    const trends = salesRange.map((bucket) => ({
+      label: bucket.label,
+      leadsCreated: this.countCreated(currentEvents, bucket),
+      proposalsSent: this.countEvents(currentHistory, LeadStage.PROPOSAL_SENT, bucket),
+      won: new Set(currentClosedHistory.filter((event) => event.toStage === LeadStage.WON && event.changedAt >= bucket.from && event.changedAt < bucket.to).map((event) => event.leadId)).size,
+    }));
+    const currentVisitsByMember = visiblePerformanceUsers.map((user) => ({
+      userId: user.id, count: currentVisits.filter((visit) => visit.memberId === user.id).length,
     }));
 
-    return rows;
+    return {
+      scope: this.isAdmin(actor) ? 'ORGANIZATION' : this.isManager(actor) ? 'TEAM' : 'OWN',
+      dateRange: {
+        from: dateRange.from.toISOString(), to: dateRange.to.toISOString(), label: dateRange.label,
+        preset: range, previousFrom: previousRange.from.toISOString(), previousTo: previousRange.to.toISOString(),
+      },
+      sales: {
+        current: currentSales,
+        previous: priorSales,
+        savingPipelinePreviousAvailable: false,
+        trends,
+      },
+      operations,
+      leads: {
+        byType,
+        pipeline,
+        stageDistribution,
+        priorityDistribution,
+      },
+      tasks: {
+        byStatus: taskCounts,
+        total: Object.values(taskCounts).reduce((sum, count) => sum + count, 0),
+        overdue: overdueTasks,
+      },
+      followUps: {
+        pending: pendingFollowUps,
+        dueToday: dueTodayFollowUps,
+        overdue: overdueFollowUps,
+        dueInPeriod: dueInRangeFollowUps,
+        completedInPeriod: completedFollowUps,
+      },
+      teamPerformance,
+      fieldActivity: {
+        status: 'SCHEMA_ONLY',
+        visitsInPeriod: currentVisits.length,
+        visitsInPreviousPeriod: previousVisits.length,
+        perMember: currentVisitsByMember,
+        message: 'Visit counts read existing FieldVisit records. GPS routes, travel metrics, and attendance workflows are not integrated yet.',
+      },
+      leave: {
+        available: false,
+        message: 'Leave and approval records are not available in the current Phase 1 backend.',
+      },
+    };
   }
 
-  // ─── Operations snapshot (GET /dashboard/operations) ─────────────────
   async operations(actor: AuthenticatedUser) {
-    const isAdmin = actor.role.key === 'ADMIN';
-    const isManager = actor.role.key === 'MANAGER';
-    const canSeeTeam = isAdmin || isManager;
-
-    const now = new Date();
-    const todayStart = istDayStart(now);
-    const todayEnd = istDayEnd(now);
-
+    this.requireDashboardPermission(actor);
     const teamIds = await this.getTeamIds(actor);
-    const taskScope: Prisma.TaskWhereInput = {
-      deletedAt: null,
-      assignments: { some: { userId: { in: canSeeTeam ? teamIds : [actor.id] } } },
-    };
-
-    const [overdueTasks, followUpsDueToday, overdueFollowUps, checkedInToday, totalUsers] = await Promise.all([
-      this.prisma.task.count({
-        where: { ...taskScope, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] }, dueAt: { lt: now } },
-      }),
-      this.prisma.leadFollowUp.count({
-        where: {
-          completedAt: null,
-          dueAt: { lte: todayEnd },
-          lead: { deletedAt: null, ownerId: canSeeTeam ? { in: teamIds } : actor.id },
-        },
-      }),
-      this.prisma.leadFollowUp.count({
-        where: {
-          completedAt: null,
-          dueAt: { lt: todayStart },
-          lead: { deletedAt: null, ownerId: canSeeTeam ? { in: teamIds } : actor.id },
-        },
-      }),
-      canSeeTeam
-        ? this.prisma.attendance.count({
-            where: { userId: { in: teamIds }, checkInAt: { gte: todayStart, lt: todayEnd } },
-          })
-        : Promise.resolve(null),
-      canSeeTeam ? this.prisma.user.count({ where: { id: { in: teamIds } } }) : Promise.resolve(null),
-    ]);
-
-    return {
-      overdueTasks,
-      followUpsDueToday,
-      overdueFollowUps,
-      checkedInToday,
-      totalTeamMembers: totalUsers,
-    };
+    const leadWhere = this.leadWhere(actor, teamIds);
+    return this.operationsFor(teamIds, leadWhere);
   }
 }
