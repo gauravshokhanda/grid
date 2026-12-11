@@ -1,0 +1,21 @@
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
+import { AccessTokenGuard } from '../auth/access-token.guard';
+import { DashboardService } from './dashboard.service';
+import { DashboardQueryDto } from './dashboard.dto';
+
+@Controller('dashboard')
+@UseGuards(AccessTokenGuard)
+export class DashboardController {
+  constructor(private svc: DashboardService) {}
+
+  @Get('summary')
+  summary(@Query() dto: DashboardQueryDto, @Req() req: Request) {
+    return this.svc.summary(dto, req.authUser!);
+  }
+
+  @Get('operations')
+  operations(@Req() req: Request) {
+    return this.svc.operations(req.authUser!);
+  }
+}

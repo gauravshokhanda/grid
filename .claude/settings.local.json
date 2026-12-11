@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Read(//c/wamp64/bin/mysql//**)",
+      "Read(//c/wamp/bin/**)",
+      "Bash(find /c/wamp* -name mysql.exe)",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" -e \"CREATE DATABASE IF NOT EXISTS grid_v2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; SHOW DATABASES;\")",
+      "Bash(npm config:*)",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" -e \"SHOW VARIABLES LIKE ''innodb_default_row_format'';\")",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" -e \"SHOW VARIABLES LIKE ''%key_len%''; SHOW VARIABLES LIKE ''innodb_page_size''; SHOW VARIABLES LIKE ''innodb_file_format%'';\")",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" grid_v2 -e \"CREATE TABLE test_idx \\(email VARCHAR\\(255\\) UNIQUE\\) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\")",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" grid_v2 -e \"DROP TABLE test_idx;\")",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" -e \"SHOW VARIABLES LIKE ''default_storage_engine''; SHOW VARIABLES LIKE ''innodb_file_per_table'';\")",
+      "Bash(net stop:*)",
+      "Bash(net start:*)",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.7/bin/mysql -u root --password=\"\" -e \"SHOW VARIABLES LIKE ''default_storage_engine'';\")",
+      "Read(//c/wamp64/logs/**)",
+      "Bash(npm run:*)",
+      "Bash(npx tsc:*)",
+      "Bash(timeout 15 npx nest start)",
+      "Bash(tasklist /fi \"imagename eq node.exe\")",
+      "Bash(tasklist)",
+      "Bash(ls \"d:/CODEPLACED/grid/frontend/src/app/\\(app\\)/leads/\")",
+      "Bash(node prisma/seed.cjs)",
+      "Bash(node -e \":*)",
+      "Bash(node -e \"const p=require\\(''./package.json''\\); const deps={...p.dependencies,...p.devDependencies}; const keys=[''@nestjs/schedule'',''@nestjs/platform-express'',''multer'',''@types/multer'',''exceljs'',''xlsx'']; keys.forEach\\(k => console.log\\(k+'':'', deps[k]||''NOT FOUND''\\)\\)\")",
+      "Bash(node -e \"const p=require\\(''./package.json''\\); console.log\\(''@nestjs/schedule:'', p.dependencies[''@nestjs/schedule'']||''NOT FOUND''\\); console.log\\(''multer:'', p.dependencies[''multer'']||''NOT FOUND''\\); console.log\\(''@types/multer:'', p.devDependencies?.[''@types/multer'']||p.dependencies?.[''@types/multer'']||''NOT FOUND''\\)\")",
+      "Bash(npx next:*)",
+      "Bash(head -1 d:/CODEPLACED/grid/frontend/src/app/\\\\\\(app\\\\\\)/today/page.tsx)",
+      "Bash(xxd)",
+      "Bash(node docs/testing/create-testing-workbooks.cjs)"
+    ]
+  }
+}

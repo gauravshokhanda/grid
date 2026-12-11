@@ -103,6 +103,7 @@ model User {
   assignedTasks       TaskAssignment[]
   taskComments        TaskComment[]
   taskActivities      TaskActivity[]
+  taskReminders       TaskReminder[]       @relation("ReminderRecipient")
   attendance          Attendance[]
   fieldSessions       FieldSession[]
   fieldVisits         FieldVisit[]         @relation("VisitMember")
@@ -494,17 +495,24 @@ model RetailCylinderLine {
 }
 
 model TeaasLead {
-  id              String        @id @default(cuid()) @db.VarChar(30)
-  leadId          String        @unique @db.VarChar(30)
-  industryTypeId  String?       @db.VarChar(30)
-  equipmentJson   Json?
-  suppliedFuelId  String?       @db.VarChar(30)
-  currentFuelBill Decimal?      @db.Decimal(16, 4)
-  tariff          Decimal?      @db.Decimal(16, 4)
-  tenureMonths    Int?
-  estimateJson    Json?
-  lead            Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  industryType    IndustryType? @relation(fields: [industryTypeId], references: [id], onDelete: SetNull)
+  id               String        @id @default(cuid()) @db.VarChar(30)
+  leadId           String        @unique @db.VarChar(30)
+  industryTypeId   String?       @db.VarChar(30)
+  equipmentJson    Json?
+  currentFuelType  String?       @db.VarChar(100)
+  currentFuelQty   Decimal?      @db.Decimal(16, 3)
+  currentFuelUnit  String?       @db.VarChar(30)
+  currentFuelPrice Decimal?      @db.Decimal(16, 4)
+  currentFuelBill  Decimal?      @db.Decimal(16, 4)
+  tariffSteam      Decimal?      @db.Decimal(16, 4)
+  tariffKcal       Decimal?      @db.Decimal(16, 4)
+  suppliesGas      Boolean       @default(true)
+  suppliesBio      Boolean       @default(false)
+  bioType          String?       @db.VarChar(100)
+  tenureMonths     Int?
+  estimateJson     Json?
+  lead             Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  industryType     IndustryType? @relation(fields: [industryTypeId], references: [id], onDelete: SetNull)
 }
 
 model LeadContact {
@@ -670,14 +678,24 @@ model TaskAttachment {
 }
 
 model TaskReminder {
-  id        String    @id @default(cuid()) @db.VarChar(30)
-  taskId    String    @db.VarChar(30)
-  remindAt  DateTime
-  sentAt    DateTime?
-  createdAt DateTime  @default(now())
-  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  id            String    @id @default(cuid()) @db.VarChar(30)
+  taskId        String    @db.VarChar(30)
+  remindAt      DateTime
+  channel       String    @default("APP") @db.VarChar(20)
+  recipientId   String?   @db.VarChar(30)
+  createdBy     String?   @db.VarChar(30)
+  recurDays     Int?
+  retryCount    Int       @default(0)
+  lastAttemptAt DateTime?
+  claimedAt     DateTime?
+  sentAt        DateTime?
+  errorMsg      String?   @db.Text
+  createdAt     DateTime  @default(now())
+  task          Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  recipient     User?     @relation("ReminderRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
 
   @@index([sentAt, remindAt])
+  @@index([claimedAt, remindAt])
 }
 
 model TaskActivity {

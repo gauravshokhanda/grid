@@ -20,6 +20,6 @@ import { PermissionsGuard } from './permissions.guard';
   ],
   controllers: [AuthController],
   providers: [AuthService, AccessTokenGuard, PermissionsGuard],
-  exports: [AuthService, AccessTokenGuard, PermissionsGuard],
+  exports: [AuthService, AccessTokenGuard, PermissionsGuard, JwtModule],
 })
 export class AuthModule {}

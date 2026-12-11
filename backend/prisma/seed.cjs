@@ -183,6 +183,62 @@ async function seed() {
           },
           update: {},
         });
+        await tx.followUpParameter.upsert({
+          where: {
+            leadType_stage: { leadType: "RETAIL", stage: item.stage },
+          },
+          create: {
+            id: stableId("followup-retail", item.stage),
+            leadType: "RETAIL",
+            stage: item.stage,
+            offsetDays: item.offsetDays,
+          },
+          update: {},
+        });
+      }
+
+      // ─── TEaaS industry types ──────────────────────────────────────────────
+      const teaasIndustries = [
+        'Pharma', 'Chemicals', 'Agrochemicals', 'Resins & adhesives', 'Soap & detergents',
+        'Lubricants', 'Rubber', 'Plastics', 'Paper & board', 'Plywood & laminates',
+        'Textiles', 'Spinning mills', 'Garment laundry', 'Leather', 'Printing & packaging',
+        'Edible oil', 'Bitumen', 'Foam', 'Snacks / namkeen / noodles',
+        'Food processing', 'Dairy', 'Beverages', 'Distillery', 'Sugar',
+        'Seafood processing', 'Hotels & hospitals', 'Feed mills', 'Cold storage',
+        'Laboratories', 'Captive steam supply', 'Cooling & HVAC',
+        'Bakery & biscuits', 'Agro processing', 'Cashew processing', 'Tobacco',
+        'Ceramics & tiles', 'Ready-mix concrete', 'Precast concrete',
+        'Match / agarbatti / candles',
+        'Powder coating', 'FRP & composites',
+        'Hot-dip galvanizing', 'Electroplating', 'Auto components',
+        'Asphalt / hot mix plant', 'Forging', 'Foundry', 'Steel re-rolling',
+        'Aluminium processing', 'Glass', 'Cement', 'Wire drawing',
+        'Steel pipes & tubes', 'Lead / zinc / battery', 'Refractory',
+        'Enamel coating', 'Crematoria', 'Solvent recovery', 'DG-set exhaust heat',
+        'Other',
+      ];
+      for (const name of teaasIndustries) {
+        await tx.industryType.upsert({
+          where: { name },
+          create: { id: stableId('industry', name), name, active: true },
+          update: {},
+        });
+      }
+
+      // ─── TEAAS follow-up parameters ────────────────────────────────────────
+      for (const item of cadence) {
+        await tx.followUpParameter.upsert({
+          where: {
+            leadType_stage: { leadType: 'TEAAS', stage: item.stage },
+          },
+          create: {
+            id: stableId('followup-teaas', item.stage),
+            leadType: 'TEAAS',
+            stage: item.stage,
+            offsetDays: item.offsetDays,
+          },
+          update: {},
+        });
       }
 
       if (seedAdminEmail && seedAdminPassword) {
