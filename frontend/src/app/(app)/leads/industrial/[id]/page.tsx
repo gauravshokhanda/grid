@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ type FullLead = {
   owner: { id: string; displayName: string; email: string | null } | null;
   contacts: Array<{ id: string; name: string; designation: string | null; phone: string | null; email: string | null; isPrimary: boolean }>;
   industrial: {
+    equipmentJson: unknown;
     plantMobility: string | null;
     dailyMin: string | null;
     dailyMax: string | null;
@@ -184,6 +186,14 @@ export default function IndustrialLeadDetailPage() {
 
   const latestCalc: Calculation | null = lead.calculations[0] ?? null;
   const ind = lead.industrial;
+  const equipmentLabels = Array.isArray(ind?.equipmentJson) ? ind.equipmentJson.map((item: unknown) => {
+    if (typeof item === 'string') return item;
+    if (item && typeof item === 'object') {
+      const saved = item as Record<string, unknown>;
+      return typeof saved.name === 'string' ? saved.name : typeof saved.type === 'string' ? saved.type : 'Equipment';
+    }
+    return '';
+  }).filter(Boolean) : [];
   const nextStages = NEXT_STAGES[lead.stage] ?? [];
   const currentStageIndex = STAGE_ORDER.indexOf(lead.stage);
   const openFollowUps = lead.followUps.filter(f => !f.completedAt);
@@ -204,9 +214,9 @@ export default function IndustrialLeadDetailPage() {
           </div>
         </div>
         <div className="header-actions">
-          <Link href={`/leads/industrial/${id}/edit`} className="secondary-button">Edit</Link>
-          <button type="button" className="secondary-button" onClick={handleCalculate}>Recalculate</button>
-          <button type="button" className="text-button danger-button" onClick={handleDelete}>Delete</button>
+          <Permission module="INDUSTRIAL_LEADS" action="edit"><Link href={`/leads/industrial/${id}/edit`} className="secondary-button">Edit</Link></Permission>
+          <Permission module="INDUSTRIAL_LEADS" action="calculate"><button type="button" className="secondary-button" onClick={handleCalculate}>Recalculate</button></Permission>
+          <Permission module="INDUSTRIAL_LEADS" action="delete"><button type="button" className="text-button danger-button" onClick={handleDelete}>Delete</button></Permission>
         </div>
       </header>
 
@@ -223,18 +233,18 @@ export default function IndustrialLeadDetailPage() {
         {nextStages.length > 0 && (
           <div className="stage-actions">
             {!showStagePanel && nextStages.map(s => (
-              <button key={s} type="button" className={`secondary-button ${s === 'LOST' ? 'danger-button' : ''}`}
+              <Permission module="INDUSTRIAL_LEADS" action="stage"><button key={s} type="button" className={`secondary-button ${s === 'LOST' ? 'danger-button' : ''}`}
                 onClick={() => { setTargetStage(s); setShowStagePanel(true); }}>
                 {s === 'WON' ? 'Mark Won' : s === 'LOST' ? 'Mark Lost' : `Move to ${STAGE_LABELS[s]}`}
-              </button>
+              </button></Permission>
             ))}
             {showStagePanel && (
-              <form onSubmit={handleStageChange} className="stage-change-form">
+              <Permission module="INDUSTRIAL_LEADS" action="stage"><form onSubmit={handleStageChange} className="stage-change-form">
                 <span>Moving to <strong>{targetStage ? STAGE_LABELS[targetStage] : ''}</strong></span>
                 <input type="text" value={stageNote} onChange={e => setStageNote(e.target.value)} placeholder="Optional note…" />
                 <button type="submit" disabled={stageBusy}>{stageBusy ? 'Moving…' : 'Confirm'}</button>
                 <button type="button" className="secondary-button" onClick={() => setShowStagePanel(false)}>Cancel</button>
-              </form>
+              </form></Permission>
             )}
           </div>
         )}
@@ -288,6 +298,7 @@ export default function IndustrialLeadDetailPage() {
             <div className="section-heading"><div><h2>Industrial details</h2></div></div>
             <dl className="detail-list">
               <dt>Plant type</dt><dd>{ind?.plantType?.name ?? '—'}</dd>
+              <dt>Main equipment</dt><dd>{equipmentLabels.length ? equipmentLabels.join(', ') : '—'}</dd>
               <dt>Mobility</dt><dd>{ind?.plantMobility ?? '—'}</dd>
               <dt>Current fuel</dt><dd>{ind?.fuel ? `${ind.fuel.name} (${ind.fuel.unit})` : '—'}</dd>
               <dt>Daily consumption</dt>
@@ -346,10 +357,10 @@ export default function IndustrialLeadDetailPage() {
           {/* Add note */}
           <div className="content-card">
             <div className="section-heading"><div><h2>Add note</h2></div></div>
-            <form onSubmit={handleAddNote} className="note-form">
+            <Permission module="INDUSTRIAL_LEADS" action="note"><form onSubmit={handleAddNote} className="note-form">
               <textarea value={noteBody} onChange={e => setNoteBody(e.target.value)} rows={3} placeholder="Write a note…" />
               <button type="submit" disabled={noteBusy || !noteBody.trim()}>{noteBusy ? 'Saving…' : 'Add note'}</button>
-            </form>
+            </form></Permission>
           </div>
 
           {/* Notes */}

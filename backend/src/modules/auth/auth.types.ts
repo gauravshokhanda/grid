@@ -6,6 +6,7 @@ export interface AuthenticatedUser {
   role: { key: string; name: string };
   permissions: Array<{ pageKey: string; accessLevel: number }>;
   sessionId: string;
+  grants?: Array<{ moduleKey: string; actions: string[]; scope: 'OWN' | 'TEAM' | 'ALL' }>;
 }
 
 export interface AccessClaims {

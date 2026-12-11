@@ -129,10 +129,23 @@ model Role {
   name        String           @unique @db.VarChar(120)
   description String?          @db.VarChar(500)
   isSystem    Boolean          @default(false)
+  active      Boolean          @default(true)
+  grants      RoleGrant[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   users       User[]
   permissions RolePermission[]
+}
+
+// Independent actions and visibility; legacy six access levels remain unchanged.
+model RoleGrant {
+  id        String @id @default(cuid()) @db.VarChar(30)
+  roleId    String @db.VarChar(30)
+  moduleKey String @db.VarChar(100)
+  actions   Json
+  scope     String @default("OWN") @db.VarChar(10)
+  role      Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@unique([roleId, moduleKey])
 }
 
 model Permission {
@@ -208,17 +221,17 @@ model PasswordResetToken {
 }
 
 model Office {
-  id         String       @id @default(cuid()) @db.VarChar(30)
-  name       String       @unique @db.VarChar(150)
-  address    String?      @db.VarChar(500)
-  latitude   Decimal?     @db.Decimal(10, 7)
-  longitude  Decimal?     @db.Decimal(10, 7)
-  checkInRadiusMeters Int  @default(200)
-  active     Boolean      @default(true)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  users      User[]
-  attendance Attendance[]
+  id                  String       @id @default(cuid()) @db.VarChar(30)
+  name                String       @unique @db.VarChar(150)
+  address             String?      @db.VarChar(500)
+  latitude            Decimal?     @db.Decimal(10, 7)
+  longitude           Decimal?     @db.Decimal(10, 7)
+  checkInRadiusMeters Int          @default(200)
+  active              Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  users               User[]
+  attendance          Attendance[]
 }
 
 model ReportingSchedule {
@@ -273,6 +286,7 @@ model PlantEquipmentMapping {
   plantTypeId String    @db.VarChar(30)
   equipmentId String    @db.VarChar(30)
   sortOrder   Int       @default(0)
+  active      Boolean   @default(true)
   plantType   PlantType @relation(fields: [plantTypeId], references: [id], onDelete: Cascade)
   equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 
@@ -358,6 +372,7 @@ model IndustryEquipmentMapping {
   industryTypeId String       @db.VarChar(30)
   equipmentId    String       @db.VarChar(30)
   sortOrder      Int          @default(0)
+  active         Boolean      @default(true)
   industryType   IndustryType @relation(fields: [industryTypeId], references: [id], onDelete: Cascade)
   equipment      Equipment    @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 
@@ -419,38 +434,38 @@ model FollowUpParameter {
 }
 
 model Lead {
-  id           String             @id @default(cuid()) @db.VarChar(30)
-  leadType     LeadType
-  stage        LeadStage          @default(NEW)
-  companyName  String             @db.VarChar(200)
-  gstin        String?            @db.VarChar(15)
-  pan          String?            @db.VarChar(10)
-  cin          String?            @db.VarChar(21)
-  udyam        String?            @db.VarChar(30)
-  city         String?            @db.VarChar(120)
-  state        String?            @db.VarChar(120)
-  address      String?            @db.VarChar(500)
-  latitude     Decimal?           @db.Decimal(10, 7)
-  longitude    Decimal?           @db.Decimal(10, 7)
-  ownerId      String?            @db.VarChar(30)
-  source       String?            @db.VarChar(100)
-  remarks      String?            @db.Text
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  deletedAt    DateTime?
-  owner        User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  industrial   IndustrialLead?
-  retail       RetailLead?
-  teaas        TeaasLead?
-  contacts     LeadContact[]
-  stages       LeadStageHistory[]
-  activities   LeadActivity[]
-  notes        LeadNote[]
-  followUps    LeadFollowUp[]
-  calculations LeadCalculation[]
-  attachments  LeadAttachment[]
-  tasks        Task[]
-  fieldVisits  FieldVisit[]
+  id            String             @id @default(cuid()) @db.VarChar(30)
+  leadType      LeadType
+  stage         LeadStage          @default(NEW)
+  companyName   String             @db.VarChar(200)
+  gstin         String?            @db.VarChar(15)
+  pan           String?            @db.VarChar(10)
+  cin           String?            @db.VarChar(21)
+  udyam         String?            @db.VarChar(30)
+  city          String?            @db.VarChar(120)
+  state         String?            @db.VarChar(120)
+  address       String?            @db.VarChar(500)
+  latitude      Decimal?           @db.Decimal(10, 7)
+  longitude     Decimal?           @db.Decimal(10, 7)
+  ownerId       String?            @db.VarChar(30)
+  source        String?            @db.VarChar(100)
+  remarks       String?            @db.Text
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  deletedAt     DateTime?
+  owner         User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  industrial    IndustrialLead?
+  retail        RetailLead?
+  teaas         TeaasLead?
+  contacts      LeadContact[]
+  stages        LeadStageHistory[]
+  activities    LeadActivity[]
+  notes         LeadNote[]
+  followUps     LeadFollowUp[]
+  calculations  LeadCalculation[]
+  attachments   LeadAttachment[]
+  tasks         Task[]
+  fieldVisits   FieldVisit[]
   plannedVisits PlannedVisit[]
 
   @@index([leadType, stage, deletedAt])
@@ -744,17 +759,17 @@ model Attendance {
 }
 
 model FieldSession {
-  id         String             @id @default(cuid()) @db.VarChar(30)
-  userId     String             @db.VarChar(30)
-  activeUserKey String?         @unique @db.VarChar(30)
-  status     FieldSessionStatus @default(ACTIVE)
-  startedAt  DateTime           @default(now())
-  endedAt    DateTime?
-  lastSyncAt DateTime?
-  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gpsPoints  GpsPoint[]
-  visits     FieldVisit[]
-  stops      FieldStop[]
+  id            String             @id @default(cuid()) @db.VarChar(30)
+  userId        String             @db.VarChar(30)
+  activeUserKey String?            @unique @db.VarChar(30)
+  status        FieldSessionStatus @default(ACTIVE)
+  startedAt     DateTime           @default(now())
+  endedAt       DateTime?
+  lastSyncAt    DateTime?
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gpsPoints     GpsPoint[]
+  visits        FieldVisit[]
+  stops         FieldStop[]
 
   @@index([userId, status, startedAt])
 }

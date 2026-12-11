@@ -1,5 +1,6 @@
 import {
   Injectable,
+  ForbiddenException,
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,9 +12,11 @@ import { Prisma, UserStatus } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { AccessClaims, AuthenticatedUser } from './auth.types';
 import { durationMs } from './auth.utils';
+import { requireAction } from './access-policy';
+import { ownerIds } from './record-policy';
 
 const roleInclude = {
-  role: { include: { permissions: { include: { permission: true } } } },
+  role: { include: { grants: true, permissions: { include: { permission: true } } } },
 } satisfies Prisma.UserInclude;
 
 const safeUser = (user: Prisma.UserGetPayload<{ include: typeof roleInclude }>, sessionId: string): AuthenticatedUser => ({
@@ -23,6 +26,7 @@ const safeUser = (user: Prisma.UserGetPayload<{ include: typeof roleInclude }>, 
   displayName: user.displayName,
   role: { key: user.role.key, name: user.role.name },
   permissions: user.role.permissions.map(({ permission, accessLevel }) => ({ pageKey: permission.pageKey, accessLevel })),
+  grants: user.role.grants.map(g => ({ moduleKey: g.moduleKey, actions: g.actions as string[], scope: g.scope as 'OWN' | 'TEAM' | 'ALL' })),
   sessionId,
 });
 const publicUser = (user: AuthenticatedUser) => ({
@@ -31,7 +35,7 @@ const publicUser = (user: AuthenticatedUser) => ({
   phone: user.phone,
   displayName: user.displayName,
   role: user.role,
-  permissions: user.permissions,
+  permissions: user.permissions, grants: user.grants,
 });
 
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -45,10 +49,20 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
+  async assignmentOptions(actor: AuthenticatedUser, module: string) {
+    if (!['TASKS', 'INDUSTRIAL_LEADS', 'RETAIL_LEADS', 'TEAAS_LEADS'].includes(module)) throw new ForbiddenException('Assignment module is not permitted.');
+    requireAction(actor, module, 'assign');
+    const ids = await ownerIds(this.prisma, actor, module);
+    return { data: await this.prisma.user.findMany({
+      where: { status: UserStatus.ACTIVE, role: { active: true }, ...(ids ? { id: { in: ids } } : {}) },
+      select: { id: true, displayName: true }, orderBy: { displayName: 'asc' },
+    }) };
+  }
+
   async login(email: string, password: string, metadata: { userAgent?: string; ipAddress?: string }) {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, include: roleInclude });
     const valid = Boolean(user?.passwordHash && await compare(password, user.passwordHash));
-    if (!user || !valid || user.status !== UserStatus.ACTIVE) throw new UnauthorizedException('Invalid email or password.');
+    if (!user || !valid || user.status !== UserStatus.ACTIVE || !user.role.active) throw new UnauthorizedException('Invalid email or password.');
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + durationMs(this.config.get<string>('JWT_REFRESH_EXPIRES_IN'), 7 * 24 * 60 * 60 * 1000));
@@ -71,7 +85,7 @@ export class AuthService {
       where: { tokenHash: hash },
       include: { session: { include: { user: { include: roleInclude } } } },
     });
-    if (!current || current.revokedAt || current.expiresAt <= now || current.session.revokedAt || current.session.expiresAt <= now || current.session.user.status !== UserStatus.ACTIVE) {
+    if (!current || current.revokedAt || current.expiresAt <= now || current.session.revokedAt || current.session.expiresAt <= now || current.session.user.status !== UserStatus.ACTIVE || !current.session.user.role.active) {
       throw new UnauthorizedException('Refresh token is invalid or expired.');
     }
 
@@ -120,14 +134,14 @@ export class AuthService {
       include: { user: { include: roleInclude } },
     });
     const now = new Date();
-    if (!session || session.userId !== claims.sub || session.revokedAt || session.expiresAt <= now || session.user.status !== UserStatus.ACTIVE) {
+    if (!session || session.userId !== claims.sub || session.revokedAt || session.expiresAt <= now || session.user.status !== UserStatus.ACTIVE || !session.user.role.active) {
       throw new UnauthorizedException('Session is expired or revoked.');
     }
     return safeUser(session.user, session.id);
   }
 
   async me(user: AuthenticatedUser) {
-    return { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, role: user.role, permissions: user.permissions };
+    return { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, role: user.role, permissions: user.permissions, grants: user.grants };
   }
 
   private async createAccessToken(userId: string, sessionId: string): Promise<string> {

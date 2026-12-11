@@ -11,7 +11,7 @@ This guide reflects the current checkout on 2026-12-11. Admin setup is web-only.
 - `/admin/offices` — offices and reporting schedules.
 - `/admin/system-activity` — Admin-only audit feed.
 
-Follow-up Parameters and Retail Price List do not have configuration routes yet. Do not treat editing seed files as a runtime configuration workflow. Retail price/margin sample rows in V101 are illustrative only and must not be entered as approved business data without confirmation.
+Follow-up cadence and Retail pricing are Admin-only configuration sections on Priority Parameters. Retail V101 sample rows are illustrative only; enter only approved business prices/margins.
 
 ## Industrial and TEaaS scoring
 
@@ -25,9 +25,9 @@ The Industrial rubric is on `/admin/priority-parameters`; TEaaS has its own page
 
 PATCH carries `{ rubric, expectedUpdatedAt? }`; include the returned `updatedAt` for updates to a saved rubric. The response reports `leadsRescored` and `outcome`. If any scoring update fails, the configuration and score snapshots roll back together.
 
-## Existing Price Basis API
+## Price Basis, fuel history and Retail Price List
 
-The authenticated, Admin-only endpoints are `GET /leads/pricing-parameters`, `GET /leads/pricing-parameters/current` and `POST /leads/pricing-parameters`. They use the existing Prisma Decimal fields and audit creation. The current page is `/admin/priority-parameters`; the add form accepts effective-from and optional effective-to. The backend validates exact `YYYY-MM-DD` calendar dates and rejects a reversed range. There is no edit endpoint. Do not modify historical rows directly. Prototype overlap precedence and gap fallback are not yet implemented; historical lead recalculation behavior remains unimplemented.
+The authenticated, Admin-only endpoints are `GET/POST/PATCH /leads/pricing-parameters`, `GET/POST/PATCH /leads/fuel-prices`, and `GET/POST/PATCH /leads/retail-prices`. The Priority Parameters page provides create/edit/history forms for these records. Effective dates are strict `YYYY-MM-DD`, inclusive, same-day ranges are valid, and reversed ranges are rejected. Overlaps are allowed with latest effective-from winning; a gap falls back to the latest prior record, as specified by V101. Updates preserve old calculation snapshots. Effective configuration changes append a new calculation for matching active, non-deleted leads; future-dated records are recalculated when they become effective. Values use Prisma Decimal and calculation Decimal.js. The Retail formula uses the lead offered discount; the Admin discount column is persisted as configured. Retail business type/brand remain metadata because the confirmed current engine lookup key is cylinder type.
 
 ## Local accounts and data safety
 
@@ -36,3 +36,10 @@ Use credentials already configured in ignored local `backend/.env` and local syn
 ## Verification boundary
 
 Admin and Manager/Member API behavior was authenticated locally; both non-Admin roles were denied GET/PATCH for each rubric. Browser rendering, responsive, console and network acceptance remain Pending because no browser host was available. See the business-parameter workbooks and manual guides under `docs/testing/` for reproducible cases and expected formula values.
+
+
+## Follow-up cadence
+
+The authenticated Admin-only endpoints are `GET /api/v1/leads/follow-up-parameters` and `PUT /api/v1/leads/follow-up-parameters`. The GET endpoint returns all 27 lead-type/stage cells. PUT requires the complete matrix, with each combination exactly once. Enabled intervals must be whole days from 1 to 3650; a disabled row can be left blank. Existing seed cadence values are preserved. Won and Lost have no inferred defaults.
+
+Each changed save is written transactionally to the existing `FollowUpParameter` model and logged through System Activity. Saving does not move any existing pending due date or alter completed history. New lead creation, stage changes and follow-up completion read the current saved interval. A row lock prevents multiple open follow-ups per lead. Duplicate reminders with the same task, timestamp, channel and recipient reuse the existing TaskReminder. The app uses the existing scheduler.

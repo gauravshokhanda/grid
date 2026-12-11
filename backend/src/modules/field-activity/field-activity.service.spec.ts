@@ -1,10 +1,10 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { FieldActivityService } from './field-activity.service';
 
 const actor = { id: 'member-1', email: 'm@example.test', phone: null, displayName: 'Test Member', role: { key: 'MEMBER', name: 'Member' }, permissions: [], sessionId: 'session-1' };
 
 describe('FieldActivityService working-day lifecycle', () => {
-  const prisma: any = { user: { findUnique: jest.fn(), findMany: jest.fn() }, fieldSession: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }, auditEvent: { create: jest.fn() }, $transaction: jest.fn() };
+  const prisma: any = { user: { findUnique: jest.fn(), findMany: jest.fn() }, fieldSession: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }, attendance: { findUnique: jest.fn(), upsert: jest.fn() }, auditEvent: { create: jest.fn() }, $transaction: jest.fn() };
   const tx: any = { $queryRaw: jest.fn(), fieldSession: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }, auditEvent: { create: jest.fn() } };
   let service: FieldActivityService;
 
@@ -39,5 +39,24 @@ describe('FieldActivityService working-day lifecycle', () => {
     expect(result.summary).toEqual({ fieldMembers: 0, activeSessions: 0, onVisit: 0, travelling: 0, unplannedStops: 0, noSignal: 0, distanceMeters: 0, visits: 0 });
     expect(result.map).toMatchObject({ available: false });
     expect(result.members).toEqual([]);
+  });
+
+  it('uses the saved office time and grace at the 200 m check-in boundary', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: actor.id, status: 'ACTIVE', office: { id: 'office-1', active: true, latitude: 0, longitude: 0, checkInRadiusMeters: 200 }, reportingSchedule: { officeCheckIn: '09:00', reportDue: '10:00', graceMinutes: 30, activeDaysMask: 31 } });
+    prisma.attendance.findUnique.mockResolvedValue(null);
+    prisma.attendance.upsert.mockImplementation(async ({ create }: any) => create);
+    const atBoundary = await service.officeCheckIn(actor as any, { latitude: 0, longitude: 0.00179 } as any, new Date('2026-12-11T04:00:00Z'));
+    expect(atBoundary.attendance.status).toBe('PRESENT');
+    const afterBoundary = await service.officeCheckIn(actor as any, { latitude: 0, longitude: 0.00179 } as any, new Date('2026-12-11T04:01:00Z'));
+    expect(afterBoundary.attendance.status).toBe('LATE');
+    await expect(service.officeCheckIn(actor as any, { latitude: 0, longitude: 0.00181 } as any, new Date('2026-12-11T04:01:00Z'))).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('does not mark an unscheduled working day late', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: actor.id, status: 'ACTIVE', office: { id: 'office-1', active: true, latitude: 0, longitude: 0, checkInRadiusMeters: 200 }, reportingSchedule: { officeCheckIn: '09:00', graceMinutes: 30, activeDaysMask: 31 } });
+    prisma.attendance.findUnique.mockResolvedValue(null);
+    prisma.attendance.upsert.mockImplementation(async ({ create }: any) => create);
+    const result = await service.officeCheckIn(actor as any, { latitude: 0, longitude: 0 } as any, new Date('2026-12-12T05:00:00Z'));
+    expect(result.attendance.status).toBe('PRESENT');
   });
 });

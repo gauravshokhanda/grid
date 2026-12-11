@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -73,7 +74,7 @@ export default function KanbanPage() {
             <input type="checkbox" checked={myOnly} onChange={e => setMyOnly(e.target.checked)} />
             My tasks only
           </label>
-          <Link href="/tasks/new" className="btn btn-primary">+ New Task</Link>
+          <Permission module="TASKS" action="create"><Link href="/tasks/new" className="btn btn-primary">+ New Task</Link></Permission>
         </div>
       </div>
 

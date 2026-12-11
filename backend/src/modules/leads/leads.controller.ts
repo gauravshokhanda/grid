@@ -1,12 +1,12 @@
 import {
-  Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards,
+  Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import {
-  AddNoteDto, AddPricingParameterDto, CreateIndustrialLeadDto, CreateRetailLeadDto,
+  AddFuelPriceDto, AddNoteDto, AddPricingParameterDto, AddRetailPriceDto, CreateIndustrialLeadDto, CreateRetailLeadDto,
   CreateTeaasLeadDto, ListIndustrialLeadsDto, ListRetailLeadsDto, ListTeaasLeadsDto,
-  StageChangeDto, UpdateIndustrialLeadDto, UpdateRetailLeadDto, UpdateScoringConfigurationDto, UpdateTeaasLeadDto,
+  StageChangeDto, UpdateFuelPriceDto, UpdateIndustrialLeadDto, UpdatePricingParameterDto, UpdateRetailLeadDto, UpdateRetailPriceDto, UpdateScoringConfigurationDto, UpdateTeaasLeadDto, UpdateFollowUpParametersDto,
 } from './leads.dto';
 import { LeadsService } from './leads.service';
 
@@ -25,6 +25,11 @@ export class LeadsController {
   @Post('industrial')
   createIndustrial(@Req() req: Request, @Body() dto: CreateIndustrialLeadDto) {
     return this.leads.createIndustrial(req.authUser!, dto);
+  }
+
+  @Get('industrial/master-options')
+  listIndustrialMasterOptions(@Query('plantTypeId') plantTypeId?: string) {
+    return this.leads.listIndustrialMasterOptions(plantTypeId);
   }
 
   @Get('industrial/:id')
@@ -132,9 +137,10 @@ export class LeadsController {
   }
 
   @Get('teaas/industry-types')
-  listIndustryTypes() {
-    return this.leads.listIndustryTypes();
+  listIndustryTypes(@Query('industryTypeId') industryTypeId?: string) {
+    return industryTypeId ? this.leads.listTeaasIndustryEquipment(industryTypeId) : this.leads.listIndustryTypes();
   }
+
 
   @Get('teaas/:id')
   findOneTeaas(@Req() req: Request, @Param('id') id: string) {
@@ -211,6 +217,35 @@ export class LeadsController {
   addPricingParameter(@Req() req: Request, @Body() dto: AddPricingParameterDto) {
     return this.leads.addPricingParameter(req.authUser!, dto);
   }
+
+  @Patch('pricing-parameters/:id')
+  updatePricingParameter(@Req() req: Request, @Param('id') id: string, @Body() dto: UpdatePricingParameterDto) {
+    return this.leads.updatePricingParameter(req.authUser!, id, dto);
+  }
+
+  @Get('fuel-prices')
+  listFuelPrices(@Req() req: Request) { this.requireAdmin(req); return this.leads.listFuelPriceHistory(); }
+
+  @Post('fuel-prices')
+  addFuelPrice(@Req() req: Request, @Body() dto: AddFuelPriceDto) { return this.leads.addFuelPrice(req.authUser!, dto); }
+
+  @Patch('fuel-prices/:id')
+  updateFuelPrice(@Req() req: Request, @Param('id') id: string, @Body() dto: UpdateFuelPriceDto) { return this.leads.updateFuelPrice(req.authUser!, id, dto); }
+
+  @Get('retail-prices')
+  listRetailPrices(@Req() req: Request) { this.requireAdmin(req); return this.leads.listRetailPrices(); }
+
+  @Post('retail-prices')
+  addRetailPrice(@Req() req: Request, @Body() dto: AddRetailPriceDto) { return this.leads.addRetailPrice(req.authUser!, dto); }
+
+  @Patch('retail-prices/:id')
+  updateRetailPrice(@Req() req: Request, @Param('id') id: string, @Body() dto: UpdateRetailPriceDto) { return this.leads.updateRetailPrice(req.authUser!, id, dto); }
+
+  @Get('follow-up-parameters')
+  getFollowUpParameters(@Req() req: Request) { return this.leads.getFollowUpParameters(req.authUser!); }
+
+  @Put('follow-up-parameters')
+  updateFollowUpParameters(@Req() req: Request, @Body() dto: UpdateFollowUpParametersDto) { return this.leads.updateFollowUpParameters(req.authUser!, dto); }
 
   private requireAdmin(req: Request) {
     if (req.authUser?.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');

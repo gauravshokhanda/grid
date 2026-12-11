@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -176,9 +177,9 @@ export default function FollowUpsPage() {
                       <td style={{ fontSize: '0.8125rem' }}>{fu.lead?.owner?.displayName ?? '—'}</td>
                       <td>
                         {!fu.completedAt && (
-                          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem' }} onClick={() => markComplete(fu.id)}>
+                          <Permission module="FOLLOW_UPS" action="complete"><button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem' }} onClick={() => markComplete(fu.id)}>
                             Mark done
-                          </button>
+                          </button></Permission>
                         )}
                       </td>
                     </tr>

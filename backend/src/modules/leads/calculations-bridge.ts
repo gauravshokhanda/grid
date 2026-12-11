@@ -257,7 +257,10 @@ export function calculateRetailLead(
 
 /** One heat-generating equipment line inside a TEaaS lead */
 export interface TeaasEquipmentLine {
-  type: 'Boiler' | 'Thermic fluid heater' | 'Hot water generator' | 'Hot air generator' | 'Others';
+  type: string;
+  equipmentId?: string;
+  /** Selected catalog label; type retains the calculation's Boiler/non-boiler classification. */
+  equipmentName?: string;
   /** Boiler: rated steam output (kg/hr) */
   steam?: number | null;
   /** Non-boiler: heat output (kcal/hr) */

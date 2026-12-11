@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -114,7 +115,7 @@ export default function TeaasLeadsPage() {
           <div className="eyebrow">Leads</div>
           <h1>TEaaS Leads</h1>
         </div>
-        <Link href="/leads/teaas/new" className="btn btn-primary">+ New Lead</Link>
+        <Permission module="TEAAS_LEADS" action="create"><Link href="/leads/teaas/new" className="btn btn-primary">+ New Lead</Link></Permission>
       </div>
 
       <div className="leads-filters">

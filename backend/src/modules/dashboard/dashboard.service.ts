@@ -1,3 +1,5 @@
+import { can, isCustom, recordScope, requireAction } from '../auth/access-policy';
+import { customLeadFilter, ownerIds } from '../auth/record-policy';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { LeadStage, LeadType, Prisma, TaskStatus, UserStatus } from '@prisma/client';
 import Decimal from 'decimal.js';
@@ -45,16 +47,17 @@ export class DashboardService {
 
   private requireDashboardPermission(actor: AuthenticatedUser) {
     if (this.isAdmin(actor)) return;
+    if (isCustom(actor)) { if (!can(actor, 'DASHBOARD')) throw new ForbiddenException('Dashboard access denied.'); return; }
     const access = actor.permissions.find((permission) => permission.pageKey === 'DASHBOARD')?.accessLevel ?? 0;
     if (access < 1) throw new ForbiddenException('Dashboard access is not permitted for this role.');
   }
 
   private async getTeamIds(actor: AuthenticatedUser): Promise<string[]> {
-    if (this.isAdmin(actor)) {
+    if (recordScope(actor, 'DASHBOARD') === 'ALL') {
       const users = await this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE }, select: { id: true } });
       return users.map((user) => user.id);
     }
-    if (this.isManager(actor)) {
+    if (recordScope(actor, 'DASHBOARD') === 'TEAM') {
       const reports = await this.prisma.user.findMany({
         where: { managerId: actor.id, status: UserStatus.ACTIVE },
         select: { id: true },
@@ -64,10 +67,21 @@ export class DashboardService {
     return [actor.id];
   }
 
-  private leadWhere(actor: AuthenticatedUser, teamIds: string[]): Prisma.LeadWhereInput {
+  private async leadWhere(actor: AuthenticatedUser, teamIds: string[]): Promise<Prisma.LeadWhereInput> {
     const where: Prisma.LeadWhereInput = { deletedAt: null };
     if (!this.isAdmin(actor)) where.ownerId = { in: teamIds };
+    if (isCustom(actor)) where.AND = [await customLeadFilter(this.prisma, actor, 'DASHBOARD')];
     return where;
+  }
+
+  private async followUpWhere(actor: AuthenticatedUser, leadWhere: Prisma.LeadWhereInput): Promise<Prisma.LeadWhereInput> {
+    if (!isCustom(actor)) return leadWhere;
+    if (!can(actor, 'FOLLOW_UPS')) return { id: '__denied__' };
+    return { AND: [leadWhere, await customLeadFilter(this.prisma, actor, 'FOLLOW_UPS')] };
+  }
+
+  private fieldIds(actor: AuthenticatedUser, teamIds: string[]) {
+    return isCustom(actor) ? (can(actor, 'FIELD_ACTIVITY') ? teamIds.filter(id => id === actor.id) : []) : teamIds;
   }
 
   private taskWhere(teamIds: string[]): Prisma.TaskWhereInput {
@@ -142,8 +156,15 @@ export class DashboardService {
     const previousRange = previousDashboardWindow(dateRange, range);
     const now = new Date();
     const teamIds = await this.getTeamIds(actor);
-    const baseLeadWhere = this.leadWhere(actor, teamIds);
+    const baseLeadWhere = await this.leadWhere(actor, teamIds);
+    const followUpLeadWhere = await this.followUpWhere(actor, baseLeadWhere);
+    const fieldIds = this.fieldIds(actor, teamIds);
     const taskWhere = this.taskWhere(teamIds);
+    if (isCustom(actor)) {
+      const taskIds = await ownerIds(this.prisma, actor, 'TASKS');
+      if (!can(actor, 'TASKS')) taskWhere.id = '__denied__';
+      else if (taskIds) taskWhere.AND = [{ assignments: { some: { userId: { in: taskIds } } } }];
+    }
     const openLeadWhere: Prisma.LeadWhereInput = { ...baseLeadWhere, stage: { in: OPEN_STAGES } };
 
     const [teamUsers, currentCreated, previousCreated, currentStageEvents, previousStageEvents,
@@ -200,28 +221,28 @@ export class DashboardService {
       this.prisma.task.count({
         where: { ...taskWhere, status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] }, dueAt: { lt: now } },
       }),
-      this.prisma.leadFollowUp.count({ where: { completedAt: null, lead: baseLeadWhere } }),
+      this.prisma.leadFollowUp.count({ where: { completedAt: null, lead: followUpLeadWhere } }),
       this.prisma.leadFollowUp.count({
-        where: { completedAt: null, dueAt: { gte: istDayWindow(now).from, lt: istDayWindow(now).to }, lead: baseLeadWhere },
+        where: { completedAt: null, dueAt: { gte: istDayWindow(now).from, lt: istDayWindow(now).to }, lead: followUpLeadWhere },
       }),
       this.prisma.leadFollowUp.count({
-        where: { completedAt: null, dueAt: { lt: istDayWindow(now).from }, lead: baseLeadWhere },
+        where: { completedAt: null, dueAt: { lt: istDayWindow(now).from }, lead: followUpLeadWhere },
       }),
       this.prisma.leadFollowUp.count({
-        where: { completedAt: null, dueAt: { gte: dateRange.from, lt: dateRange.to }, lead: baseLeadWhere },
+        where: { completedAt: null, dueAt: { gte: dateRange.from, lt: dateRange.to }, lead: followUpLeadWhere },
       }),
       this.prisma.leadFollowUp.count({
-        where: { completedAt: { gte: dateRange.from, lt: dateRange.to }, lead: baseLeadWhere },
+        where: { completedAt: { gte: dateRange.from, lt: dateRange.to }, lead: followUpLeadWhere },
       }),
       this.prisma.fieldVisit.findMany({
-        where: { memberId: { in: teamIds }, checkInAt: { gte: dateRange.from, lt: dateRange.to } },
+        where: { memberId: { in: fieldIds }, checkInAt: { gte: dateRange.from, lt: dateRange.to } },
         select: { id: true, memberId: true, checkInAt: true },
       }),
       this.prisma.fieldVisit.findMany({
-        where: { memberId: { in: teamIds }, checkInAt: { gte: previousRange.from, lt: previousRange.to } },
+        where: { memberId: { in: fieldIds }, checkInAt: { gte: previousRange.from, lt: previousRange.to } },
         select: { id: true, memberId: true, checkInAt: true },
       }),
-      this.operationsFor(teamIds, baseLeadWhere, now),
+      this.operationsFor(fieldIds, followUpLeadWhere, now),
     ]);
 
     const currentEvents = currentCreated as LeadEvent[];
@@ -389,10 +410,15 @@ export class DashboardService {
     };
   }
 
+  async export(dto: DashboardQueryDto, actor: AuthenticatedUser) {
+    requireAction(actor, 'DASHBOARD', 'export');
+    return this.summary(dto, actor);
+  }
+
   async operations(actor: AuthenticatedUser) {
     this.requireDashboardPermission(actor);
     const teamIds = await this.getTeamIds(actor);
-    const leadWhere = this.leadWhere(actor, teamIds);
-    return this.operationsFor(teamIds, leadWhere);
+    const leadWhere = await this.leadWhere(actor, teamIds);
+    return this.operationsFor(this.fieldIds(actor, teamIds), await this.followUpWhere(actor, leadWhere));
   }
 }

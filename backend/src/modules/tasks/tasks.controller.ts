@@ -23,18 +23,18 @@ export class TasksController {
   }
 
   @Get('kanban')
-  kanban(@Query('assigneeId') assigneeId?: string) {
-    return this.svc.kanban(assigneeId);
+  kanban(@Req() req: any, @Query('assigneeId') assigneeId?: string) {
+    return this.svc.kanban(assigneeId, req.authUser);
   }
 
   @Get('calendar')
-  calendar(@Query() q: CalendarQueryDto) {
-    return this.svc.calendar(q);
+  calendar(@Query() q: CalendarQueryDto, @Req() req: any) {
+    return this.svc.calendar(q, req.authUser);
   }
 
   @Post()
   create(@Body() dto: CreateTaskDto, @Req() req: any) {
-    return this.svc.create(dto, req.authUser.id);
+    return this.svc.create(dto, req.authUser.id, req.authUser);
   }
 
   @Get(':id')
@@ -44,7 +44,7 @@ export class TasksController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTaskDto, @Req() req: any) {
-    return this.svc.update(id, dto, req.authUser.id);
+    return this.svc.update(id, dto, req.authUser.id, req.authUser);
   }
 
   @Delete(':id')
@@ -59,12 +59,12 @@ export class TasksController {
 
   @Post(':id/assign')
   addAssignee(@Param('id') id: string, @Body() dto: AssignTaskDto, @Req() req: any) {
-    return this.svc.addAssignee(id, dto, req.authUser.id);
+    return this.svc.addAssignee(id, dto, req.authUser.id, req.authUser);
   }
 
   @Delete(':id/assign/:userId')
   removeAssignee(@Param('id') id: string, @Param('userId') userId: string, @Req() req: any) {
-    return this.svc.removeAssignee(id, userId, req.authUser.id);
+    return this.svc.removeAssignee(id, userId, req.authUser.id, req.authUser);
   }
 
   @Get(':id/comments')
@@ -74,7 +74,7 @@ export class TasksController {
 
   @Post(':id/comments')
   addComment(@Param('id') id: string, @Body() dto: AddCommentDto, @Req() req: any) {
-    return this.svc.addComment(id, dto, req.authUser.id);
+    return this.svc.addComment(id, dto, req.authUser.id, req.authUser);
   }
 
   @Get(':id/reminders')
@@ -84,12 +84,12 @@ export class TasksController {
 
   @Post(':id/reminders')
   addReminder(@Param('id') id: string, @Body() dto: CreateReminderDto, @Req() req: any) {
-    return this.svc.addReminder(id, dto, req.authUser.id);
+    return this.svc.addReminder(id, dto, req.authUser.id, req.authUser);
   }
 
   @Delete(':id/reminders/:reminderId')
-  removeReminder(@Param('id') id: string, @Param('reminderId') reminderId: string) {
-    return this.svc.removeReminder(id, reminderId);
+  removeReminder(@Param('id') id: string, @Param('reminderId') reminderId: string, @Req() req: any) {
+    return this.svc.removeReminder(id, reminderId, req.authUser);
   }
 
   @Get(':id/attachments')
@@ -104,7 +104,7 @@ export class TasksController {
     @UploadedFile() file: Express.Multer.File,
     @Req() req: any,
   ) {
-    return this.svc.saveAttachment(id, file, req.authUser.id);
+    return this.svc.saveAttachment(id, file, req.authUser.id, req.authUser);
   }
 
   @Get('attachments/:attachmentId/download')
@@ -123,6 +123,6 @@ export class TasksController {
     @Param('attachmentId') attachmentId: string,
     @Req() req: any,
   ) {
-    return this.svc.removeAttachment(id, attachmentId, req.authUser.id);
+    return this.svc.removeAttachment(id, attachmentId, req.authUser.id, req.authUser);
   }
 }

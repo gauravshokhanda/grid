@@ -1,3 +1,4 @@
+import { isCustom, requireAction } from '../auth/access-policy';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { promises as fs } from 'node:fs';
@@ -13,6 +14,7 @@ export class TrashService {
   constructor(private readonly prisma: PrismaService) {}
 
   private requirePage(actor: AuthenticatedUser) {
+    if (isCustom(actor)) { requireAction(actor, 'TRASH'); return; }
     if (actor.role.key !== 'ADMIN' && !actor.permissions.some(p => p.pageKey === 'TRASH' && p.accessLevel >= 1)) {
       throw new ForbiddenException('Trash access is not permitted.');
     }
@@ -58,6 +60,7 @@ export class TrashService {
   }
 
   async restore(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'TRASH', 'restore');
     this.requirePage(actor);
     const entry = await this.findScopedEntry(actor, id);
     const now = new Date();

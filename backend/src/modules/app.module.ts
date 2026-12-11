@@ -1,3 +1,5 @@
+import { RolesController } from './admin/roles.controller';
+import { RolesService } from './admin/roles.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -34,7 +36,7 @@ import { TrashService } from './admin/trash.service';
     DashboardModule,
     FieldActivityModule,
   ],
-  controllers: [HealthController, TodayController, UsersController, MastersController, SystemActivityController, TrashController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, UsersService, MastersService, TodayService, SystemActivityService, TrashService],
+  controllers: [RolesController, HealthController, TodayController, UsersController, MastersController, SystemActivityController, TrashController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, RolesService, UsersService, MastersService, TodayService, SystemActivityService, TrashService],
 })
 export class AppModule {}

@@ -18,12 +18,12 @@ export class FieldActivityService {
   constructor(private readonly prisma: PrismaService) {}
 
   async currentSession(actor: AuthenticatedUser) {
-    const session = await this.prisma.fieldSession.findFirst({
+    const [session, reportingSchedule] = await Promise.all([this.prisma.fieldSession.findFirst({
       where: { userId: actor.id, status: FieldSessionStatus.ACTIVE },
       select: { id: true, status: true, startedAt: true, endedAt: true, lastSyncAt: true },
       orderBy: { startedAt: 'desc' },
-    });
-    return { active: Boolean(session), session };
+    }), this.prisma.reportingSchedule.findUnique({ where: { userId: actor.id }, select: { officeCheckIn: true, reportDue: true, workStart: true, workEnd: true, graceMinutes: true, activeDaysMask: true, timezone: true } })]);
+    return { active: Boolean(session), session, reportingSchedule };
   }
 
   async startWorkingDay(actor: AuthenticatedUser, now = new Date()) {
@@ -71,7 +71,7 @@ export class FieldActivityService {
 
   async officeCheckIn(actor: AuthenticatedUser, dto: LocationCaptureDto, now = new Date()) {
     const user = await this.prisma.user.findUnique({
-      where: { id: actor.id }, select: { id: true, status: true, officeId: true, office: true, reportingSchedule: { select: { reportDue: true, graceMinutes: true } } },
+      where: { id: actor.id }, select: { id: true, status: true, officeId: true, office: true, reportingSchedule: { select: { officeCheckIn: true, reportDue: true, graceMinutes: true, activeDaysMask: true } } },
     });
     if (!user || user.status !== UserStatus.ACTIVE) throw new ForbiddenException('An active account is required for attendance.');
     if (!user.office || !user.office.active) throw new BadRequestException('An active office assignment is required for office check-in.');
@@ -85,9 +85,11 @@ export class FieldActivityService {
       if (existing.checkOutAt) throw new ConflictException('Office attendance for today is already checked out.');
       return { alreadyCheckedIn: true, attendance: existing };
     }
-    const due = parseClock(user.reportingSchedule?.reportDue);
+    const due = parseClock(user.reportingSchedule?.officeCheckIn ?? user.reportingSchedule?.reportDue);
     const grace = user.reportingSchedule?.graceMinutes ?? OFFICE_LATE_GRACE_MINUTES;
-    const late = due !== null && minutesOfDayInIst(now) > due + grace;
+    const weekdayBit = (workDate.getUTCDay() + 6) % 7;
+    const scheduledToday = user.reportingSchedule?.activeDaysMask == null || (user.reportingSchedule.activeDaysMask & (1 << weekdayBit)) !== 0;
+    const late = scheduledToday && due !== null && minutesOfDayInIst(now) > due + grace;
     const attendance = await this.prisma.attendance.upsert({
       where: { userId_workDate: { userId: actor.id, workDate } },
       create: {

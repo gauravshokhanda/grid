@@ -7,10 +7,15 @@ export type SessionUser = {
   phone: string | null;
   displayName: string;
   role: { key: string; name: string };
+  grants?: Array<{ moduleKey: string; actions: string[]; scope: 'OWN' | 'TEAM' | 'ALL' }>;
   permissions: Array<{ pageKey: string; accessLevel: number }>;
 };
 
 export type AuthResult = { accessToken: string; user: SessionUser };
+
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) { super(message); }
+}
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -20,7 +25,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: string } | null;
-    throw new Error(body?.message ?? `Request failed (${response.status}).`);
+    throw new ApiError(body?.message ?? `Request failed (${response.status}).`, response.status);
   }
   return response.json() as Promise<T>;
 }

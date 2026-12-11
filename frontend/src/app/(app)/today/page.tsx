@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -13,6 +14,7 @@ type TodayData = {
   date: string; timezone: string;
   summary: { openTasks: number; overdueTasks: number; tasksDueToday: number; overdueFollowUps: number; followUpsDueToday: number; siteVisits: number };
   attendance: { available: boolean; checkedIn: boolean; status: string | null; checkInAt: string | null; checkOutAt: string | null; officeName: string | null };
+  reportingSchedule: { officeCheckIn: string | null; reportDue: string | null; workStart: string | null; workEnd: string | null; graceMinutes: number; activeDaysMask: number; timezone: string } | null;
   tasks: TaskItem[]; followUps: FollowUpItem[];
   reminders: { id: string; remindAt: string; channel: string; sentAt: string | null; task: { id: string; title: string } }[];
   visits: { id: string; checkInAt: string; checkOutAt: string | null; outcome: string | null; nextStep: string | null; lead: LeadLink }[];
@@ -110,13 +112,13 @@ export default function TodayPage() {
       </section>
 
       <section className={`content-card ${styles.card}`}>
-        <div className="section-heading"><div><h2>My tasks</h2><p className="page-subtitle">Overdue, due today and undated tasks assigned to you.</p></div><div style={{ display: 'flex', gap: '0.5rem' }}><Link href="/tasks" className="btn btn-secondary">All tasks</Link><Link href="/tasks/new" className="btn btn-primary">+ New task</Link></div></div>
+        <div className="section-heading"><div><h2>My tasks</h2><p className="page-subtitle">Overdue, due today and undated tasks assigned to you.</p></div><div style={{ display: 'flex', gap: '0.5rem' }}><Link href="/tasks" className="btn btn-secondary">All tasks</Link><Permission module="TASKS" action="create"><Link href="/tasks/new" className="btn btn-primary">+ New task</Link></Permission></div></div>
         {dueTasks.length === 0 ? <p className="empty-state">No tasks due today or overdue.</p> : <div className="task-list">
           {dueTasks.map(task => <article className="task-row today-task-row" key={task.id}>
             <div style={{ flex: 1, minWidth: 0 }}><Link href={`/tasks/${task.id}`} className={styles.taskTitle}>{task.title}</Link>
               {task.lead && leadHref(task.lead) && <Link href={leadHref(task.lead)!} className={styles.taskSubtitle}>{task.lead.companyName}</Link>}
             </div><span className="priority-badge">{task.priority.toLowerCase()}</span><time>{task.dueAt ? formatDateTime(task.dueAt) : 'No due date'}</time><span className="status-pill">{task.status.toLowerCase().replace('_', ' ')}</span>
-            <button className="btn btn-secondary" disabled={!!busyId || task.status === 'COMPLETED'} onClick={() => void completeTask(task)}>{busyId === task.id ? 'Saving…' : 'Mark done'}</button>
+            <Permission module="TASKS" action="status"><button className="btn btn-secondary" disabled={!!busyId || task.status === 'COMPLETED'} onClick={() => void completeTask(task)}>{busyId === task.id ? 'Saving…' : 'Mark done'}</button></Permission>
           </article>)}
         </div>}
       </section>
@@ -127,7 +129,7 @@ export default function TodayPage() {
           {data.followUps.map(item => <article className="task-row today-task-row" key={item.id}>
             <div style={{ flex: 1, minWidth: 0 }}>{leadHref(item.lead) ? <Link href={leadHref(item.lead)!} className={styles.taskTitle}>{item.lead?.companyName}</Link> : <strong>Lead unavailable</strong>}
               <small className={styles.taskSubtitle}>{item.description || 'Follow-up'} · {formatDateTime(item.dueAt)}{item.task ? ` · ${item.task.title}` : ''}</small>
-            </div><button className="btn btn-secondary" disabled={!!busyId} onClick={() => void completeFollowUp(item)}>{busyId === item.id ? 'Saving…' : 'Mark done'}</button>
+            </div><Permission module="FOLLOW_UPS" action="complete"><button className="btn btn-secondary" disabled={!!busyId} onClick={() => void completeFollowUp(item)}>{busyId === item.id ? 'Saving…' : 'Mark done'}</button></Permission>
           </article>)}
         </div>}
       </section>
@@ -139,6 +141,7 @@ export default function TodayPage() {
 
       <div className={styles.bottomGrid}>
         <section className={`content-card ${styles.card}`}><h2>Attendance and site visits</h2>
+          {data.reportingSchedule && <p>Your reporting time: {data.reportingSchedule.officeCheckIn ?? data.reportingSchedule.reportDue ?? 'Not set'} · Work hours: {data.reportingSchedule.workStart ?? '—'}–{data.reportingSchedule.workEnd ?? '—'} · {data.reportingSchedule.timezone}</p>}
           <p>{data.attendance.checkedIn ? `Checked in${data.attendance.officeName ? ` at ${data.attendance.officeName}` : ''} at ${formatTime(data.attendance.checkInAt)}${data.attendance.checkOutAt ? ` · checked out ${formatTime(data.attendance.checkOutAt)}` : ''}.` : 'No attendance check-in is recorded for today.'}</p>
           {data.visits.length === 0 ? <p className="empty-state">No saved site visits for today.</p> : <div className={styles.todayRecordList}>{data.visits.map(visit => <div key={visit.id}><span>{formatTime(visit.checkInAt)}{visit.checkOutAt ? `–${formatTime(visit.checkOutAt)}` : ''}</span>{leadHref(visit.lead) ? <Link href={leadHref(visit.lead)!}>{visit.lead?.companyName}</Link> : <span>Site visit</span>}</div>)}</div>}
           <p className={styles.unavailable}>{data.fieldActivity.activeSession ? `Working day active since ${formatTime(data.fieldActivity.activeSession.startedAt)}.` : 'No active field working day.'} {data.fieldActivity.message}</p>

@@ -20,4 +20,9 @@ export class DashboardController {
   operations(@Req() req: Request) {
     return this.svc.operations(req.authUser!);
   }
+
+  @Get('export')
+  export(@Query() dto: DashboardQueryDto, @Req() req: Request) {
+    return this.svc.export(dto, req.authUser!);
+  }
 }

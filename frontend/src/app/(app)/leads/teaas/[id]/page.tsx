@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -8,7 +9,7 @@ import { apiRequest } from '@/lib/api';
 
 type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'SITE_SURVEY' | 'PROPOSAL_SENT' | 'NEGOTIATION' | 'ON_HOLD' | 'WON' | 'LOST';
 
-type EqLine = { type: string; steam?: number; kcal?: number; hrsPerDay: number; dpm: number };
+type EqLine = { type: string; equipmentName?: string; steam?: number; kcal?: number; hrsPerDay: number; dpm: number };
 
 type TeaasEstimate = {
   gcalPerMonth: string;
@@ -221,11 +222,11 @@ export default function TeaasLeadDetailPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Link href={`/leads/teaas/${id}/edit`} className="btn btn-secondary">Edit</Link>
-          <button className="btn btn-secondary" onClick={runCalc} disabled={calcBusy}>
+          <Permission module="TEAAS_LEADS" action="edit"><Link href={`/leads/teaas/${id}/edit`} className="btn btn-secondary">Edit</Link></Permission>
+          <Permission module="TEAAS_LEADS" action="calculate"><button className="btn btn-secondary" onClick={runCalc} disabled={calcBusy}>
             {calcBusy ? 'Calculating…' : 'Recalculate'}
-          </button>
-          <button className="btn btn-danger" onClick={deleteLead} disabled={delBusy}>Delete</button>
+          </button></Permission>
+          <Permission module="TEAAS_LEADS" action="delete"><button className="btn btn-danger" onClick={deleteLead} disabled={delBusy}>Delete</button></Permission>
         </div>
       </div>
 
@@ -242,9 +243,9 @@ export default function TeaasLeadDetailPage() {
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {NEXT_STAGES[lead.stage].map(s => (
-                <button key={s} className="btn btn-secondary" disabled={stageBusy} onClick={() => changeStage(s)}>
+                <Permission module="TEAAS_LEADS" action="stage"><button key={s} className="btn btn-secondary" disabled={stageBusy} onClick={() => changeStage(s)}>
                   → {STAGE_LABELS[s]}
-                </button>
+                </button></Permission>
               ))}
             </div>
           </div>
@@ -304,7 +305,7 @@ export default function TeaasLeadDetailPage() {
               <tbody>
                 {equipment.map((eq, i) => (
                   <tr key={i}>
-                    <td>{eq.type}</td>
+                    <td>{eq.equipmentName || eq.type}</td>
                     <td>{eq.type === 'Boiler' ? `${fmt(eq.steam)} kg/hr steam` : `${fmt(eq.kcal)} kcal/hr`}</td>
                     <td>{eq.hrsPerDay}</td>
                     <td>{eq.dpm}</td>
@@ -383,12 +384,12 @@ export default function TeaasLeadDetailPage() {
         {/* Notes */}
         <div className="content-card">
           <div className="section-heading">Notes</div>
-          <form onSubmit={addNote} style={{ marginBottom: '1rem' }}>
+          <Permission module="TEAAS_LEADS" action="note"><form onSubmit={addNote} style={{ marginBottom: '1rem' }}>
             <textarea rows={3} value={noteBody} onChange={e => setNoteBody(e.target.value)} placeholder="Add a note…" style={{ width: '100%', marginBottom: '0.5rem' }} />
             <button type="submit" className="btn btn-secondary" disabled={noteBusy || !noteBody.trim()}>
               {noteBusy ? 'Saving…' : 'Add note'}
             </button>
-          </form>
+          </form></Permission>
           {lead.notes.map(n => (
             <div key={n.id} style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border)' }}>
               <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginBottom: '0.25rem' }}>{fmtDate(n.createdAt)}</div>

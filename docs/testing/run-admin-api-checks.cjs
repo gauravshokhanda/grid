@@ -70,7 +70,7 @@ async function expectStatus(name, key, route, expected, method, payload) {
     await expectStatus('Admin current price basis allowed', 'admin', '/leads/pricing-parameters/current', 200);
     await expectStatus('Manager current price basis denied', 'manager-a', '/leads/pricing-parameters/current', 403);
     await expectStatus('Member current price basis denied', 'member-a', '/leads/pricing-parameters/current', 403);
-    const payload = { effectiveFrom: '2026-12-11', lpgPricePerKg: 100 };
+    const payload = { effectiveFrom: '2026-12-11', lpgPricePerKg: 100, reason: 'Synthetic authorization check' };
     await expectStatus('Manager price-basis write denied before mutation', 'manager-a', '/leads/pricing-parameters', 403, 'POST', payload);
     await expectStatus('Member price-basis write denied before mutation', 'member-a', '/leads/pricing-parameters', 403, 'POST', payload);
     await expectStatus('Admin Trash list allowed', 'admin', '/trash', 200);

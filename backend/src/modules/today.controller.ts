@@ -1,3 +1,4 @@
+import { isCustom } from './auth/access-policy';
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { AccessTokenGuard } from './auth/access-token.guard';
@@ -10,6 +11,6 @@ export class TodayController {
 
   @Get()
   getToday(@Req() request: Request) {
-    return this.today.getForUser(request.authUser!.id);
+    return isCustom(request.authUser!) ? this.today.getForUser(request.authUser!.id, new Date(), request.authUser!) : this.today.getForUser(request.authUser!.id);
   }
 }

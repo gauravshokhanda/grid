@@ -1,35 +1,91 @@
-# ROLES PERMISSIONS — Manual Testing Guide
+# Dynamic roles and permissions manual testing
 
-All unexecuted steps begin as **Pending**. Set a result only after executing the case and record evidence in the workbook.
+Web: http://localhost:3000/admin/roles
 
-## Local URLs
+User assignments: http://localhost:3000/admin/users
 
-- Web: http://localhost:3000
-- API base: http://127.0.0.1:5000/api/v1
-- Admin Users: http://localhost:3000/admin/users
-- Priority Parameters: http://localhost:3000/admin/priority-parameters
-- Masters: http://localhost:3000/admin/masters
-- Offices / Reporting Timings: http://localhost:3000/admin/offices
-- System Activity: http://localhost:3000/admin/system-activity
-- Settings: http://localhost:3000/admin/settings
-- Trash: http://localhost:3000/trash
+API: http://127.0.0.1:5000/api/v1
 
-## Test roles and data
+Use only synthetic local records in verified grid_v2. Never reset the database or deactivate client accounts. The automated runner reads credentials privately from backend/.env and never writes tokens or passwords to results. Run it from the repository root with node docs/testing/run-roles-api-checks.cjs. It retains synthetic records and disables its users/roles afterward.
 
-Use the local synthetic Admin configured in private backend/.env and synthetic Manager/Member accounts from ignored .tmp/dashboard-test-accounts.json. Do not copy credentials into this guide or a tracked file. Run only against the local grid_v2 database. The fixture seed is node docs/testing/seed-dashboard-test-data.cjs; inspect its effects before running because it refreshes named synthetic fixture rows. Never reset the DB or permanently delete existing data. For permanent-delete cases, create unique disposable @example.test records and verify IDs before deletion.
+49 authenticated API assertions passed on 2026-12-12. Automated evidence is in roles-api-results.json. Browser cases below are Pending. The six client levels are unresolved and are not mapped to action permissions. Field Activity retains existing Member-only capture and Admin-only reporting restrictions. Import and general Reports/Analytics are not implemented in this Phase 1 slice.
 
-## Permission rules
+## ROLE-UI-01: Role editor controls
 
-Admin configuration APIs must deny Manager and Member. Undefined custom-role permissions deny access. Contract six-level labels are not defined in supplied references; keep role-level tests Blocked until written definitions are available. Retail margin is Admin-only.
+Steps: Create a role. Enter its name and description. Navigate module links. Toggle individual actions, Select module, Deselect module, Check All and Uncheck All. Change visibility independently. Save and reload.
 
-## Current case inventory
+Expected: Counts match checked actions. View dependencies are respected. Saved actions and scope persist.
 
-- **ADM-API-03 — Unknown permission defaults deny** (Pending): Request page API without an explicit permission. Expected: 403/denied; no privilege from a manipulated query or ID.
-- **ADM-PERM-01 — Admin-only configuration endpoints** (Pending): Call each route as all three roles and open direct web URLs. Expected: Admin allowed where implemented; Manager/Member denied.
-- **ADM-PERM-02 — Six access level meanings** (Blocked): Review the six definitions before creating a custom role. Expected: Matrix matches client definitions and each level is enforced at API and record query.
-- **ADM-PERM-03 — Custom role cannot reveal margin** (Pending): Give custom role broad Retail page access; call APIs/export/drilldowns. Expected: Margin remains Admin-only at query and serialization boundaries.
-- **ADM-PERM-05 — Admin setup stays web-only** (Pending): Inspect app navigation and try Admin setup route/API from mobile. Expected: No Admin setup screen is available in mobile; API still enforces Admin.
+Status: Pending
 
-## Regression commands
+## ROLE-UI-02: Cancel preserves saved grants
 
-From the repository root, run backend tests/build, frontend typecheck/build, mobile typecheck, Prisma validation/migration status, and the three authenticated scripts documented in docs/TESTING_REPORT.md. The authenticated scripts mutate only their named synthetic test records; do not run them against production. Browser/device cases remain Pending if those environments are unavailable.
+Steps: Edit an existing custom role. Change its name, scope and permissions. Cancel and reopen.
+
+Expected: Saved values remain unchanged. No role mutation audit event is added.
+
+Status: Pending
+
+## ROLE-UI-03: Duplicate and activation
+
+Steps: Duplicate a custom role. Rename the copy and edit its permissions. Disable it. Assign it using Users, then reactivate it.
+
+Expected: Original stays unchanged. Inactive assignment is rejected. Reactivated role is selectable.
+
+Status: Pending
+
+## ROLE-UI-04: Navigation, buttons and direct URLs
+
+Steps: Sign in as a view-only custom role. Inspect sidebar and Tasks/Leads controls. Open /admin/roles, /tasks/new and a lead edit URL directly.
+
+Expected: Unauthorized navigation and actions are absent. Direct URL shows Access restricted. API rejects attempted mutations.
+
+Status: Pending
+
+## ROLE-UI-05: Live permission refresh and token renewal
+
+Steps: Keep a custom-role browser tab open. Change its grants as Admin in another session. Refocus or wait 15 seconds. Keep the tab open past access-token expiry.
+
+Expected: Sidebar, pages and buttons refresh without login. Valid refresh cookie renews access. Revoked or inactive sessions are denied.
+
+Status: Pending
+
+## ROLE-UI-06: Scoped assignment forms
+
+Steps: Grant Edit without Assign and open Retail and Task edit pages. Then grant Assign with Team visibility and reopen selectors. Change task assignees and save.
+
+Expected: Forms load without Assign. Selectors show only allowed active names. Changes persist and denied operations show errors.
+
+Status: Pending
+
+## ROLE-UI-07: Private attachment download
+
+Steps: Open a task with a synthetic attachment under a role with Download, then revoke Download.
+
+Expected: Authorized button downloads with Bearer authentication. Revoked Download button disappears and direct API request is denied.
+
+Status: Pending
+
+## ROLE-UI-08: Retail privacy across surfaces
+
+Steps: Give a custom role all allowed Retail actions and All visibility. Inspect list, details, calculation, activities, Today, Dashboard and Trash.
+
+Expected: No Retail margin field or value is exposed. Configuration and permanent deletion stay Admin-only.
+
+Status: Pending
+
+## ROLE-UI-09: Built-in roles and last Admin
+
+Steps: Use synthetic Admin, Manager and Member sessions to inspect existing workflows. In a dedicated isolated fixture with one active Admin, attempt demotion/deactivation and concurrent demotions.
+
+Expected: Built-in role behavior is preserved. At least one active Admin remains. Do not deactivate existing client accounts.
+
+Status: Pending
+
+## ROLE-UI-10: Six client access-level definitions
+
+Steps: Obtain written definitions before mapping the six legacy levels. Review action and visibility rules against them.
+
+Expected: No guessed level definitions. Current actions and visibility stay separately configurable.
+
+Status: Pending

@@ -30,4 +30,19 @@ describe('OfficeSettingsService', () => {
       .rejects.toThrow('Office latitude and longitude must be saved together.');
     expect(transaction).not.toHaveBeenCalled();
   });
+
+  it('searches office names and addresses', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new OfficeSettingsService({ office: { findMany } } as never);
+    await service.listOffices(' South ');
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { OR: [{ name: { contains: 'South' } }, { address: { contains: 'South' } }] } }));
+  });
+
+  it('rejects a timezone other than Asia/Kolkata before writing', async () => {
+    const transaction = jest.fn();
+    const service = new OfficeSettingsService({ $transaction: transaction } as never);
+    await expect(service.saveReportingSchedule(actor, 'member-1', { timezone: 'UTC' }))
+      .rejects.toThrow('Reporting timezone must be Asia/Kolkata.');
+    expect(transaction).not.toHaveBeenCalled();
+  });
 });

@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -113,7 +114,7 @@ export default function IndustrialLeadsPage() {
           <h1>Industrial Leads</h1>
           <p className="page-subtitle">Track and manage industrial LPG conversion prospects.</p>
         </div>
-        <Link href="/leads/industrial/new" className="primary-action-btn">+ New lead</Link>
+        <Permission module="INDUSTRIAL_LEADS" action="create"><Link href="/leads/industrial/new" className="primary-action-btn">+ New lead</Link></Permission>
       </header>
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
@@ -161,7 +162,7 @@ export default function IndustrialLeadsPage() {
                 </thead>
                 <tbody>
                   {data.data.length === 0 && (
-                    <tr><td colSpan={10} className="empty-cell">No leads found. <Link href="/leads/industrial/new">Create your first lead.</Link></td></tr>
+                    <tr><td colSpan={10} className="empty-cell">No leads found. <Permission module="INDUSTRIAL_LEADS" action="create"><Link href="/leads/industrial/new">Create your first lead.</Link></Permission></td></tr>
                   )}
                   {data.data.map(lead => (
                     <tr key={lead.id}>

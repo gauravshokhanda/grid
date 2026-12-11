@@ -103,3 +103,8 @@ From the repository root, run backend tests/build, frontend typecheck/build, mob
 - Admin-only Industrial and TEaaS rubric read/write authorization passed for Admin, Manager and Member.
 - Persisted rubric updates re-scored all 4 active Industrial and 2 active TEaaS leads; default confirmed values were restored and verified.
 - Prior calculations and audit history were retained. Browser rendering and an injected database rollback test remain Pending.
+
+
+## Dynamic roles update (2026-12-12)
+
+See ROLES_PERMISSIONS_MANUAL_TESTING.md for role editor, scope, revocation, assignment, private download and regression procedures. ROLE-API cases contain executed API evidence. ROLE-UI cases remain Pending. The six client levels are unresolved; action grants and visibility are independent.

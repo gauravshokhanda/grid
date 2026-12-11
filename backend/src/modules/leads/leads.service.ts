@@ -1,3 +1,5 @@
+import { isCustom, requireAction } from '../auth/access-policy';
+import { customLeadFilter, requireAssignment } from '../auth/record-policy';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { LeadStage, LeadType, Prisma, ScoringParameter } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
@@ -17,7 +19,9 @@ import {
 } from './calculations-bridge';
 import {
   AddNoteDto,
+  AddFuelPriceDto,
   AddPricingParameterDto,
+  AddRetailPriceDto,
   CreateIndustrialLeadDto,
   CreateRetailLeadDto,
   CreateTeaasLeadDto,
@@ -26,11 +30,16 @@ import {
   ListTeaasLeadsDto,
   StageChangeDto,
   UpdateIndustrialLeadDto,
+  UpdateFuelPriceDto,
+  UpdatePricingParameterDto,
+  UpdateRetailPriceDto,
   UpdateScoringConfigurationDto,
+  UpdateFollowUpParametersDto,
   UpdateRetailLeadDto,
   UpdateTeaasLeadDto,
 } from './leads.dto';
-import { parseEffectiveDateRange } from './pricing-date';
+import { parseEffectiveDateRange, resolveEffectiveRecord } from './pricing-date';
+import { createLeadFollowUpIfDue, scheduleNextFollowUpTask } from './follow-up-scheduling';
 import { DEFAULT_INDUSTRIAL_RUBRIC, DEFAULT_TEAAS_RUBRIC, ScoreRubric, scoreWithRubric, validateScoreRubric } from './scoring-rubric';
 
 const STAGE_LABEL: Record<LeadStage, string> = {
@@ -75,6 +84,15 @@ function toScoredStage(stage: LeadStage): ScoredStage {
   return map[stage];
 }
 
+export function scrubRetailMarginFields(value: Record<string, unknown>) {
+  for (const key of Object.keys(value)) {
+    if (/margin/i.test(key)) { delete value[key]; continue; }
+    const nested = value[key];
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) scrubRetailMarginFields(nested as Record<string, unknown>);
+    else if (Array.isArray(nested)) nested.forEach(item => { if (item && typeof item === 'object' && !Array.isArray(item)) scrubRetailMarginFields(item as Record<string, unknown>); });
+  }
+}
+
 @Injectable()
 export class LeadsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -99,7 +117,9 @@ export class LeadsService {
         ],
       } : {}),
     };
-    if (!this.isAdmin(actor)) {
+    if (isCustom(actor)) {
+      where.AND = [await customLeadFilter(this.prisma, actor)];
+    } else if (!this.isAdmin(actor)) {
       if (actor.role.key === 'MANAGER') {
         const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
         where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
@@ -164,7 +184,25 @@ export class LeadsService {
   // ─── Create ──────────────────────────────────────────────────────────────────
 
   async createIndustrial(actor: AuthenticatedUser, dto: CreateIndustrialLeadDto) {
+    requireAction(actor, 'INDUSTRIAL_LEADS', 'create');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'INDUSTRIAL_LEADS', [dto.ownerId]);
     const leadId = await this.prisma.$transaction(async tx => {
+      if (dto.plantTypeId) {
+        const plant = await tx.plantType.findFirst({ where: { id: dto.plantTypeId, enabled: true }, select: { id: true } });
+        if (!plant) throw new BadRequestException('Select an active plant type.');
+      }
+      if (dto.fuelId) {
+        const fuel = await tx.fuel.findFirst({ where: { id: dto.fuelId, active: true }, select: { id: true } });
+        if (!fuel) throw new BadRequestException('Select an active fuel.');
+      }
+      if (dto.equipmentJson !== undefined) {
+        if (!dto.plantTypeId || !Array.isArray(dto.equipmentJson) || dto.equipmentJson.some(value => typeof value !== 'string')) throw new BadRequestException('Equipment must be selected from the active plant equipment list.');
+        const selected = dto.equipmentJson as string[];
+        if (new Set(selected).size !== selected.length) throw new BadRequestException('Duplicate equipment selection is not allowed.');
+        const allowed = await tx.plantEquipmentMapping.findMany({ where: { plantTypeId: dto.plantTypeId, active: true, plantType: { enabled: true }, equipment: { active: true } }, select: { equipment: { select: { name: true } } } });
+        const allowedNames = new Set(allowed.map(row => row.equipment.name));
+        if (selected.some(name => !allowedNames.has(name))) throw new BadRequestException('Equipment selection does not match the selected plant type.');
+      }
       const created = await tx.lead.create({
         data: {
           leadType: 'INDUSTRIAL',
@@ -247,6 +285,9 @@ export class LeadsService {
   // ─── Update ──────────────────────────────────────────────────────────────────
 
   async updateIndustrial(actor: AuthenticatedUser, id: string, dto: UpdateIndustrialLeadDto) {
+    await this.requireLeadScope(actor, id);
+    requireAction(actor, 'INDUSTRIAL_LEADS', 'edit');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'INDUSTRIAL_LEADS', [dto.ownerId]);
     await this.requireLead(id);
     await this.prisma.$transaction(async tx => {
       const leadData: Prisma.LeadUpdateInput = {};
@@ -309,6 +350,7 @@ export class LeadsService {
   // ─── Soft delete ─────────────────────────────────────────────────────────────
 
   async removeIndustrial(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'INDUSTRIAL_LEADS', 'delete');
     await this.requireLeadScope(actor, id);
     await this.requireLead(id);
     await this.prisma.$transaction(async tx => {
@@ -323,6 +365,8 @@ export class LeadsService {
   // ─── Stage change ────────────────────────────────────────────────────────────
 
   async changeStage(actor: AuthenticatedUser, id: string, dto: StageChangeDto) {
+    requireAction(actor, 'INDUSTRIAL_LEADS', 'stage');
+    await this.requireLeadScope(actor, id);
     const lead = await this.requireLead(id);
     if (lead.stage === dto.stage) throw new BadRequestException(`Lead is already in stage ${STAGE_LABEL[dto.stage]}.`);
 
@@ -344,6 +388,8 @@ export class LeadsService {
   // ─── Calculation ─────────────────────────────────────────────────────────────
 
   async triggerCalculation(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'INDUSTRIAL_LEADS', 'calculate');
+    await this.requireLeadScope(actor, id);
     await this.requireLead(id);
     const result = await this.runCalculation(id, actor.id);
     if (!result) throw new BadRequestException('Not enough data to run calculation. Provide fuel, consumption data, and ensure LPG pricing is configured.');
@@ -353,7 +399,9 @@ export class LeadsService {
   // ─── Notes ───────────────────────────────────────────────────────────────────
 
   async addNote(actor: AuthenticatedUser, id: string, dto: AddNoteDto) {
-    await this.requireAnyLead(id);
+    await this.requireLeadScope(actor, id);
+    const lead = await this.requireAnyLead(id);
+    requireAction(actor, `${lead.leadType}_LEADS`, 'note');
     return this.prisma.$transaction(async tx => {
       const n = await tx.leadNote.create({ data: { leadId: id, body: dto.body.trim(), visibility: dto.visibility ?? 'TEAM', createdBy: actor.id } });
       await tx.leadActivity.create({ data: { leadId: id, kind: 'NOTE_ADDED', summary: `Note added by ${actor.displayName}` } });
@@ -370,7 +418,8 @@ export class LeadsService {
   async listActivities(id: string, actor?: AuthenticatedUser) {
     if (actor) await this.requireLeadScope(actor, id);
     await this.requireAnyLead(id);
-    return this.prisma.leadActivity.findMany({ where: { leadId: id }, orderBy: { createdAt: 'desc' }, take: 50 });
+    const rows = await this.prisma.leadActivity.findMany({ where: { leadId: id }, orderBy: { createdAt: 'desc' }, take: 50 });
+    return actor && !this.isAdmin(actor) ? rows.map(row => /margin\s*:/i.test(row.summary) ? { ...row, summary: 'Retail calculation updated.' } : row) : rows;
   }
 
   // ─── Priority Parameters ─────────────────────────────────────────────────────
@@ -528,15 +577,90 @@ export class LeadsService {
     return this.prisma.pricingParameter.findMany({ orderBy: { effectiveFrom: 'desc' } });
   }
 
+  async getFollowUpParameters(actor: AuthenticatedUser) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const [rows, stages] = await Promise.all([
+      this.prisma.followUpParameter.findMany({ orderBy: [{ leadType: 'asc' }, { stage: 'asc' }] }),
+      Promise.resolve(Object.values(LeadStage)),
+    ]);
+    const byKey = new Map(rows.map(row => [`${row.leadType}:${row.stage}`, row]));
+    return (Object.values(LeadType) as LeadType[]).flatMap(leadType => stages.map(stage => {
+      const row = byKey.get(`${leadType}:${stage}`);
+      return {
+        id: row?.id ?? null,
+        leadType,
+        stage,
+        offsetDays: row?.offsetDays ?? null,
+        enabled: row?.enabled ?? false,
+        updatedAt: row?.updatedAt ?? null,
+      };
+    }));
+  }
+
+  async updateFollowUpParameters(actor: AuthenticatedUser, dto: UpdateFollowUpParametersDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const leadTypes = Object.values(LeadType) as LeadType[];
+    const stages = Object.values(LeadStage) as LeadStage[];
+    const expected = new Set(leadTypes.flatMap(leadType => stages.map(stage => `${leadType}:${stage}`)));
+    const incoming = new Set<string>();
+    for (const item of dto.items ?? []) {
+      const key = `${item.leadType}:${item.stage}`;
+      if (!expected.has(key) || incoming.has(key)) throw new BadRequestException('Each lead type and stage must appear once.');
+      const offsetDays = item.offsetDays ?? null;
+      if (item.enabled && (offsetDays == null || offsetDays < 1)) throw new BadRequestException('Enabled follow-up cadence requires at least one day.');
+      if (offsetDays != null && (!Number.isInteger(offsetDays) || offsetDays < 0 || offsetDays > 3650)) {
+        throw new BadRequestException('Follow-up intervals must be whole days from 0 to 3650.');
+      }
+      incoming.add(key);
+    }
+    if (incoming.size !== expected.size) throw new BadRequestException('A complete lead type and stage matrix is required.');
+
+    return this.prisma.$transaction(async tx => {
+      const previousRows = await tx.followUpParameter.findMany();
+      const previousByKey = new Map(previousRows.map(row => [`${row.leadType}:${row.stage}`, row]));
+      const changes: Array<{ leadType: LeadType; stage: LeadStage; before: { offsetDays: number | null; enabled: boolean } | null; after: { offsetDays: number | null; enabled: boolean } }> = [];
+      for (const item of dto.items) {
+        const key = `${item.leadType}:${item.stage}`;
+        const offsetDays = item.offsetDays ?? null;
+        const previous = previousByKey.get(key);
+        if (previous && previous.offsetDays === offsetDays && previous.enabled === item.enabled) continue;
+        await tx.followUpParameter.upsert({
+          where: { leadType_stage: { leadType: item.leadType, stage: item.stage } },
+          create: { leadType: item.leadType, stage: item.stage, offsetDays, enabled: item.enabled },
+          update: { offsetDays, enabled: item.enabled },
+        });
+        changes.push({
+          leadType: item.leadType,
+          stage: item.stage,
+          before: previous ? { offsetDays: previous.offsetDays, enabled: previous.enabled } : null,
+          after: { offsetDays, enabled: item.enabled },
+        });
+      }
+      if (changes.length) {
+        await tx.auditEvent.create({ data: {
+          actorId: actor.id,
+          action: 'FOLLOW_UP_PARAMETERS_UPDATED',
+          entityType: 'FollowUpParameter',
+          entityId: 'lead-stage-cadence',
+          details: { changes, pendingFollowUpsRescheduled: 0 },
+        } });
+      }
+      return {
+        parameters: await tx.followUpParameter.findMany({ orderBy: [{ leadType: 'asc' }, { stage: 'asc' }] }),
+        changed: changes.length,
+        pendingFollowUpsRescheduled: 0,
+      };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
+  async resolvePricingParameter(onDate: Date, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    const rows = await db.pricingParameter.findMany({ where: { effectiveFrom: { lte: onDate } }, orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }] });
+    return resolveEffectiveRecord(rows, onDate);
+  }
+
   async getCurrentPricingParameter() {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return this.prisma.pricingParameter.findFirst({
-      where: {
-        effectiveFrom: { lte: today },
-        OR: [{ effectiveTo: null }, { effectiveTo: { gte: today } }],
-      },
-      orderBy: { effectiveFrom: 'desc' },
-    });
+    const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+    return this.resolvePricingParameter(today);
   }
 
   async addPricingParameter(actor: AuthenticatedUser, dto: AddPricingParameterDto) {
@@ -561,10 +685,144 @@ export class LeadsService {
         action: 'PRICING_PARAMETER_CREATED',
         entityType: 'PricingParameter',
         entityId: record.id,
-        details: { effectiveFrom: dto.effectiveFrom, effectiveTo: dto.effectiveTo ?? null, changedFields: Object.keys(dto) },
+        details: { created: this.pricingAuditShape(record), changedFields: Object.keys(dto) },
       } });
-      return record;
-    });
+      const affected = await this.rescoreIndustrialForPricing(tx, actor.id, record.effectiveFrom, record.effectiveTo, true);
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'PRICE_BASIS_LEADS_RECALCULATED', entityType: 'PricingParameter', entityId: record.id, details: { affectedLeadCount: affected } } });
+      return { ...record, leadsRescored: affected };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  async updatePricingParameter(actor: AuthenticatedUser, id: string, dto: UpdatePricingParameterDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const dateRange = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async tx => {
+      const previous = await tx.pricingParameter.findUnique({ where: { id } });
+      if (!previous) throw new NotFoundException('Price Basis record not found.');
+      const updated = await tx.pricingParameter.update({ where: { id }, data: {
+        ...dateRange, lpgPricePerKg: dto.lpgPricePerKg, netOffPerKg: dto.netOffPerKg ?? 0,
+        transportPerKg: dto.transportPerKg ?? 0, maintenancePercent: dto.maintenancePercent ?? 0,
+        preHeatPerUnit: dto.preHeatPerUnit ?? 0, lpgCo2KgPerKg: dto.lpgCo2KgPerKg ?? 2.9816,
+        reason: dto.reason?.trim() || null,
+      } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'PRICING_PARAMETER_UPDATED', entityType: 'PricingParameter', entityId: id,
+        details: { previous: this.pricingAuditShape(previous), updated: this.pricingAuditShape(updated) } as Prisma.InputJsonValue } });
+      const from = previous.effectiveFrom < updated.effectiveFrom ? previous.effectiveFrom : updated.effectiveFrom;
+      const to = previous.effectiveTo == null || updated.effectiveTo == null ? null : (previous.effectiveTo > updated.effectiveTo ? previous.effectiveTo : updated.effectiveTo);
+      const affected = await this.rescoreIndustrialForPricing(tx, actor.id, from, to, true);
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'PRICE_BASIS_LEADS_RECALCULATED', entityType: 'PricingParameter', entityId: id, details: { affectedLeadCount: affected } } });
+      return updated;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  private pricingAuditShape(row: Prisma.PricingParameterGetPayload<object>) {
+    return { effectiveFrom: row.effectiveFrom.toISOString().slice(0, 10), effectiveTo: row.effectiveTo?.toISOString().slice(0, 10) ?? null,
+      lpgPricePerKg: row.lpgPricePerKg.toString(), netOffPerKg: row.netOffPerKg.toString(), transportPerKg: row.transportPerKg.toString(),
+      maintenancePercent: row.maintenancePercent.toString(), preHeatPerUnit: row.preHeatPerUnit.toString(), lpgCo2KgPerKg: row.lpgCo2KgPerKg.toString(), reason: row.reason };
+  }
+
+  private async rescoreIndustrialForPricing(tx: Prisma.TransactionClient, actorId: string, from: Date, to: Date | null, includeAll = false) {
+    if (from > new Date()) return 0;
+    const leads = await tx.lead.findMany({ where: { leadType: 'INDUSTRIAL', deletedAt: null }, select: { id: true, calculations: { orderBy: { calculatedAt: 'desc' }, take: 1, select: { calculatedAt: true } } } });
+    let count = 0;
+    for (const lead of leads) {
+      const calculatedAt = lead.calculations[0]?.calculatedAt;
+      if (!includeAll && calculatedAt && (calculatedAt < from || (to && calculatedAt > to))) continue;
+      if (!calculatedAt && !includeAll && from > new Date()) continue;
+      await this.runCalculation(lead.id, actorId, undefined, tx, false, new Date());
+      count++;
+    }
+    return count;
+  }
+
+  async listFuelPriceHistory() {
+    return this.prisma.fuelPriceHistory.findMany({ include: { fuel: { select: { id: true, name: true, unit: true } } }, orderBy: { effectiveFrom: 'desc' } });
+  }
+
+  async addFuelPrice(actor: AuthenticatedUser, dto: AddFuelPriceDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const range = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async tx => {
+      const fuel = await tx.fuel.findUnique({ where: { id: dto.fuelId }, select: { id: true } });
+      if (!fuel) throw new BadRequestException('Select a valid fuel.');
+      const row = await tx.fuelPriceHistory.create({ data: { ...range, fuelId: dto.fuelId, price: dto.price, adder: dto.adder ?? 0, currency: (dto.currency ?? 'INR').toUpperCase(), source: dto.source?.trim() || null } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'FUEL_PRICE_HISTORY_CREATED', entityType: 'FuelPriceHistory', entityId: row.id, details: { fuelId: row.fuelId, effectiveFrom: dto.effectiveFrom, effectiveTo: dto.effectiveTo ?? null, price: row.price.toString(), adder: row.adder.toString(), currency: row.currency } } });
+      const affected = await this.rescoreIndustrialForFuel(tx, actor.id, dto.fuelId, row.effectiveFrom);
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'FUEL_PRICE_LEADS_RECALCULATED', entityType: 'FuelPriceHistory', entityId: row.id, details: { affectedLeadCount: affected } } });
+      return { ...row, leadsRescored: affected };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  async updateFuelPrice(actor: AuthenticatedUser, id: string, dto: UpdateFuelPriceDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const range = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async tx => {
+      const previous = await tx.fuelPriceHistory.findUnique({ where: { id } });
+      if (!previous) throw new NotFoundException('Fuel price record not found.');
+      const fuel = await tx.fuel.findUnique({ where: { id: dto.fuelId }, select: { id: true } });
+      if (!fuel) throw new BadRequestException('Select a valid fuel.');
+      const updated = await tx.fuelPriceHistory.update({ where: { id }, data: { ...range, fuelId: dto.fuelId, price: dto.price, adder: dto.adder ?? 0, currency: (dto.currency ?? 'INR').toUpperCase(), source: dto.source?.trim() || null } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'FUEL_PRICE_HISTORY_UPDATED', entityType: 'FuelPriceHistory', entityId: id, details: { previous: { fuelId: previous.fuelId, effectiveFrom: previous.effectiveFrom.toISOString(), effectiveTo: previous.effectiveTo?.toISOString() ?? null, price: previous.price.toString(), adder: previous.adder.toString() }, updated: { fuelId: updated.fuelId, effectiveFrom: updated.effectiveFrom.toISOString(), effectiveTo: updated.effectiveTo?.toISOString() ?? null, price: updated.price.toString(), adder: updated.adder.toString() } } } });
+      const affected = await this.rescoreIndustrialForFuel(tx, actor.id, [...new Set([previous.fuelId, dto.fuelId])], previous.effectiveFrom < updated.effectiveFrom ? previous.effectiveFrom : updated.effectiveFrom);
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'FUEL_PRICE_LEADS_RECALCULATED', entityType: 'FuelPriceHistory', entityId: id, details: { affectedLeadCount: affected } } });
+      return { ...updated, leadsRescored: affected };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  async listRetailPrices() {
+    const rows = await this.prisma.retailPriceList.findMany({ orderBy: [{ cylinderType: 'asc' }, { effectiveFrom: 'desc' }] });
+    return rows.map(row => this.serializeRetailPrice(row));
+  }
+
+  private serializeRetailPrice(row: Prisma.RetailPriceListGetPayload<object>) {
+    return { ...row, priceInclGst: row.priceInclGst.toString(), discount: row.discount.toString(), margin: row.margin?.toString() ?? null };
+  }
+
+  async addRetailPrice(actor: AuthenticatedUser, dto: AddRetailPriceDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const range = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async tx => {
+      const created = await tx.retailPriceList.create({ data: { ...range, businessType: dto.businessType.trim(), cylinderType: dto.cylinderType.trim(), brand: dto.brand?.trim() || null, priceInclGst: dto.priceInclGst, discount: dto.discount, margin: dto.margin } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'RETAIL_PRICE_CREATED', entityType: 'RetailPriceList', entityId: created.id, details: { businessType: created.businessType, cylinderType: created.cylinderType, brand: created.brand, effectiveFrom: dto.effectiveFrom, effectiveTo: dto.effectiveTo ?? null, priceInclGst: created.priceInclGst.toString(), discount: created.discount.toString(), margin: created.margin?.toString() ?? null } } });
+      const count = await this.rescoreRetailForPricing(tx, actor.id, created.cylinderType, range.effectiveFrom, range.effectiveTo);
+      return { ...this.serializeRetailPrice(created), leadsRescored: count };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  async updateRetailPrice(actor: AuthenticatedUser, id: string, dto: UpdateRetailPriceDto) {
+    if (!this.isAdmin(actor)) throw new ForbiddenException('Admin access is required.');
+    const range = parseEffectiveDateRange(dto.effectiveFrom, dto.effectiveTo);
+    return this.prisma.$transaction(async tx => {
+      const previous = await tx.retailPriceList.findUnique({ where: { id } });
+      if (!previous) throw new NotFoundException('Retail price record not found.');
+      const updated = await tx.retailPriceList.update({ where: { id }, data: { ...range, businessType: dto.businessType.trim(), cylinderType: dto.cylinderType.trim(), brand: dto.brand?.trim() || null, priceInclGst: dto.priceInclGst, discount: dto.discount, margin: dto.margin } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'RETAIL_PRICE_UPDATED', entityType: 'RetailPriceList', entityId: id, details: { before: { cylinderType: previous.cylinderType, priceInclGst: previous.priceInclGst.toString(), discount: previous.discount.toString(), margin: previous.margin?.toString() ?? null, effectiveFrom: previous.effectiveFrom.toISOString(), effectiveTo: previous.effectiveTo?.toISOString() ?? null }, after: { cylinderType: updated.cylinderType, priceInclGst: updated.priceInclGst.toString(), discount: updated.discount.toString(), margin: updated.margin?.toString() ?? null, effectiveFrom: updated.effectiveFrom.toISOString(), effectiveTo: updated.effectiveTo?.toISOString() ?? null } } } });
+      const from = previous.effectiveFrom < updated.effectiveFrom ? previous.effectiveFrom : updated.effectiveFrom;
+      const to = previous.effectiveTo == null || updated.effectiveTo == null ? null : (previous.effectiveTo > updated.effectiveTo ? previous.effectiveTo : updated.effectiveTo);
+      const count = await this.rescoreRetailForPricing(tx, actor.id, [...new Set([previous.cylinderType, updated.cylinderType])], from, to, true);
+      return { ...this.serializeRetailPrice(updated), leadsRescored: count };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 });
+  }
+
+  private async rescoreRetailForPricing(tx: Prisma.TransactionClient, actorId: string, cylinderTypes: string | string[], from: Date, to: Date | null, includeAll = false) {
+    const types = Array.isArray(cylinderTypes) ? cylinderTypes : [cylinderTypes];
+    const leads = await tx.lead.findMany({ where: { leadType: 'RETAIL', deletedAt: null, retail: { cylinders: { some: { cylinderType: { in: types } } } } }, select: { id: true, calculations: { orderBy: { calculatedAt: 'desc' }, take: 1, select: { calculatedAt: true } } } });
+    let count = 0;
+    for (const lead of leads) {
+      const calcDate = lead.calculations[0]?.calculatedAt;
+      if (!includeAll && calcDate && (calcDate < from || (to && calcDate > to))) continue;
+      const result = await this.runRetailCalculation(lead.id, tx, new Date(), actorId);
+      if (result) count++;
+    }
+    return count;
+  }
+
+  private async rescoreIndustrialForFuel(tx: Prisma.TransactionClient, actorId: string, fuelIds: string | string[], from: Date) {
+    if (from > new Date()) return 0;
+    const ids = Array.isArray(fuelIds) ? fuelIds : [fuelIds];
+    const leads = await tx.lead.findMany({ where: { leadType: 'INDUSTRIAL', deletedAt: null, industrial: { fuelId: { in: ids } } }, select: { id: true }, orderBy: { id: 'asc' } });
+    for (const lead of leads) await this.runCalculation(lead.id, actorId, undefined, tx, false, new Date());
+    return leads.length;
   }
 
   // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -582,16 +840,12 @@ export class LeadsService {
   }
 
   private async createFollowUp(tx: Prisma.TransactionClient, leadId: string, stage: LeadStage, _userId: string) {
-    const param = await tx.followUpParameter.findUnique({ where: { leadType_stage: { leadType: 'INDUSTRIAL', stage } } });
-    if (!param?.enabled || param.offsetDays == null) return;
-    const dueAt = new Date();
-    dueAt.setDate(dueAt.getDate() + param.offsetDays);
-    dueAt.setHours(0, 0, 0, 0);
-    await tx.leadFollowUp.create({ data: { leadId, dueAt, description: `Follow up after moving to ${STAGE_LABEL[stage]}` } });
+    return createLeadFollowUpIfDue(tx, leadId, 'INDUSTRIAL', stage, `Follow up after moving to ${STAGE_LABEL[stage]}`);
   }
 
-  private async runCalculation(leadId: string, _actorId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false) {
+  private async runCalculation(leadId: string, _actorId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false, asOf = new Date()) {
     const db = tx ?? this.prisma;
+    const basisDate = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()));
     const lead = await db.lead.findFirst({
       where: { id: leadId },
       include: { industrial: true, contacts: true },
@@ -609,9 +863,10 @@ export class LeadsService {
     }
     const ind = lead.industrial;
 
-    const [fuel, pricing] = await Promise.all([
+    const [fuel, pricing, fuelPriceRows] = await Promise.all([
       db.fuel.findUnique({ where: { id: ind.fuelId! } }),
-      db.pricingParameter.findFirst({ where: { effectiveFrom: { lte: new Date() }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }] }, orderBy: { effectiveFrom: 'desc' } }),
+      this.resolvePricingParameter(basisDate, db),
+      db.fuelPriceHistory.findMany({ where: { fuelId: ind.fuelId!, effectiveFrom: { lte: basisDate } }, orderBy: { effectiveFrom: 'desc' } }),
     ]);
     if (!fuel || !pricing) {
       if (strict) throw new BadRequestException(`Industrial lead ${leadId} cannot be re-scored because fuel or current Price Basis data is missing.`);
@@ -619,6 +874,9 @@ export class LeadsService {
     }
 
     const workingDays = ind.workingDays ?? 26;
+    const selectedFuelPrice = resolveEffectiveRecord(fuelPriceRows, basisDate);
+    const benchmarkFuelPrice = ind.currentFuelPrice?.toString()
+      ?? (selectedFuelPrice ? new Prisma.Decimal(selectedFuelPrice.price).plus(selectedFuelPrice.adder).toString() : '0');
     const fuelFit = deriveFuelFit({ name: fuel.name, group: fuel.group });
     const contactQuality = deriveContactQuality(lead.contacts);
     const hasMobile = lead.contacts.some(c => !!c.phone);
@@ -642,7 +900,7 @@ export class LeadsService {
         monthlyQuantity: ind.monthlyQuantity?.toString() ?? null,
         hoursPerDay: ind.hoursPerDay?.toString() ?? null,
         workingDaysPerMonth: workingDays,
-        currentFuelPrice: ind.currentFuelPrice?.toString() ?? null,
+        currentFuelPrice: benchmarkFuelPrice,
         benchmarkFuelPrice: '0',
         kgLpgPerUnit: fuel.kgLpgPerUnit?.toString() ?? null,
         ncvKcalPerUnit: fuel.ncvKcalPerUnit?.toString() ?? null,
@@ -689,6 +947,10 @@ export class LeadsService {
             lpgPricePerKg: pricing.lpgPricePerKg.toString(),
             netOffPerKg: pricing.netOffPerKg.toString(),
             effectiveFrom: pricing.effectiveFrom.toISOString(),
+            effectiveTo: pricing.effectiveTo?.toISOString() ?? null,
+            calculatedAsOf: basisDate.toISOString(),
+            fuelPriceHistoryId: selectedFuelPrice?.id ?? null,
+            fuelPrice: benchmarkFuelPrice,
           } as Prisma.InputJsonValue,
           scoreBreakdown: { ...scored.breakdown, scoringRubricVersion: rubricVersion } as unknown as Prisma.InputJsonValue,
         },
@@ -720,6 +982,11 @@ export class LeadsService {
 
   private async requireLeadScope(actor: AuthenticatedUser, id: string) {
     if (this.isAdmin(actor)) return;
+    if (isCustom(actor)) {
+      const visible = await this.prisma.lead.findFirst({ where: { id, deletedAt: null, ...await customLeadFilter(this.prisma, actor) }, select: { id: true } });
+      if (!visible) throw new NotFoundException('Lead not found.');
+      return;
+    }
     const ownerIds = actor.role.key === 'MANAGER'
       ? [actor.id, ...(await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } })).map(user => user.id)]
       : [actor.id];
@@ -748,7 +1015,9 @@ export class LeadsService {
         ],
       } : {}),
     };
-    if (!this.isAdmin(actor)) {
+    if (isCustom(actor)) {
+      where.AND = [await customLeadFilter(this.prisma, actor)];
+    } else if (!this.isAdmin(actor)) {
       if (actor.role.key === 'MANAGER') {
         const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
         where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
@@ -809,6 +1078,8 @@ export class LeadsService {
   }
 
   async createRetail(actor: AuthenticatedUser, dto: CreateRetailLeadDto) {
+    requireAction(actor, 'RETAIL_LEADS', 'create');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'RETAIL_LEADS', [dto.ownerId]);
     const leadId = await this.prisma.$transaction(async tx => {
       const created = await tx.lead.create({
         data: {
@@ -874,7 +1145,14 @@ export class LeadsService {
       if (lead.retail) {
         (lead.retail as Record<string, unknown>).marginAmount = undefined;
       }
-      lead.calculations.forEach((c: Record<string, unknown>) => { c.retailMarginAmount = undefined; });
+      lead.calculations.forEach((calc: Record<string, unknown>) => {
+        calc.retailMarginAmount = undefined;
+        const snapshot = calc.priceBasisSnapshot as Record<string, unknown> | null;
+        if (snapshot) for (const key of Object.keys(snapshot)) if (/margin/i.test(key)) delete snapshot[key];
+        const breakdown = calc.scoreBreakdown as Record<string, unknown> | null;
+        if (breakdown) scrubRetailMarginFields(breakdown);
+      });
+      lead.activities = lead.activities.map((activity: { summary: string }) => /margin\s*:/i.test(activity.summary) ? { ...activity, summary: 'Retail calculation updated.' } : activity) as typeof lead.activities;
     }
     return lead;
   }
@@ -898,6 +1176,9 @@ export class LeadsService {
   }
 
   async updateRetail(actor: AuthenticatedUser, id: string, dto: UpdateRetailLeadDto) {
+    await this.requireLeadScope(actor, id);
+    requireAction(actor, 'RETAIL_LEADS', 'edit');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'RETAIL_LEADS', [dto.ownerId]);
     await this.requireRetailLead(id);
     await this.prisma.$transaction(async tx => {
       const leadData: Prisma.LeadUpdateInput = {};
@@ -965,6 +1246,7 @@ export class LeadsService {
   }
 
   async removeRetail(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'RETAIL_LEADS', 'delete');
     await this.requireLeadScope(actor, id);
     await this.requireRetailLead(id);
     await this.prisma.$transaction(async tx => {
@@ -977,6 +1259,8 @@ export class LeadsService {
   }
 
   async changeRetailStage(actor: AuthenticatedUser, id: string, dto: StageChangeDto) {
+    requireAction(actor, 'RETAIL_LEADS', 'stage');
+    await this.requireLeadScope(actor, id);
     const lead = await this.requireRetailLead(id);
     if (lead.stage === dto.stage) throw new BadRequestException(`Lead is already in stage ${this.RETAIL_STAGE_LABEL[dto.stage]}.`);
 
@@ -996,6 +1280,8 @@ export class LeadsService {
   }
 
   async triggerRetailCalculation(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'RETAIL_LEADS', 'calculate');
+    await this.requireLeadScope(actor, id);
     await this.requireRetailLead(id);
     const result = await this.runRetailCalculation(id);
     if (!result) throw new BadRequestException('Not enough data to calculate. Add cylinder lines and ensure Admin retail price list is configured.');
@@ -1011,12 +1297,7 @@ export class LeadsService {
   }
 
   private async createRetailFollowUp(tx: Prisma.TransactionClient, leadId: string, stage: LeadStage) {
-    const param = await tx.followUpParameter.findUnique({ where: { leadType_stage: { leadType: 'RETAIL', stage } } });
-    if (!param?.enabled || param.offsetDays == null) return;
-    const dueAt = new Date();
-    dueAt.setDate(dueAt.getDate() + param.offsetDays);
-    dueAt.setHours(0, 0, 0, 0);
-    await tx.leadFollowUp.create({ data: { leadId, dueAt, description: `Follow up after moving to ${this.RETAIL_STAGE_LABEL[stage]}` } });
+    return createLeadFollowUpIfDue(tx, leadId, 'RETAIL', stage, `Follow up after moving to ${this.RETAIL_STAGE_LABEL[stage]}`);
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1047,7 +1328,9 @@ export class LeadsService {
         ],
       } : {}),
     };
-    if (!this.isAdmin(actor)) {
+    if (isCustom(actor)) {
+      where.AND = [await customLeadFilter(this.prisma, actor)];
+    } else if (!this.isAdmin(actor)) {
       if (actor.role.key === 'MANAGER') {
         const reports = await this.prisma.user.findMany({ where: { managerId: actor.id, status: 'ACTIVE' }, select: { id: true } });
         where.ownerId = { in: [actor.id, ...reports.map((user) => user.id)] };
@@ -1112,6 +1395,9 @@ export class LeadsService {
   }
 
   async createTeaas(actor: AuthenticatedUser, dto: CreateTeaasLeadDto) {
+    requireAction(actor, 'TEAAS_LEADS', 'create');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'TEAAS_LEADS', [dto.ownerId]);
+    await this.validateTeaasEquipmentMappings(dto.industryTypeId, dto.equipment);
     const leadId = await this.prisma.$transaction(async tx => {
       const created = await tx.lead.create({
         data: {
@@ -1174,7 +1460,7 @@ export class LeadsService {
       include: {
         owner: { select: { id: true, displayName: true, email: true } },
         contacts: { orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] },
-        teaas: { include: { industryType: { select: { id: true, name: true } } } },
+        teaas: { include: { industryType: { select: { id: true, name: true, active: true } } } },
         calculations: { orderBy: { calculatedAt: 'desc' }, take: 5 },
         followUps: { orderBy: { dueAt: 'asc' } },
         stages: { orderBy: { changedAt: 'asc' } },
@@ -1187,7 +1473,19 @@ export class LeadsService {
   }
 
   async updateTeaas(actor: AuthenticatedUser, id: string, dto: UpdateTeaasLeadDto) {
+    await this.requireLeadScope(actor, id);
+    requireAction(actor, 'TEAAS_LEADS', 'edit');
+    if (dto.ownerId) await requireAssignment(this.prisma, actor, 'TEAAS_LEADS', [dto.ownerId]);
     await this.requireTeaasLead(id);
+    if (dto.equipment !== undefined || dto.industryTypeId !== undefined) {
+      const previous = await this.prisma.teaasLead.findUnique({ where: { leadId: id }, select: { industryTypeId: true, equipmentJson: true } });
+      const industryTypeId = dto.industryTypeId === undefined ? previous?.industryTypeId ?? undefined : dto.industryTypeId ?? undefined;
+      const previousEquipment = Array.isArray(previous?.equipmentJson) ? previous.equipmentJson as Array<{ equipmentId?: unknown }> : [];
+      const preserveIds = dto.industryTypeId === undefined || dto.industryTypeId === previous?.industryTypeId
+        ? new Set(previousEquipment.map(line => line?.equipmentId).filter((value): value is string => typeof value === 'string'))
+        : new Set<string>();
+      await this.validateTeaasEquipmentMappings(industryTypeId, dto.equipment, preserveIds, previous?.industryTypeId);
+    }
     await this.prisma.$transaction(async tx => {
       const leadData: Prisma.LeadUpdateInput = {};
       if (dto.companyName !== undefined) leadData.companyName = dto.companyName.trim();
@@ -1243,6 +1541,7 @@ export class LeadsService {
   }
 
   async removeTeaas(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'TEAAS_LEADS', 'delete');
     await this.requireLeadScope(actor, id);
     await this.requireTeaasLead(id);
     await this.prisma.$transaction(async tx => {
@@ -1255,6 +1554,8 @@ export class LeadsService {
   }
 
   async changeTeaasStage(actor: AuthenticatedUser, id: string, dto: StageChangeDto) {
+    requireAction(actor, 'TEAAS_LEADS', 'stage');
+    await this.requireLeadScope(actor, id);
     const lead = await this.requireTeaasLead(id);
     if (lead.stage === dto.stage) throw new BadRequestException(`Lead is already in stage ${this.TEAAS_STAGE_LABEL[dto.stage]}.`);
 
@@ -1274,6 +1575,8 @@ export class LeadsService {
   }
 
   async triggerTeaasCalculation(actor: AuthenticatedUser, id: string) {
+    requireAction(actor, 'TEAAS_LEADS', 'calculate');
+    await this.requireLeadScope(actor, id);
     await this.requireTeaasLead(id);
     const result = await this.runTeaasCalculation(id);
     if (!result) throw new BadRequestException('Not enough data to calculate. Add equipment lines and ensure tariff rates are configured.');
@@ -1289,12 +1592,7 @@ export class LeadsService {
   }
 
   private async createTeaasFollowUp(tx: Prisma.TransactionClient, leadId: string, stage: LeadStage) {
-    const param = await tx.followUpParameter.findUnique({ where: { leadType_stage: { leadType: 'TEAAS', stage } } });
-    if (!param?.enabled || param.offsetDays == null) return;
-    const dueAt = new Date();
-    dueAt.setDate(dueAt.getDate() + param.offsetDays);
-    dueAt.setHours(0, 0, 0, 0);
-    await tx.leadFollowUp.create({ data: { leadId, dueAt, description: `Follow up after moving to ${this.TEAAS_STAGE_LABEL[stage]}` } });
+    return createLeadFollowUpIfDue(tx, leadId, 'TEAAS', stage, `Follow up after moving to ${this.TEAAS_STAGE_LABEL[stage]}`);
   }
 
   private async runTeaasCalculation(leadId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false) {
@@ -1379,33 +1677,66 @@ export class LeadsService {
     return this.prisma.industryType.findMany({ where: { active: true }, orderBy: { name: 'asc' } });
   }
 
-  private async runRetailCalculation(leadId: string) {
-    const lead = await this.prisma.lead.findFirst({
+  private async validateTeaasEquipmentMappings(
+    industryTypeId: string | null | undefined,
+    lines?: Array<{ equipmentId?: string }>,
+    historicalEquipmentIds = new Set<string>(),
+    historicalIndustryTypeId?: string | null,
+  ) {
+    const requestedIds = [...new Set((lines ?? []).map(line => line.equipmentId).filter((id): id is string => Boolean(id)))];
+    if (industryTypeId) {
+      const industry = await this.prisma.industryType.findFirst({ where: { id: industryTypeId, active: true }, select: { id: true } });
+      const historicalSameIndustry = industryTypeId === historicalIndustryTypeId && historicalEquipmentIds.size > 0;
+      if (!industry && !historicalSameIndustry) throw new BadRequestException('Select an active industry type for mapped equipment.');
+    }
+    if (!requestedIds.length) return;
+    if (!industryTypeId) throw new BadRequestException('Mapped equipment requires an industry type.');
+    const activeMappings = await this.prisma.industryEquipmentMapping.findMany({
+      where: { industryTypeId, equipmentId: { in: requestedIds }, active: true, industryType: { active: true }, equipment: { active: true } },
+      select: { equipmentId: true },
+    });
+    const validIds = new Set(activeMappings.map(row => row.equipmentId));
+    const invalidIds = requestedIds.filter(id => !validIds.has(id) && !(industryTypeId === historicalIndustryTypeId && historicalEquipmentIds.has(id)));
+    if (invalidIds.length) throw new BadRequestException('Equipment must be actively mapped to the selected industry.');
+  }
+
+  async listIndustrialMasterOptions(plantTypeId?: string) {
+    const [plantTypes, fuels, equipment] = await Promise.all([
+      this.prisma.plantType.findMany({ where: { enabled: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, enabled: true } }),
+      this.prisma.fuel.findMany({ where: { active: true, group: { not: 'GASEOUS' } }, orderBy: { name: 'asc' }, select: { id: true, name: true, unit: true, group: true, kgLpgPerUnit: true } }),
+      plantTypeId ? this.prisma.plantEquipmentMapping.findMany({ where: { plantTypeId, active: true, plantType: { enabled: true }, equipment: { active: true } }, include: { equipment: { select: { id: true, name: true, category: true } } }, orderBy: [{ sortOrder: 'asc' }, { equipment: { name: 'asc' } }] }).then(rows => rows.map(r => r.equipment)) : Promise.resolve([]),
+    ]);
+    return { plantTypes, fuels, equipment };
+  }
+
+  async listTeaasIndustryEquipment(industryTypeId: string) {
+    const industry = await this.prisma.industryType.findFirst({ where: { id: industryTypeId, active: true }, select: { id: true } });
+    if (!industry) throw new NotFoundException('Industry type was not found.');
+    return this.prisma.industryEquipmentMapping.findMany({
+      where: { industryTypeId, active: true, industryType: { active: true }, equipment: { active: true } },
+      include: { equipment: { select: { id: true, name: true, category: true } } },
+      orderBy: [{ sortOrder: 'asc' }, { equipment: { name: 'asc' } }],
+    }).then((rows) => rows.map(({ equipment }) => equipment));
+  }
+
+  private async runRetailCalculation(leadId: string, tx?: Prisma.TransactionClient, asOf = new Date(), actorId?: string) {
+    const db = tx ?? this.prisma;
+    const basisDate = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()));
+    const lead = await db.lead.findFirst({
       where: { id: leadId },
       include: { retail: { include: { cylinders: true } } },
     });
     if (!lead?.retail?.cylinders.length) return null;
 
-    // Get current retail price list (most recent active entry per cylinderType)
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const priceRows = await this.prisma.retailPriceList.findMany({
-      where: {
-        effectiveFrom: { lte: today },
-        OR: [{ effectiveTo: null }, { effectiveTo: { gte: today } }],
-        margin: { not: null },
-      },
-      orderBy: { effectiveFrom: 'desc' },
-    });
-
-    // Build price map: cylinderType → most-recent entry
+    // Resolve each cylinder's price at the calculation date; missing configuration is a visible error.
     const priceMap: Record<string, RetailPriceEntry> = {};
-    for (const row of priceRows) {
-      if (!priceMap[row.cylinderType]) {
-        priceMap[row.cylinderType] = {
-          priceInclGst: row.priceInclGst.toString(),
-          margin: row.margin!.toString(),
-        };
-      }
+    const selectedPrices: Record<string, string> = {};
+    for (const type of [...new Set(lead.retail.cylinders.map(line => line.cylinderType))]) {
+      const candidates = await db.retailPriceList.findMany({ where: { cylinderType: type, effectiveFrom: { lte: basisDate } }, orderBy: { effectiveFrom: 'desc' } });
+      const row = resolveEffectiveRecord(candidates, basisDate);
+      if (!row || row.margin == null) return null;
+      priceMap[type] = { priceInclGst: row.priceInclGst.toString(), margin: row.margin.toString() };
+      selectedPrices[type] = row.id;
     }
 
     const lines: RetailCalcLine[] = lead.retail.cylinders.map(c => ({
@@ -1418,45 +1749,50 @@ export class LeadsService {
     let estimate;
     try {
       estimate = calculateRetailLead(lines, priceMap);
-    } catch {
+    } catch (error) {
+      if (tx) throw error;
       return null;
     }
 
-    return this.prisma.$transaction(async tx => {
+    const persist = async (client: Prisma.TransactionClient) => {
       // Update RetailLead aggregate fields
-      await tx.retailLead.update({
+      await client.retailLead.update({
         where: { leadId },
         data: {
-          dealValue: parseFloat(estimate.dealValuePerMonth),
-          marginAmount: parseFloat(estimate.marginPerMonth),
+          dealValue: new Prisma.Decimal(estimate.dealValuePerMonth),
+          marginAmount: new Prisma.Decimal(estimate.marginPerMonth),
         },
       });
 
-      const calc = await tx.leadCalculation.create({
+      const calc = await client.leadCalculation.create({
         data: {
           leadId,
           score: estimate.score,
           priority: estimate.priority,
-          retailMarginAmount: parseFloat(estimate.marginPerMonth),
+          retailMarginAmount: new Prisma.Decimal(estimate.marginPerMonth),
           priceBasisSnapshot: {
             dealValuePerMonth: estimate.dealValuePerMonth,
             dealValuePerYear: estimate.dealValuePerYear,
             marginPerYear: estimate.marginPerYear,
             totalCylinders: estimate.totalCylinders,
+            calculatedAsOf: basisDate.toISOString(),
+            priceRecords: selectedPrices,
             priceMapKeys: Object.keys(priceMap),
           } as Prisma.InputJsonValue,
           scoreBreakdown: { score: estimate.score, lines: estimate.lines } as unknown as Prisma.InputJsonValue,
         },
       });
-      await tx.leadActivity.create({
+      await client.leadActivity.create({
         data: {
           leadId,
           kind: 'CALCULATED',
-          summary: `Score: ${estimate.score} (${estimate.priority}), Margin: ₹${estimate.marginPerMonth}/mo`,
+          summary: `Retail score recalculated: ${estimate.score} (${estimate.priority})`,
         },
       });
+      if (actorId) await client.auditEvent.create({ data: { actorId, action: 'RETAIL_LEAD_RECALCULATED', entityType: 'Lead', entityId: leadId, details: { calculatedAsOf: basisDate.toISOString(), priceRecordIds: selectedPrices, score: estimate.score, priority: estimate.priority } } });
       return calc;
-    });
+    };
+    return tx ? persist(tx) : this.prisma.$transaction(persist);
   }
 
   // ─── Follow-ups list ─────────────────────────────────────────────────────────
@@ -1482,7 +1818,10 @@ export class LeadsService {
 
     const leadFilter: Prisma.LeadWhereInput = { deletedAt: null };
     if (opts.leadType) leadFilter.leadType = opts.leadType as LeadType;
-    if (this.isAdmin(actor)) {
+    if (isCustom(actor)) {
+      leadFilter.AND = [await customLeadFilter(this.prisma, actor, 'FOLLOW_UPS')];
+      if (opts.ownerId) leadFilter.ownerId = opts.ownerId;
+    } else if (this.isAdmin(actor)) {
       if (opts.ownerId) leadFilter.ownerId = opts.ownerId;
     } else if (actor.role.key === 'MANAGER') {
       const reports = await this.prisma.user.findMany({
@@ -1512,14 +1851,22 @@ export class LeadsService {
   }
 
   async completeFollowUp(followUpId: string, actor: AuthenticatedUser) {
+    requireAction(actor, 'FOLLOW_UPS', 'complete');
     const fu = await this.prisma.leadFollowUp.findUnique({ where: { id: followUpId } });
     if (!fu) throw new NotFoundException('Follow-up not found');
     await this.requireLeadScope(actor, fu.leadId);
-    if (fu.completedAt) return { ok: true };
-    await this.prisma.leadFollowUp.update({ where: { id: followUpId }, data: { completedAt: new Date() } });
-    if (fu.taskId) {
-      await this.prisma.task.update({ where: { id: fu.taskId }, data: { status: 'COMPLETED' } });
+    if (isCustom(actor) && !await this.prisma.lead.findFirst({ where: { id: fu.leadId, deletedAt: null, ...await customLeadFilter(this.prisma, actor, 'FOLLOW_UPS') }, select: { id: true } })) {
+      throw new NotFoundException('Follow-up not found');
     }
+    if (fu.completedAt) return { ok: true };
+    await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM \`Lead\` WHERE id = ${fu.leadId} FOR UPDATE`;
+      const current = await tx.leadFollowUp.findUnique({ where: { id: followUpId } });
+      if (!current || current.completedAt) return;
+      await tx.leadFollowUp.update({ where: { id: followUpId }, data: { completedAt: new Date() } });
+      if (current.taskId) await tx.task.update({ where: { id: current.taskId }, data: { status: 'COMPLETED' } });
+      await scheduleNextFollowUpTask(tx, current.leadId, actor.id);
+    });
     return { ok: true };
   }
 }

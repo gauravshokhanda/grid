@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Ip, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Ip, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
@@ -10,6 +10,12 @@ import { durationMs } from './auth.utils';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly config: ConfigService) {}
+
+  @Get('assignment-options')
+  @UseGuards(AccessTokenGuard)
+  assignmentOptions(@Req() req: Request, @Query('module') module: string) {
+    return this.auth.assignmentOptions(req.authUser!, module);
+  }
 
   private setWebRefreshCookie(response: Response, token: string) {
     response.cookie('grid_v2_refresh', token, {

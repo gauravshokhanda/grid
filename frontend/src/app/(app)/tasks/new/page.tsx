@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { canAction } from '@/lib/permissions';
+import { Permission } from '@/components/permission';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAppSession } from '@/components/app-shell';
@@ -31,9 +33,9 @@ export default function NewTaskPage() {
   const [error, setError] = useState('');
 
   const loadUsers = useCallback(async () => {
-    if (!session) return;
+    if (!session || !canAction(session.user, 'TASKS', 'assign')) return;
     try {
-      const res = await apiRequest<{ data: User[] }>('/admin/users?limit=200', {
+      const res = await apiRequest<{ data: User[] }>('/auth/assignment-options?module=TASKS', {
         headers: { Authorization: `Bearer ${session.accessToken}` },
       });
       setUsers(res.data ?? []);
@@ -64,7 +66,7 @@ export default function NewTaskPage() {
           priority,
           dueAt: dueAt || undefined,
           leadId: leadId || undefined,
-          assigneeIds: assigneeIds.length ? assigneeIds : [session.user.id],
+          assigneeIds: canAction(session.user, 'TASKS', 'assign') && assigneeIds.length ? assigneeIds : undefined,
         }),
       });
       router.push(`/tasks/${task.id}`);
@@ -114,7 +116,7 @@ export default function NewTaskPage() {
           </div>
         </div>
 
-        <div className="content-card">
+        <Permission module="TASKS" action="assign"><div className="content-card">
           <div className="section-heading">Assignees</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
             {users.map(u => (
@@ -128,7 +130,7 @@ export default function NewTaskPage() {
               </label>
             ))}
           </div>
-        </div>
+        </div></Permission>
 
         <div className="form-actions">
           <Link href="/tasks" className="btn btn-secondary">Cancel</Link>

@@ -10,6 +10,7 @@ describe('TodayService', () => {
       fieldVisit: { findMany: jest.fn().mockResolvedValue([]) },
       taskReminder: { findMany: jest.fn().mockResolvedValue([]) },
       fieldSession: { findFirst: jest.fn().mockResolvedValue(null) },
+      reportingSchedule: { findUnique: jest.fn().mockResolvedValue(null) },
       ...overrides,
     };
     return { service: new TodayService(prisma as never), prisma };

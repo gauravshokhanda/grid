@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma, UserStatus } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { AuthenticatedUser } from '../auth/auth.types';
@@ -19,7 +19,7 @@ export class UsersService {
 
   async options() {
     const [roles, offices, members] = await Promise.all([
-      this.prisma.role.findMany({ select: { id: true, key: true, name: true }, orderBy: { name: 'asc' } }),
+      this.prisma.role.findMany({ where: { active: true }, select: { id: true, key: true, name: true }, orderBy: { name: 'asc' } }),
       this.prisma.office.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE }, select: { id: true, displayName: true }, orderBy: { displayName: 'asc' } }),
     ]);
@@ -37,6 +37,7 @@ export class UsersService {
   }
 
   async create(actor: AuthenticatedUser, dto: CreateUserDto) {
+    if (actor.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');
     const email = dto.email.trim().toLowerCase();
     const duplicate = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (duplicate) throw new ConflictException('A user with this email already exists.');
@@ -57,6 +58,7 @@ export class UsersService {
   }
 
   async update(actor: AuthenticatedUser, id: string, dto: UpdateUserDto) {
+    if (actor.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');
     const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true, status: true, role: { select: { key: true } } } });
     if (!existing) throw new NotFoundException('User was not found.');
     await this.validateAssignments(dto.roleId, dto.officeId, dto.managerId, id);
@@ -78,13 +80,15 @@ export class UsersService {
     if (dto.officeId !== undefined) data.office = dto.officeId ? { connect: { id: dto.officeId } } : { disconnect: true };
     if (dto.managerId !== undefined) data.manager = dto.managerId ? { connect: { id: dto.managerId } } : { disconnect: true };
     return this.prisma.$transaction(async (tx) => {
+      await this.protectAdmin(tx, id, dto.roleId, dto.status);
       const user = await tx.user.update({ where: { id }, data, select: userSelect });
-      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'USER_UPDATED', entityType: 'User', entityId: id, details: { changedFields: Object.keys(dto).filter((key) => key !== 'password') } } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'USER_UPDATED', entityType: 'User', entityId: id, details: { changedFields: Object.keys(dto).filter((key) => key !== 'password'), ...(dto.roleId ? { assignedRoleId: dto.roleId } : {}) } } });
       return user;
     }).catch((error) => this.rethrowUnique(error));
   }
 
   async setStatus(actor: AuthenticatedUser, id: string, status: UserStatus) {
+    if (actor.role.key !== 'ADMIN') throw new ForbiddenException('Admin access is required.');
     if (actor.id === id && status !== UserStatus.ACTIVE) throw new BadRequestException('You cannot deactivate your own account.');
     const existing = await this.prisma.user.findUnique({ where: { id }, include: { role: true } });
     if (!existing) throw new NotFoundException('User was not found.');
@@ -93,10 +97,23 @@ export class UsersService {
       if (activeAdmins <= 1) throw new BadRequestException('At least one active Admin account must remain.');
     }
     return this.prisma.$transaction(async (tx) => {
+      await this.protectAdmin(tx, id, undefined, status);
       const user = await tx.user.update({ where: { id }, data: { status }, select: userSelect });
       await tx.auditEvent.create({ data: { actorId: actor.id, action: status === UserStatus.ACTIVE ? 'USER_ACTIVATED' : 'USER_DEACTIVATED', entityType: 'User', entityId: id } });
       return user;
     });
+  }
+
+  private async protectAdmin(tx: Prisma.TransactionClient, id: string, roleId?: string, status?: UserStatus) {
+    // Serialize Admin membership changes, including concurrent demotions.
+    await tx.$queryRaw`SELECT id FROM Role WHERE \`key\` = 'ADMIN' FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id }, include: { role: true } });
+    const nextRole = roleId ? await tx.role.findUnique({ where: { id: roleId } }) : current?.role;
+    if (!nextRole || !nextRole.active && (roleId !== undefined || status === UserStatus.ACTIVE)) throw new BadRequestException('Select an active role.');
+    if (current?.role.key === 'ADMIN' && current.status === UserStatus.ACTIVE && (nextRole.key !== 'ADMIN' || status && status !== UserStatus.ACTIVE)) {
+      const remaining = await tx.user.count({ where: { id: { not: id }, status: UserStatus.ACTIVE, role: { key: 'ADMIN' } } });
+      if (!remaining) throw new BadRequestException('At least one active Admin account must remain.');
+    }
   }
 
   private rethrowUnique(error: unknown): never {
@@ -105,8 +122,8 @@ export class UsersService {
   }
 
   private async validateAssignments(roleId?: string, officeId?: string | null, managerId?: string | null, userId?: string) {
-    if (roleId && !await this.prisma.role.findUnique({ where: { id: roleId }, select: { id: true } })) {
-      throw new BadRequestException('Select an existing role.');
+    if (roleId && !await this.prisma.role.findUnique({ where: { id: roleId }, select: { id: true, active: true } }).then(role => role && role.active !== false)) {
+      throw new BadRequestException('Select an active role.');
     }
     if (officeId && !await this.prisma.office.findFirst({ where: { id: officeId, active: true }, select: { id: true } })) {
       throw new BadRequestException('Select an active office.');

@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { apiRequest } from '@/lib/api';
 
 type PlantType = { id: string; name: string; enabled: boolean };
 type Fuel = { id: string; name: string; unit: string; group: string; kgLpgPerUnit: string | null };
+type EquipmentOption = { id: string; name: string; category: string | null };
 type Owner = { id: string; displayName: string };
 
 type Contact = { name: string; designation: string; phone: string; email: string; isPrimary: boolean };
@@ -23,6 +25,8 @@ export default function NewIndustrialLeadPage() {
   const router = useRouter();
   const [plantTypes, setPlantTypes] = useState<PlantType[]>([]);
   const [fuels, setFuels] = useState<Fuel[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<EquipmentOption[]>([]);
+  const [equipmentJson, setEquipmentJson] = useState<string[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([emptyContact()]);
   const [error, setError] = useState('');
@@ -52,19 +56,24 @@ export default function NewIndustrialLeadPage() {
     if (!session) return;
     const headers = { Authorization: `Bearer ${session.accessToken}` };
     try {
-      const [ptRes, fuelRes, usersRes] = await Promise.all([
-        apiRequest<PlantType[]>('/admin/masters/plant-types', { headers }),
-        apiRequest<Fuel[]>('/admin/masters/fuels', { headers }),
-        apiRequest<{ data: Owner[] }>('/admin/users?limit=200', { headers }),
+      const [mastersRes, usersRes] = await Promise.all([
+        apiRequest<{ plantTypes: PlantType[]; fuels: Fuel[] }>('/leads/industrial/master-options', { headers }),
+        apiRequest<{ data: Owner[] }>('/auth/assignment-options?module=INDUSTRIAL_LEADS', { headers }).catch(() => ({ data: [] })),
       ]);
-      setPlantTypes(ptRes.filter(p => p.enabled));
-      setFuels(fuelRes);
+      setPlantTypes(mastersRes.plantTypes);
+      setFuels(mastersRes.fuels);
       setOwners(usersRes.data ?? []);
       setOwnerId(session.user.id);
     } catch { /* non-fatal */ }
   }, [session]);
 
   useEffect(() => { void loadOptions(); }, [loadOptions]);
+
+  useEffect(() => {
+    if (!session || !plantTypeId) { setEquipmentOptions([]); return; }
+    apiRequest<{ equipment: EquipmentOption[] }>(`/leads/industrial/master-options?plantTypeId=${encodeURIComponent(plantTypeId)}`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(result => setEquipmentOptions(result.equipment)).catch(() => setEquipmentOptions([]));
+  }, [session, plantTypeId]);
 
   // Auto-fill unit from selected fuel
   useEffect(() => {
@@ -98,6 +107,7 @@ export default function NewIndustrialLeadPage() {
       ...(remarks && { remarks: remarks.trim() }),
       ...(ownerId && { ownerId }),
       ...(plantTypeId && { plantTypeId }),
+      ...(equipmentJson.length > 0 && { equipmentJson }),
       ...(fuelId && { fuelId }),
       ...(plantMobility && { plantMobility }),
       ...(dailyMin && { dailyMin: parseFloat(dailyMin) }),
@@ -180,10 +190,10 @@ export default function NewIndustrialLeadPage() {
             </label>
             <label>
               Assigned to
-              <select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
+              <Permission module="INDUSTRIAL_LEADS" action="assign"><select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
                 <option value="">Self</option>
                 {owners.map(u => <option key={u.id} value={u.id}>{u.displayName}</option>)}
-              </select>
+              </select></Permission>
             </label>
             <label className="span-3">
               Remarks
@@ -237,7 +247,7 @@ export default function NewIndustrialLeadPage() {
           <div className="lead-form-fields">
             <label>
               Plant type
-              <select value={plantTypeId} onChange={e => setPlantTypeId(e.target.value)}>
+              <select value={plantTypeId} onChange={e => { setPlantTypeId(e.target.value); setEquipmentJson([]); }}>
                 <option value="">Select plant type…</option>
                 {plantTypes.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -247,6 +257,14 @@ export default function NewIndustrialLeadPage() {
               <select value={plantMobility} onChange={e => setPlantMobility(e.target.value)}>
                 {MOBILITY.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
+            </label>
+            <label>
+              Equipment
+              <select disabled={!plantTypeId} value="" onChange={e => { if (e.target.value) setEquipmentJson(prev => [...prev, equipmentOptions.find(item => item.id === e.target.value)!.name]); }}>
+                <option value="">{plantTypeId ? 'Select equipment…' : 'Select plant type first'}</option>
+                {equipmentOptions.filter(item => !equipmentJson.includes(item.name)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+              {equipmentJson.length > 0 && <span>{equipmentJson.map((name, index) => <span key={`${name}-${index}`}>{name} <button type="button" className="text-button" onClick={() => setEquipmentJson(prev => prev.filter((_, i) => i !== index))}>Remove</button>{index < equipmentJson.length - 1 ? ', ' : ''}</span>)}</span>}
             </label>
             <label>
               Current fuel

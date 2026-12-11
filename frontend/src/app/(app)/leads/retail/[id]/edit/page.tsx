@@ -1,4 +1,6 @@
 'use client';
+import { canAction } from '@/lib/permissions';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -56,9 +58,9 @@ export default function EditRetailLeadPage() {
         }>(`/leads/retail/${id}`, {
           headers: { Authorization: `Bearer ${session.accessToken}` },
         }),
-        apiRequest<{ data: Owner[] }>('/admin/users?limit=200', {
+        canAction(session.user, 'RETAIL_LEADS', 'assign') ? apiRequest<{ data: Owner[] }>('/auth/assignment-options?module=RETAIL_LEADS', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
-        }),
+        }) : Promise.resolve({ data: [] }),
       ]);
 
       setOwners(usersRes.data ?? []);
@@ -124,7 +126,7 @@ export default function EditRetailLeadPage() {
           address: address.trim() || null,
           source: source || null,
           remarks: remarks.trim() || null,
-          ownerId: ownerId || null,
+          ownerId: canAction(session.user, 'RETAIL_LEADS', 'assign') ? ownerId || null : undefined,
           businessType: businessType || null,
           vendorName: vendorName.trim() || null,
           cylinders: cylLines
@@ -206,9 +208,9 @@ export default function EditRetailLeadPage() {
             </div>
             <div className="field-group">
               <label>Owner</label>
-              <select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
+              <Permission module="RETAIL_LEADS" action="assign"><select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
                 {owners.map(o => <option key={o.id} value={o.id}>{o.displayName}</option>)}
-              </select>
+              </select></Permission>
             </div>
           </div>
         </div>

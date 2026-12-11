@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -104,7 +105,7 @@ export default function TasksPage() {
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Link href="/tasks/kanban" className="btn btn-secondary">Kanban</Link>
           <Link href="/tasks/calendar" className="btn btn-secondary">Calendar</Link>
-          <Link href="/tasks/new" className="btn btn-primary">+ New Task</Link>
+          <Permission module="TASKS" action="create"><Link href="/tasks/new" className="btn btn-primary">+ New Task</Link></Permission>
         </div>
       </div>
 

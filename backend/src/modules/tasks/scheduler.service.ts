@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma.service';
+import { createTaskReminderIfMissing } from './reminder-scheduling';
 
 @Injectable()
 export class SchedulerService {
@@ -39,21 +40,22 @@ export class SchedulerService {
       try {
         await this.dispatch(reminder);
 
-        const updates: any = { sentAt: now, claimedAt: null, errorMsg: null };
         // Schedule next occurrence if recurring
         if (reminder.recurDays) {
           const nextAt = new Date(now.getTime() + reminder.recurDays * 86_400_000);
-          await this.prisma.taskReminder.create({
-            data: {
+          await this.prisma.$transaction(async tx => {
+            await createTaskReminderIfMissing(tx, {
               taskId: reminder.taskId,
               remindAt: nextAt,
               channel: reminder.channel,
               recipientId: reminder.recipientId,
               recurDays: reminder.recurDays,
-            },
+            });
+            await tx.taskReminder.update({ where: { id: reminder.id }, data: { sentAt: now, claimedAt: null, errorMsg: null } });
           });
+        } else {
+          await this.prisma.taskReminder.update({ where: { id: reminder.id }, data: { sentAt: now, claimedAt: null, errorMsg: null } });
         }
-        await this.prisma.taskReminder.update({ where: { id: reminder.id }, data: updates });
       } catch (err: any) {
         this.logger.warn(`Reminder ${reminder.id} dispatch failed: ${err?.message}`);
         await this.prisma.taskReminder.update({

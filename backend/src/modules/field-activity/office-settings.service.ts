@@ -8,8 +8,8 @@ import { SaveOfficeDto, SaveReportingScheduleDto } from './office-settings.dto';
 export class OfficeSettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listOffices() {
-    return this.prisma.office.findMany({ include: { _count: { select: { users: true } } }, orderBy: { name: 'asc' } });
+  listOffices(q?: string) {
+    return this.prisma.office.findMany({ where: q?.trim() ? { OR: [{ name: { contains: q.trim() } }, { address: { contains: q.trim() } }] } : {}, include: { _count: { select: { users: true } } }, orderBy: { name: 'asc' } });
   }
 
   async createOffice(actor: AuthenticatedUser, dto: SaveOfficeDto) {
@@ -41,6 +41,7 @@ export class OfficeSettingsService {
   }
 
   async saveReportingSchedule(actor: AuthenticatedUser, userId: string, dto: SaveReportingScheduleDto) {
+    if (dto.timezone !== undefined && dto.timezone !== 'Asia/Kolkata') throw new BadRequestException('Reporting timezone must be Asia/Kolkata.');
     if (!await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } })) throw new NotFoundException('Member was not found.');
     return this.write(async (tx) => {
       const schedule = await tx.reportingSchedule.upsert({ where: { userId }, create: { userId, ...dto, timezone: dto.timezone ?? 'Asia/Kolkata', graceMinutes: dto.graceMinutes ?? 30 }, update: dto });

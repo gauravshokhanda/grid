@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -120,7 +121,7 @@ export default function RetailLeadsPage() {
           <div className="eyebrow">Leads</div>
           <h1>Retail Business Leads</h1>
         </div>
-        <Link href="/leads/retail/new" className="btn btn-primary">+ New Lead</Link>
+        <Permission module="RETAIL_LEADS" action="create"><Link href="/leads/retail/new" className="btn btn-primary">+ New Lead</Link></Permission>
       </div>
 
       <div className="leads-filters">

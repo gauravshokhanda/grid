@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -143,6 +144,17 @@ export default function TaskDetailPage() {
     void load();
   }
 
+  async function downloadAttachment(attachment: Attachment) {
+    if (!session) return;
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1'}/tasks/attachments/${attachment.id}/download`, { headers: { Authorization: `Bearer ${session.accessToken}` } });
+      if (!response.ok) throw new Error('Attachment download is not permitted or the file is unavailable.');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a'); link.href = url; link.download = attachment.fileName; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Download failed.'); }
+  }
+
   if (loading) return <div className="page-content"><div className="loading-state">Loading…</div></div>;
   if (!task) return <div className="page-content"><div className="error-message">{error || 'Task not found'}</div></div>;
 
@@ -159,7 +171,7 @@ export default function TaskDetailPage() {
             <span className={`priority-badge ${PRIORITY_COLORS[task.priority]}`}>{task.priority}</span>
           </div>
         </div>
-        <Link href={`/tasks/${id}/edit`} className="btn btn-secondary">Edit</Link>
+        <Permission module="TASKS" action="edit"><Link href={`/tasks/${id}/edit`} className="btn btn-secondary">Edit</Link></Permission>
       </div>
 
       {error && <div className="error-message">{error}</div>}
@@ -205,7 +217,7 @@ export default function TaskDetailPage() {
                 </div>
               ))}
             </div>
-            <form onSubmit={submitComment} style={{ display: 'flex', gap: '0.5rem' }}>
+            <Permission module="TASKS" action="comment"><form onSubmit={submitComment} style={{ display: 'flex', gap: '0.5rem' }}>
               <textarea
                 rows={2} value={commentText} onChange={e => setCommentText(e.target.value)}
                 placeholder="Add a comment…" style={{ flex: 1 }}
@@ -213,7 +225,7 @@ export default function TaskDetailPage() {
               <button type="submit" className="btn btn-primary" disabled={commentBusy || !commentText.trim()}>
                 {commentBusy ? '…' : 'Post'}
               </button>
-            </form>
+            </form></Permission>
           </div>
 
           {/* Attachments */}
@@ -223,23 +235,18 @@ export default function TaskDetailPage() {
               {attachments.length === 0 && <p style={{ color: 'var(--muted)', margin: 0 }}>No attachments.</p>}
               {attachments.map(a => (
                 <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
-                  <a
-                    href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1'}/tasks/attachments/${a.id}/download`}
-                    target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}
-                  >
-                    {a.fileName}
-                  </a>
+                  <span>{a.fileName} <Permission module="TASKS" action="download"><button type="button" className="text-button" onClick={() => void downloadAttachment(a)}>Download</button></Permission></span>
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                     <span style={{ color: 'var(--muted)' }}>{Math.round(Number(a.sizeBytes) / 1024)} KB</span>
-                    <button type="button" className="btn-icon-remove" onClick={() => deleteAttachment(a.id)} title="Remove">×</button>
+                    <Permission module="TASKS" action="attachment"><button type="button" className="btn-icon-remove" onClick={() => deleteAttachment(a.id)} title="Remove">×</button></Permission>
                   </div>
                 </div>
               ))}
             </div>
             <input ref={fileRef} type="file" onChange={uploadFile} style={{ display: 'none' }} />
-            <button type="button" className="btn btn-secondary" disabled={uploadBusy} onClick={() => fileRef.current?.click()}>
+            <Permission module="TASKS" action="attachment"><button type="button" className="btn btn-secondary" disabled={uploadBusy} onClick={() => fileRef.current?.click()}>
               {uploadBusy ? 'Uploading…' : '+ Attach file'}
-            </button>
+            </button></Permission>
           </div>
 
           {/* Activity */}
@@ -263,7 +270,7 @@ export default function TaskDetailPage() {
             <div className="section-heading">Status</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {STATUS_OPTS.map(opt => (
-                <button
+                <Permission module="TASKS" action="status"><button
                   key={opt.value}
                   type="button"
                   className={`btn ${task.status === opt.value ? 'btn-primary' : 'btn-secondary'}`}
@@ -272,7 +279,7 @@ export default function TaskDetailPage() {
                   disabled={statusBusy || task.status === opt.value}
                 >
                   {opt.label}
-                </button>
+                </button></Permission>
               ))}
             </div>
           </div>

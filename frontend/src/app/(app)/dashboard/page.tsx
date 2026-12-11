@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
 import { apiRequest } from '@/lib/api';
+import { canAction } from '@/lib/permissions';
+import { Permission } from '@/components/permission';
 import styles from './dashboard.module.css';
 
 type DateRange = { from: string; to: string; label: string; preset: string; previousFrom: string; previousTo: string };
@@ -186,7 +188,7 @@ function DashboardPage() {
   }, [session, applied, refreshKey]);
 
   const isAdmin = session?.user.role.key === 'ADMIN';
-  const canAccessPage = (pageKey: string) => Boolean(isAdmin || session?.user.permissions.some((permission) => permission.pageKey === pageKey && permission.accessLevel > 0));
+  const canAccessPage = (pageKey: string) => canAction(session?.user, pageKey);
   const canAccessFollowUps = ['INDUSTRIAL_LEADS', 'RETAIL_LEADS', 'TEAAS_LEADS'].some(canAccessPage);
   const isTeamView = data?.scope === 'ORGANIZATION' || data?.scope === 'TEAM';
   const pipelineRows = useMemo(() => [...(data?.leads.pipeline ?? [])].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)), [data]);
@@ -206,6 +208,16 @@ function DashboardPage() {
 
   const openStage = (row: PipelineRow) => `${LEAD_ROUTES[row.leadType]}?stage=${encodeURIComponent(row.stage)}`;
 
+  async function exportCsv() {
+    if (!session) return;
+    const params = new URLSearchParams({ range: applied.range });
+    if (applied.range === 'custom') { params.set('from', applied.from); params.set('to', applied.to); }
+    try {
+      const result = await apiRequest<DashboardData>(`/dashboard/export?${params}`, { headers: { Authorization: `Bearer ${session.accessToken}` } });
+      downloadCsv(result, Boolean(isAdmin));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Export failed.'); }
+  }
+
   return <main className={styles.dashboard}>
     <header className={styles.hero}>
       <div className={styles.heroTop}>
@@ -224,7 +236,7 @@ function DashboardPage() {
             <label><span className={styles.visuallyHidden}>To date</span><input type="date" value={customTo} max={todayIst} onChange={(event) => setCustomTo(event.target.value)}/></label>
             <button type="button" className={styles.buttonPrimary} onClick={applyCustomRange}>Apply</button>
           </div>}
-          <button type="button" className={styles.button} onClick={() => data && downloadCsv(data, Boolean(isAdmin))} disabled={!data}>Download CSV</button>
+          <Permission module="DASHBOARD" action="export"><button type="button" className={styles.button} onClick={() => void exportCsv()} disabled={!data}>Download CSV</button></Permission>
           <button type="button" className={styles.button} onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}>Refresh</button>
         </div>
       </div>

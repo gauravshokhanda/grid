@@ -59,3 +59,13 @@ export class CreatePlantEquipmentMappingDto {
   @IsString() @MinLength(1) @MaxLength(30) equipmentId!: string;
   @IsOptional() @IsInt() @Min(0) @Max(100000) sortOrder?: number;
 }
+
+export class CreateIndustryEquipmentMappingDto {
+  @IsString() @MinLength(1) @MaxLength(30) industryTypeId!: string;
+  @IsString() @MinLength(1) @MaxLength(30) equipmentId!: string;
+  @IsOptional() @IsInt() @Min(0) @Max(100000) sortOrder?: number;
+}
+export class UpdateMasterMappingDto {
+  @IsOptional() @IsInt() @Min(0) @Max(100000) sortOrder?: number;
+  @IsOptional() @IsBoolean() active?: boolean;
+}

@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -8,13 +9,16 @@ import { apiRequest } from '@/lib/api';
 
 type Owner = { id: string; displayName: string };
 type IndustryType = { id: string; name: string };
+type EquipmentOption = { id: string; name: string; category: string | null };
 type Contact = { name: string; designation: string; phone: string; email: string; isPrimary: boolean };
 
 const EQ_TYPES = ['Boiler', 'Thermic fluid heater', 'Hot water generator', 'Hot air generator', 'Others'] as const;
 type EqType = typeof EQ_TYPES[number];
 
 type EquipmentLine = {
-  type: EqType;
+  type: string;
+  equipmentId?: string;
+  equipmentName?: string;
   steam: string; // Boiler: kg/hr
   kcal: string;  // Non-boiler: kcal/hr
   hrsPerDay: string;
@@ -38,6 +42,7 @@ export default function NewTeaasLeadPage() {
   const router = useRouter();
   const [owners, setOwners] = useState<Owner[]>([]);
   const [industryTypes, setIndustryTypes] = useState<IndustryType[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<EquipmentOption[]>([]);
   const [equipment, setEquipment] = useState<EquipmentLine[]>([emptyEquipment()]);
   const [contacts, setContacts] = useState<Contact[]>([emptyContact()]);
   const [error, setError] = useState('');
@@ -67,9 +72,9 @@ export default function NewTeaasLeadPage() {
     if (!session) return;
     try {
       const [usersRes, industryRes] = await Promise.all([
-        apiRequest<{ data: Owner[] }>('/admin/users?limit=200', {
+        apiRequest<{ data: Owner[] }>('/auth/assignment-options?module=TEAAS_LEADS', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
-        }),
+        }).catch(() => ({ data: [] })),
         apiRequest<IndustryType[]>('/leads/teaas/industry-types', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
         }),
@@ -82,8 +87,19 @@ export default function NewTeaasLeadPage() {
 
   useEffect(() => { void loadOptions(); }, [loadOptions]);
 
+  useEffect(() => {
+    if (!session || !industryTypeId) { setEquipmentOptions([]); return; }
+    apiRequest<EquipmentOption[]>(`/leads/teaas/industry-types?industryTypeId=${encodeURIComponent(industryTypeId)}`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(setEquipmentOptions).catch(() => setEquipmentOptions([]));
+  }, [session, industryTypeId]);
+
   function updateEq(index: number, field: keyof EquipmentLine, value: string) {
     setEquipment(prev => prev.map((e, i) => i === index ? { ...e, [field]: value } : e));
+  }
+  function updateEquipmentType(index: number, label: string) {
+    const option = equipmentOptions.find(item => item.name === label);
+    const boiler = label === 'Boiler' || Boolean(option?.category?.toLowerCase().includes('boiler'));
+    setEquipment(prev => prev.map((e, i) => i === index ? { ...e, type: boiler ? 'Boiler' : label, equipmentId: option?.id, equipmentName: label } : e));
   }
   function addEq() { setEquipment(prev => [...prev, emptyEquipment()]); }
   function removeEq(index: number) { setEquipment(prev => prev.filter((_, i) => i !== index)); }
@@ -104,6 +120,8 @@ export default function NewTeaasLeadPage() {
         .filter(eq => eq.hrsPerDay && eq.dpm)
         .map(eq => ({
           type: eq.type,
+          ...(eq.equipmentId && { equipmentId: eq.equipmentId }),
+          ...(eq.equipmentName && { equipmentName: eq.equipmentName }),
           steam: eq.steam ? parseFloat(eq.steam) : undefined,
           kcal: eq.kcal ? parseFloat(eq.kcal) : undefined,
           hrsPerDay: parseFloat(eq.hrsPerDay),
@@ -194,9 +212,9 @@ export default function NewTeaasLeadPage() {
             </div>
             <div className="field-group">
               <label>Owner</label>
-              <select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
+              <Permission module="TEAAS_LEADS" action="assign"><select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
                 {owners.map(o => <option key={o.id} value={o.id}>{o.displayName}</option>)}
-              </select>
+              </select></Permission>
             </div>
             <div className="field-group field-group--full">
               <label>Address</label>
@@ -215,8 +233,8 @@ export default function NewTeaasLeadPage() {
               <div className="lead-form-fields">
                 <div className="field-group">
                   <label>Equipment type *</label>
-                  <select value={eq.type} onChange={e => updateEq(i, 'type', e.target.value)}>
-                    {EQ_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  <select value={eq.equipmentName || eq.type} onChange={e => updateEquipmentType(i, e.target.value)}>
+                    {[...new Set([...EQ_TYPES, ...equipmentOptions.map(option => option.name)])].map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 {eq.type === 'Boiler' ? (

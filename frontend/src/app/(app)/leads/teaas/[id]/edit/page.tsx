@@ -1,4 +1,6 @@
 'use client';
+import { canAction } from '@/lib/permissions';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -7,14 +9,17 @@ import { useAppSession } from '@/components/app-shell';
 import { apiRequest } from '@/lib/api';
 
 type Owner = { id: string; displayName: string };
-type IndustryType = { id: string; name: string };
+type IndustryType = { id: string; name: string; active?: boolean };
+type EquipmentOption = { id: string; name: string; category: string | null };
 type Contact = { name: string; designation: string; phone: string; email: string; isPrimary: boolean };
 
 const EQ_TYPES = ['Boiler', 'Thermic fluid heater', 'Hot water generator', 'Hot air generator', 'Others'] as const;
 type EqType = typeof EQ_TYPES[number];
 
 type EquipmentLine = {
-  type: EqType;
+  type: string;
+  equipmentId?: string;
+  equipmentName?: string;
   steam: string;
   kcal: string;
   hrsPerDay: string;
@@ -26,11 +31,13 @@ const BIO_TYPES = ['Rice husk', 'Wood chips', 'Briquettes', 'Pellets', 'Other bi
 const TENURE_OPTIONS = [5, 7, 10, 15];
 const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Jammu & Kashmir','Ladakh','Puducherry','Chandigarh','Dadra & Nagar Haveli','Lakshadweep','Andaman & Nicobar'];
 
-type RawEqLine = { type: string; steam?: number; kcal?: number; hrsPerDay: number; dpm: number };
+type RawEqLine = { type: string; equipmentId?: string; equipmentName?: string; steam?: number; kcal?: number; hrsPerDay: number; dpm: number };
 
 function toEqLine(raw: RawEqLine): EquipmentLine {
   return {
-    type: EQ_TYPES.includes(raw.type as EqType) ? raw.type as EqType : 'Others',
+    type: raw.type,
+    equipmentId: raw.equipmentId,
+    equipmentName: raw.equipmentName ?? (EQ_TYPES.includes(raw.type as EqType) ? undefined : raw.type),
     steam: raw.steam != null ? String(raw.steam) : '',
     kcal: raw.kcal != null ? String(raw.kcal) : '',
     hrsPerDay: String(raw.hrsPerDay),
@@ -51,6 +58,7 @@ export default function EditTeaasLeadPage() {
   const router = useRouter();
   const [owners, setOwners] = useState<Owner[]>([]);
   const [industryTypes, setIndustryTypes] = useState<IndustryType[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<EquipmentOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,19 +90,23 @@ export default function EditTeaasLeadPage() {
     setLoading(true);
     try {
       const [lead, usersRes, industryRes] = await Promise.all([
-        apiRequest<{ companyName: string; city: string | null; state: string | null; address: string | null; source: string | null; remarks: string | null; ownerId: string | null; contacts: Array<{ name: string; designation: string | null; phone: string | null; email: string | null; isPrimary: boolean }>; teaas: { industryTypeId?: string | null; industryType?: { id: string } | null; equipmentJson: RawEqLine[] | null; currentFuelType: string | null; currentFuelQty: string | null; currentFuelUnit: string | null; currentFuelPrice: string | null; currentFuelBill: string | null; tariffSteam: string | null; tariffKcal: string | null; suppliesGas: boolean; suppliesBio: boolean; bioType: string | null; tenureMonths: number | null } | null }>(`/leads/teaas/${id}`, {
+        apiRequest<{ companyName: string; city: string | null; state: string | null; address: string | null; source: string | null; remarks: string | null; ownerId: string | null; owner?: Owner | null; contacts: Array<{ name: string; designation: string | null; phone: string | null; email: string | null; isPrimary: boolean }>; teaas: { industryTypeId?: string | null; industryType?: IndustryType | null; equipmentJson: RawEqLine[] | null; currentFuelType: string | null; currentFuelQty: string | null; currentFuelUnit: string | null; currentFuelPrice: string | null; currentFuelBill: string | null; tariffSteam: string | null; tariffKcal: string | null; suppliesGas: boolean; suppliesBio: boolean; bioType: string | null; tenureMonths: number | null } | null }>(`/leads/teaas/${id}`, {
           headers: { Authorization: `Bearer ${session.accessToken}` },
         }),
-        apiRequest<{ data: Owner[] }>('/admin/users?limit=200', {
+        apiRequest<{ data: Owner[] }>('/auth/assignment-options?module=TEAAS_LEADS', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
-        }),
+        }).catch(() => ({ data: [] })),
         apiRequest<IndustryType[]>('/leads/teaas/industry-types', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
         }),
       ]);
 
-      setOwners(usersRes.data ?? []);
-      setIndustryTypes(Array.isArray(industryRes) ? industryRes : []);
+      const currentOwner = lead.owner;
+      const ownerRows = usersRes.data ?? [];
+      setOwners(currentOwner && !ownerRows.some((owner) => owner.id === currentOwner.id) ? [...ownerRows, currentOwner] : ownerRows);
+      const activeIndustries = Array.isArray(industryRes) ? industryRes : [];
+      const historicalIndustry = lead.teaas?.industryType;
+      setIndustryTypes(historicalIndustry && !historicalIndustry.active && !activeIndustries.some((item) => item.id === historicalIndustry.id) ? [...activeIndustries, historicalIndustry] : activeIndustries);
 
       setCompanyName(lead.companyName);
       setCity(lead.city ?? '');
@@ -126,8 +138,25 @@ export default function EditTeaasLeadPage() {
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 
+  useEffect(() => {
+    if (!session || !industryTypeId) { setEquipmentOptions([]); return; }
+    apiRequest<EquipmentOption[]>(`/leads/teaas/industry-types?industryTypeId=${encodeURIComponent(industryTypeId)}`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(setEquipmentOptions).catch(() => setEquipmentOptions([]));
+  }, [session, industryTypeId]);
+
+  useEffect(() => {
+    if (!session || !industryTypeId) { setEquipmentOptions([]); return; }
+    apiRequest<EquipmentOption[]>(`/leads/teaas/industry-types?industryTypeId=${encodeURIComponent(industryTypeId)}`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(setEquipmentOptions).catch(() => setEquipmentOptions([]));
+  }, [session, industryTypeId]);
+
   function updateEq(index: number, field: keyof EquipmentLine, value: string) {
     setEquipment(prev => prev.map((e, i) => i === index ? { ...e, [field]: value } : e));
+  }
+  function updateEquipmentType(index: number, label: string) {
+    const option = equipmentOptions.find(item => item.name === label);
+    const boiler = label === 'Boiler' || Boolean(option?.category?.toLowerCase().includes('boiler'));
+    setEquipment(prev => prev.map((e, i) => i === index ? { ...e, type: boiler ? 'Boiler' : label, equipmentId: option?.id, equipmentName: label } : e));
   }
   function addEq() { setEquipment(prev => [...prev, emptyEquipment()]); }
   function removeEq(index: number) { setEquipment(prev => prev.filter((_, i) => i !== index)); }
@@ -148,6 +177,8 @@ export default function EditTeaasLeadPage() {
         .filter(eq => eq.hrsPerDay && eq.dpm)
         .map(eq => ({
           type: eq.type,
+          ...(eq.equipmentId && { equipmentId: eq.equipmentId }),
+          ...(eq.equipmentName && { equipmentName: eq.equipmentName }),
           steam: eq.steam ? parseFloat(eq.steam) : undefined,
           kcal: eq.kcal ? parseFloat(eq.kcal) : undefined,
           hrsPerDay: parseFloat(eq.hrsPerDay),
@@ -164,7 +195,7 @@ export default function EditTeaasLeadPage() {
           address: address.trim() || null,
           source: source || null,
           remarks: remarks.trim() || null,
-          ownerId: ownerId || null,
+          ownerId: canAction(session.user, 'TEAAS_LEADS', 'assign') ? ownerId || null : undefined,
           industryTypeId: industryTypeId || null,
           equipment: equipmentPayload,
           currentFuelType: currentFuelType.trim() || null,
@@ -215,7 +246,7 @@ export default function EditTeaasLeadPage() {
               <label>Industry</label>
               <select value={industryTypeId} onChange={e => setIndustryTypeId(e.target.value)}>
                 <option value="">Select industry…</option>
-                {industryTypes.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
+                {industryTypes.map(it => <option key={it.id} value={it.id} disabled={it.active === false}>{it.name}{it.active === false ? ' (Inactive — historical)' : ''}</option>)}
               </select>
             </div>
             <div className="field-group">
@@ -238,9 +269,9 @@ export default function EditTeaasLeadPage() {
             </div>
             <div className="field-group">
               <label>Owner</label>
-              <select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
+              <Permission module="TEAAS_LEADS" action="assign"><select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
                 {owners.map(o => <option key={o.id} value={o.id}>{o.displayName}</option>)}
-              </select>
+              </select></Permission>
             </div>
             <div className="field-group field-group--full">
               <label>Address</label>
@@ -256,8 +287,8 @@ export default function EditTeaasLeadPage() {
               <div className="lead-form-fields">
                 <div className="field-group">
                   <label>Equipment type</label>
-                  <select value={eq.type} onChange={e => updateEq(i, 'type', e.target.value)}>
-                    {EQ_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  <select value={eq.equipmentName || eq.type} onChange={e => updateEquipmentType(i, e.target.value)}>
+                    {[...new Set([...EQ_TYPES, ...equipmentOptions.map(option => option.name), ...equipment.map(line => line.type)])].map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 {eq.type === 'Boiler' ? (

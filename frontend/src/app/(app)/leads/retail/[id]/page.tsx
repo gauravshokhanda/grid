@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -211,7 +212,7 @@ export default function RetailLeadDetailPage() {
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
           <span className={`stage-badge ${STAGE_COLORS[lead.stage]}`}>{STAGE_LABELS[lead.stage]}</span>
           {isAdmin && (
-            <button className="btn btn-danger-ghost" onClick={deleteLead}>Delete</button>
+            <Permission module="RETAIL_LEADS" action="delete"><button className="btn btn-danger-ghost" onClick={deleteLead}>Delete</button></Permission>
           )}
         </div>
       </div>
@@ -240,9 +241,9 @@ export default function RetailLeadDetailPage() {
               style={{ flex: 1, minWidth: '200px' }}
             />
             {nextStages.map(s => (
-              <button key={s} className="btn btn-secondary" disabled={stageBusy} onClick={() => changeStage(s)}>
+              <Permission module="RETAIL_LEADS" action="stage"><button key={s} className="btn btn-secondary" disabled={stageBusy} onClick={() => changeStage(s)}>
                 → {STAGE_LABELS[s]}
-              </button>
+              </button></Permission>
             ))}
           </div>
         )}
@@ -333,9 +334,9 @@ export default function RetailLeadDetailPage() {
           <div className="content-card">
             <div className="section-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Score & Deal Value</span>
-              <button className="btn btn-secondary btn-sm" disabled={calcBusy} onClick={runCalculation}>
+              <Permission module="RETAIL_LEADS" action="calculate"><button className="btn btn-secondary btn-sm" disabled={calcBusy} onClick={runCalculation}>
                 {calcBusy ? 'Calculating…' : 'Recalculate'}
-              </button>
+              </button></Permission>
             </div>
             {latestCalc ? (
               <div className="calc-grid">
@@ -400,7 +401,7 @@ export default function RetailLeadDetailPage() {
           {/* Notes */}
           <div className="content-card">
             <div className="section-heading">Notes</div>
-            <form onSubmit={addNote} style={{ marginBottom: '1rem' }}>
+            <Permission module="RETAIL_LEADS" action="note"><form onSubmit={addNote} style={{ marginBottom: '1rem' }}>
               <textarea
                 rows={2}
                 className="note-input"
@@ -413,7 +414,7 @@ export default function RetailLeadDetailPage() {
               <button type="submit" className="btn btn-secondary btn-sm" disabled={noteBusy || !noteBody.trim()}>
                 {noteBusy ? 'Saving…' : 'Add Note'}
               </button>
-            </form>
+            </form></Permission>
             {lead.notes.map(n => (
               <div key={n.id} className="note-item">
                 <div className="note-body">{n.body}</div>

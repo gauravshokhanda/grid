@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
@@ -65,7 +66,7 @@ export default function TrashPage() {
       {loading && !result && <p className="empty-state" role="status">Loading Trash…</p>}
       {!loading && !error && result?.data.length === 0 && <p className="empty-state">Trash is empty for these filters.</p>}
       {!!result?.data.length && <div className="table-scroll"><table className="user-table"><thead><tr><th>Record</th><th>Type</th><th>Status</th><th>Deleted</th><th>Deleted by</th><th>Actions</th></tr></thead><tbody>
-        {result.data.map(row => <tr key={row.id}><td>{row.record?.label ?? row.entityId}<small>{row.entityId}</small></td><td>{row.record?.recordType ?? row.entityType}</td><td>{row.record?.status ?? '—'}</td><td>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(row.deletedAt))}</td><td>{row.deletedByName}</td><td><div className="form-actions"><button type="button" disabled={busyId === row.id} onClick={() => void restore(row)}>Restore</button>{isAdmin && <button type="button" className="danger-button" disabled={busyId === row.id} onClick={() => void permanentlyDelete(row)}>Delete permanently</button>}</div></td></tr>)}
+        {result.data.map(row => <tr key={row.id}><td>{row.record?.label ?? row.entityId}<small>{row.entityId}</small></td><td>{row.record?.recordType ?? row.entityType}</td><td>{row.record?.status ?? '—'}</td><td>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(row.deletedAt))}</td><td>{row.deletedByName}</td><td><div className="form-actions"><Permission module="TRASH" action="restore"><button type="button" disabled={busyId === row.id} onClick={() => void restore(row)}>Restore</button></Permission>{isAdmin && <button type="button" className="danger-button" disabled={busyId === row.id} onClick={() => void permanentlyDelete(row)}>Delete permanently</button>}</div></td></tr>)}
       </tbody></table></div>}
       <div className="form-actions" style={{ justifyContent: 'space-between', marginTop: 14 }}><span>Page {result?.pagination.page ?? page}</span><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>Previous</button><button type="button" disabled={loading || !result?.pagination.hasMore} onClick={() => setPage(value => value + 1)}>Next</button></div>
     </section>

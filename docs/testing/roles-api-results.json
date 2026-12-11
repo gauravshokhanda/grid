@@ -1,0 +1,204 @@
+{
+  "base": "http://127.0.0.1:5000/api/v1",
+  "executedAt": "2026-12-11T19:23:52.831Z",
+  "results": [
+    {
+      "name": "Unauthenticated role access denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Admin creates custom role",
+      "status": "Pass"
+    },
+    {
+      "name": "Duplicate role name rejected",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role duplicates grants",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role assigned to synthetic user 0",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role assigned to synthetic user 1",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role assigned to synthetic user 2",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role cannot manage roles",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role cannot assign itself Admin",
+      "status": "Pass"
+    },
+    {
+      "name": "View-only create denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Assignment selector requires Assign",
+      "status": "Pass"
+    },
+    {
+      "name": "Save OWN scope",
+      "status": "Pass"
+    },
+    {
+      "name": "OWN task list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "OWN lead list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "OWN kanban visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "OWN calendar visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "OWN direct record access",
+      "status": "Pass"
+    },
+    {
+      "name": "Save TEAM scope",
+      "status": "Pass"
+    },
+    {
+      "name": "TEAM task list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "TEAM lead list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "TEAM kanban visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "TEAM calendar visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "TEAM direct record access",
+      "status": "Pass"
+    },
+    {
+      "name": "Save ALL scope",
+      "status": "Pass"
+    },
+    {
+      "name": "ALL task list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "ALL lead list visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "ALL kanban visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "ALL calendar visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "ALL direct record access",
+      "status": "Pass"
+    },
+    {
+      "name": "Assignment selector returns only own ID and name",
+      "status": "Pass"
+    },
+    {
+      "name": "Out-of-scope task mutation denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Out-of-scope assignment denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Out-of-scope reminder recipient denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Linking inaccessible lead denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Granted create succeeds with default self assignment",
+      "status": "Pass"
+    },
+    {
+      "name": "Follow-up completion cannot exceed own visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "Task completion cannot bypass follow-up visibility",
+      "status": "Pass"
+    },
+    {
+      "name": "Protected configuration grant rejected",
+      "status": "Pass"
+    },
+    {
+      "name": "Unknown action rejected",
+      "status": "Pass"
+    },
+    {
+      "name": "System Admin cannot be deactivated or edited",
+      "status": "Pass"
+    },
+    {
+      "name": "Protected endpoint /leads/pricing-parameters",
+      "status": "Pass"
+    },
+    {
+      "name": "Protected endpoint /field-activity/admin/report.xlsx",
+      "status": "Pass"
+    },
+    {
+      "name": "Protected endpoint /admin/offices",
+      "status": "Pass"
+    },
+    {
+      "name": "Protected endpoint /admin/system-activity",
+      "status": "Pass"
+    },
+    {
+      "name": "Grant revocation affects existing access token",
+      "status": "Pass"
+    },
+    {
+      "name": "Role deactivation affects existing session",
+      "status": "Pass"
+    },
+    {
+      "name": "Inactive role assignment rejected",
+      "status": "Pass"
+    },
+    {
+      "name": "Role reactivation restores current grants",
+      "status": "Pass"
+    },
+    {
+      "name": "Role mutations have audit evidence",
+      "status": "Pass"
+    }
+  ],
+  "passed": 49,
+  "failed": 0
+}

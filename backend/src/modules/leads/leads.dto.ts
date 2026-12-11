@@ -1,6 +1,6 @@
-import { LeadStage } from '@prisma/client';
+import { LeadStage, LeadType } from '@prisma/client';
 import {
-  IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString,
   Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -102,16 +102,30 @@ export class AddNoteDto {
 }
 
 export class AddPricingParameterDto {
-  @IsString() effectiveFrom!: string;
-  @IsOptional() @IsString() effectiveTo?: string;
-  @IsNumber() @Min(0) lpgPricePerKg!: number;
-  @IsOptional() @IsNumber() @Min(0) netOffPerKg?: number;
-  @IsOptional() @IsNumber() @Min(0) transportPerKg?: number;
-  @IsOptional() @IsNumber() @Min(0) maintenancePercent?: number;
-  @IsOptional() @IsNumber() @Min(0) preHeatPerUnit?: number;
-  @IsOptional() @IsNumber() @Min(0) lpgCo2KgPerKg?: number;
-  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+  @IsString() @MinLength(10) @MaxLength(10) effectiveFrom!: string;
+  @IsOptional() @IsString() @MinLength(10) @MaxLength(10) effectiveTo?: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) lpgPricePerKg!: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) netOffPerKg?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) transportPerKg?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) maintenancePercent?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) preHeatPerUnit?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0) lpgCo2KgPerKg?: number;
+  @IsString() @MinLength(1) @MaxLength(500) reason!: string;
 }
+
+export class UpdatePricingParameterDto extends AddPricingParameterDto {}
+
+export class AddFuelPriceDto {
+  @IsString() @MinLength(1) @MaxLength(30) fuelId!: string;
+  @IsString() @MinLength(10) @MaxLength(10) effectiveFrom!: string;
+  @IsOptional() @IsString() @MinLength(10) @MaxLength(10) effectiveTo?: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) price!: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) adder?: number;
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(3) currency?: string;
+  @IsOptional() @IsString() @MaxLength(255) source?: string;
+}
+
+export class UpdateFuelPriceDto extends AddFuelPriceDto {}
 
 export class UpdateScoringConfigurationDto {
   @IsObject() rubric!: Record<string, unknown>;
@@ -129,6 +143,19 @@ export class RetailCylinderLineDto {
   @IsOptional() @IsNumber() @Min(0) ourPrice?: number;
   @IsOptional() @IsNumber() @Min(0) discountWeOffer?: number;
 }
+
+export class AddRetailPriceDto {
+  @IsString() @MinLength(1) @MaxLength(100) businessType!: string;
+  @IsString() @MinLength(1) @MaxLength(100) cylinderType!: string;
+  @IsOptional() @IsString() @MaxLength(100) brand?: string;
+  @IsString() @MinLength(10) @MaxLength(10) effectiveFrom!: string;
+  @IsOptional() @IsString() @MinLength(10) @MaxLength(10) effectiveTo?: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) priceInclGst!: number;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) discount!: number;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) margin!: number;
+}
+
+export class UpdateRetailPriceDto extends AddRetailPriceDto {}
 
 export class CreateRetailLeadDto {
   @IsString() @MinLength(1) @MaxLength(200) companyName!: string;
@@ -181,6 +208,8 @@ export class ListRetailLeadsDto {
 
 export class TeaasEquipmentLineDto {
   @IsString() @MinLength(1) @MaxLength(100) type!: string;
+  @IsOptional() @IsString() @MaxLength(30) equipmentId?: string;
+  @IsOptional() @IsString() @MaxLength(200) equipmentName?: string;
   @IsOptional() @IsNumber() @Min(0) steam?: number;
   @IsOptional() @IsNumber() @Min(0) kcal?: number;
   @IsNumber() @Min(0) @Max(24) hrsPerDay!: number;
@@ -248,4 +277,17 @@ export class ListTeaasLeadsDto {
   @IsOptional() @IsString() @MaxLength(30) ownerId?: string;
   @IsOptional() @IsString() sortBy?: string;
   @IsOptional() @IsString() sortOrder?: 'asc' | 'desc';
+}
+
+export class FollowUpParameterEntryDto {
+  @IsEnum(LeadType) leadType!: LeadType;
+  @IsEnum(LeadStage) stage!: LeadStage;
+  @IsOptional() @IsInt() @Min(0) @Max(3650) offsetDays!: number | null;
+  @IsBoolean() enabled!: boolean;
+}
+
+export class UpdateFollowUpParametersDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(27)
+  @ValidateNested({ each: true }) @Type(() => FollowUpParameterEntryDto)
+  items!: FollowUpParameterEntryDto[];
 }

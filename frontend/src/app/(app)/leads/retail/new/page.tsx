@@ -1,4 +1,5 @@
 'use client';
+import { Permission } from '@/components/permission';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -42,7 +43,7 @@ export default function NewRetailLeadPage() {
   const loadOptions = useCallback(async () => {
     if (!session) return;
     try {
-      const usersRes = await apiRequest<{ data: Owner[] }>('/admin/users?limit=200', {
+      const usersRes = await apiRequest<{ data: Owner[] }>('/auth/assignment-options?module=RETAIL_LEADS', {
         headers: { Authorization: `Bearer ${session.accessToken}` },
       });
       setOwners(usersRes.data ?? []);
@@ -161,9 +162,9 @@ export default function NewRetailLeadPage() {
             </div>
             <div className="field-group">
               <label>Owner</label>
-              <select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
+              <Permission module="RETAIL_LEADS" action="assign"><select value={ownerId} onChange={e => setOwnerId(e.target.value)}>
                 {owners.map(o => <option key={o.id} value={o.id}>{o.displayName}</option>)}
-              </select>
+              </select></Permission>
             </div>
           </div>
         </div>

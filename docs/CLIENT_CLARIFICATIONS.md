@@ -56,6 +56,12 @@ The updated V101 directory remains absent. Only the preserved original Web/Mobil
 - The signed contract requires parameter changes to re-score every lead. Industrial and TEaaS Admin rubric configuration and transactional rescore are implemented using the confirmed V101 formulas. Remaining acceptance limits are browser verification and failure-injection coverage; this clarification is closed as an implementation gap.
 - V101 defines inclusive price effective dates, latest effective-from winning overlaps, and fallback to the latest prior record for gaps. Confirm whether historical lead calculations use the price effective on the lead/calculation date or always use current prices when re-scored.
 - Follow-up examples omit Won and Lost. Confirm whether these stages disable cadence or have a configured interval.
-- Confirm whether an Admin cadence change updates already scheduled, incomplete follow-ups. Existing completed history must remain intact.
+- Pending cadence behavior is explicit for this implementation: an Admin cadence change must not move existing pending follow-ups; completed history remains intact. Any future rescheduling behavior requires a separate client confirmation.
 - Confirm the Retail price-list lookup key. The current model has business type, cylinder, and brand, while the existing calculation selects by cylinder type only. V101 sample prices/margins are illustrative and are not approved defaults.
 - `references/updated-v101/` is unavailable in this checkout; only the original Web/Mobile prototypes were reviewed.
+
+## Office and Settings decisions still required (review 2026-12-12)
+
+- V101 names a General Settings tab but the supplied material does not define its editable Phase 1 keys, allowed values or consuming services. The current Settings route links to the confirmed Office and Reporting Timings controls. Provide the exact General settings before additional MySQL configuration is added.
+- V101 Reporting Timings mentions an applies-from date, history and notification. Confirm effective-date, historical-change and notification behavior before extending the current per-user timetable model or dispatching messages.
+- The existing weekday mask uses Monday as bit 0 and the schema default 31 means Monday-Friday. Confirm whether this matches the client's intended assignment and whether unscheduled-day check-ins should remain permitted without a Late label. Current behavior allows check-in and avoids marking it Late; no penalty or overtime is inferred.

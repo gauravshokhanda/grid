@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { canAction } from '@/lib/permissions';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { apiRequest, refreshWebSession, SessionUser } from '@/lib/api';
+import { ApiError, apiRequest, refreshWebSession, SessionUser } from '@/lib/api';
 
 type AppSession = { user: SessionUser; accessToken: string };
 const SessionContext = createContext<AppSession | null>(null);
@@ -18,6 +19,7 @@ const navGroups = [
     { href: '/leads/industrial', label: 'Industrial leads', permission: 'INDUSTRIAL_LEADS' },
     { href: '/leads/retail', label: 'Retail leads', permission: 'RETAIL_LEADS' },
     { href: '/leads/teaas', label: 'TEaaS leads', permission: 'TEAAS_LEADS' },
+    { href: '/leads/follow-ups', label: 'Follow-ups', permission: 'FOLLOW_UPS' },
     { href: '/tasks', label: 'Tasks', permission: 'TASKS' },
     { href: '/field-activity', label: 'Field activity', permission: 'FIELD_ACTIVITY' },
   ] },
@@ -25,7 +27,8 @@ const navGroups = [
     { href: '/admin/priority-parameters', label: 'Priority parameters', permission: 'PRIORITY_PARAMETERS', adminOnly: true },
     { href: '/admin/teaas-scoring', label: 'TEaaS scoring', permission: 'PRIORITY_PARAMETERS', adminOnly: true },
     { href: '/admin/masters', label: 'Masters', permission: 'ADMIN_MASTERS' },
-    { href: '/admin/users', label: 'Users & permissions', permission: 'ADMIN_USERS' },
+    { href: '/admin/users', label: 'Users', permission: 'ADMIN_USERS' },
+    { href: '/admin/roles', label: 'Roles & permissions', permission: 'ADMIN_ROLES', adminOnly: true },
     { href: '/admin/offices', label: 'Offices', permission: 'ADMIN_OFFICES' },
     { href: '/admin/reporting-timings', label: 'Reporting timings', permission: 'REPORTING_TIMINGS' },
     { href: '/admin/settings', label: 'Settings', permission: 'ADMIN_SETTINGS' },
@@ -52,12 +55,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [router]);
 
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    async function refreshPermissions() {
+      try {
+        const user = await apiRequest<SessionUser>('/auth/me', { headers: { Authorization: `Bearer ${session!.accessToken}` } });
+        if (active) setSession(old => old && JSON.stringify(old.user) !== JSON.stringify(user) ? { ...old, user } : old);
+      } catch (cause) {
+        if (!(cause instanceof ApiError) || cause.status !== 401) return;
+        try {
+          const refreshed = await refreshWebSession();
+          if (active) setSession(refreshed);
+        } catch (refreshError) {
+          if (active && refreshError instanceof ApiError && refreshError.status === 401) {
+            setSession(null); router.replace('/login');
+          }
+        }
+      }
+    }
+    void refreshPermissions();
+    const timer = window.setInterval(refreshPermissions, 15000);
+    window.addEventListener('focus', refreshPermissions);
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refreshPermissions); };
+  }, [pathname, session?.accessToken, router]);
+
   const visibleGroups = useMemo(() => navGroups.map((group) => ({
     ...group,
-    links: group.links.filter((link) => link.adminOnly ? session?.user.role.key === 'ADMIN' : (session?.user.role.key === 'ADMIN' || (link.href !== '/field-activity' && session?.user.permissions.some((p) => p.pageKey === link.permission && p.accessLevel > 0)))),
+    links: group.links.filter((link) => link.adminOnly ? session?.user.role.key === 'ADMIN' : (link.href !== '/field-activity' && canAction(session?.user, link.permission) || session?.user.role.key === 'ADMIN')),
   })).filter((group) => group.links.length), [session]);
   const currentLink = navGroups.flatMap((group) => group.links).find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
-  const canOpenPage = !currentLink || (currentLink.adminOnly ? session?.user.role.key === 'ADMIN' : (session?.user.role.key === 'ADMIN' || (currentLink.href !== '/field-activity' && session?.user.permissions.some((p) => p.pageKey === currentLink.permission && p.accessLevel > 0) === true)));
+  const canOpenPage = !currentLink ? false : (currentLink.adminOnly ? session?.user.role.key === 'ADMIN' : canAction(session?.user, currentLink.permission, pathname.endsWith('/new') ? 'create' : pathname.endsWith('/edit') ? 'edit' : 'view'));
 
   async function signOut() {
     if (!session) return;

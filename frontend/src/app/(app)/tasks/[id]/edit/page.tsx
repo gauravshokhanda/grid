@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { canAction } from '@/lib/permissions';
+import { Permission } from '@/components/permission';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAppSession } from '@/components/app-shell';
@@ -31,6 +33,7 @@ export default function EditTaskPage() {
   const [dueAt, setDueAt] = useState('');
   const [leadId, setLeadId] = useState('');
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [originalAssigneeIds, setOriginalAssigneeIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,9 +48,9 @@ export default function EditTaskPage() {
           dueAt: string | null; leadId: string | null;
           assignments: { userId: string; user: { id: string; displayName: string } }[];
         }>(`/tasks/${id}`, { headers: { Authorization: `Bearer ${session.accessToken}` } }),
-        apiRequest<{ data: User[] }>('/admin/users?limit=200', {
+        canAction(session.user, 'TASKS', 'assign') ? apiRequest<{ data: User[] }>('/auth/assignment-options?module=TASKS', {
           headers: { Authorization: `Bearer ${session.accessToken}` },
-        }),
+        }) : Promise.resolve({ data: [] }),
       ]);
       setTitle(task.title);
       setDescription(task.description ?? '');
@@ -55,6 +58,7 @@ export default function EditTaskPage() {
       setDueAt(toDatetimeLocal(task.dueAt));
       setLeadId(task.leadId ?? '');
       setAssigneeIds(task.assignments.map(a => a.userId));
+      setOriginalAssigneeIds(task.assignments.map(a => a.userId));
       setUsers(usersRes.data ?? []);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to load task.');
@@ -89,15 +93,17 @@ export default function EditTaskPage() {
         }),
       });
 
-      // Sync assignees: add new ones (remove is a separate UI concern)
-      for (const uid of assigneeIds) {
-        try {
+      if (canAction(session.user, 'TASKS', 'assign')) {
+        for (const uid of assigneeIds.filter(uid => !originalAssigneeIds.includes(uid))) {
           await apiRequest(`/tasks/${id}/assign`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${session.accessToken}` },
             body: JSON.stringify({ userId: uid }),
           });
-        } catch { /* already assigned */ }
+        }
+        for (const uid of originalAssigneeIds.filter(uid => !assigneeIds.includes(uid))) {
+          await apiRequest(`/tasks/${id}/assign/${uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${session.accessToken}` } });
+        }
       }
 
       router.push(`/tasks/${id}`);
@@ -149,7 +155,7 @@ export default function EditTaskPage() {
           </div>
         </div>
 
-        <div className="content-card">
+        <Permission module="TASKS" action="assign"><div className="content-card">
           <div className="section-heading">Assignees</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
             {users.map(u => (
@@ -159,7 +165,7 @@ export default function EditTaskPage() {
               </label>
             ))}
           </div>
-        </div>
+        </div></Permission>
 
         <div className="form-actions">
           <Link href={`/tasks/${id}`} className="btn btn-secondary">Cancel</Link>

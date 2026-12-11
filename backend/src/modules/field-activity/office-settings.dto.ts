@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { Equals, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class SaveOfficeDto {
   @IsString() @MinLength(1) @MaxLength(150) name!: string;
@@ -15,5 +15,5 @@ export class SaveReportingScheduleDto {
   @IsOptional() @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) workEnd?: string | null;
   @IsOptional() @IsInt() @Min(0) @Max(720) graceMinutes?: number;
   @IsOptional() @IsInt() @Min(0) @Max(127) activeDaysMask?: number;
-  @IsOptional() @IsString() @MaxLength(64) timezone?: string;
+  @IsOptional() @IsString() @Equals('Asia/Kolkata') timezone?: string;
 }
