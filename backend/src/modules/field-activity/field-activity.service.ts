@@ -178,14 +178,14 @@ export class FieldActivityService {
   }
 
   async adminOverview(actor: AuthenticatedUser, date?: string, officeId?: string) {
-    if (actor.role.key !== 'ADMIN') throw new ForbiddenException('Admin Field Activity access is required.');
+    if (!['ADMIN', 'MANAGER'].includes(actor.role.key)) throw new ForbiddenException('Manager or Admin Field Activity access is required.');
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestException('Date must use YYYY-MM-DD.');
     const istMidnight = date ? new Date(`${date}T00:00:00.000Z`) : istWorkDate(new Date());
     if (!Number.isFinite(istMidnight.getTime())) throw new BadRequestException('Provide a valid date.');
     const from = new Date(istMidnight.getTime() - 330 * 60_000);
     const to = new Date(from.getTime() + 86_400_000);
     const users = await this.prisma.user.findMany({
-      where: { status: UserStatus.ACTIVE, isFieldBased: true, role: { key: 'MEMBER' }, ...(officeId ? { officeId } : {}) },
+      where: { status: UserStatus.ACTIVE, isFieldBased: true, role: { key: 'MEMBER' }, ...(actor.role.key === 'MANAGER' ? { managerId: actor.id } : {}), ...(officeId ? { officeId } : {}) },
       select: { id: true, displayName: true, office: { select: { id: true, name: true, latitude: true, longitude: true } }, manager: { select: { id: true, displayName: true } } },
       orderBy: { displayName: 'asc' },
     });

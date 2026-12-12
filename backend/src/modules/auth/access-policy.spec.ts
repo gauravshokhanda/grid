@@ -37,6 +37,9 @@ describe('Dynamic role policy', () => {
     ['tasks', ':id/assign', 'POST', 'TASKS', 'assign'],
     ['tasks', 'calendar', 'GET', 'TASKS', 'view'],
     ['leads', 'retail/:id/calculate', 'POST', 'RETAIL_LEADS', 'calculate'],
+    ['leads', 'retail/import/preview', 'POST', 'RETAIL_LEADS', 'import'],
+    ['leads', 'teaas/import/template', 'GET', 'TEAAS_LEADS', 'import'],
+    ['leads', 'industrial/export', 'GET', 'INDUSTRIAL_LEADS', 'export'],
     ['field-activity', 'admin/report.xlsx', 'GET', 'FIELD_ACTIVITY', 'export'],
     ['leads', 'follow-ups/:id/complete', 'POST', 'FOLLOW_UPS', 'complete'],
   ])('maps %s/%s %s to an explicit action', (controller, route, method, module, action) => {
@@ -48,6 +51,7 @@ describe('Dynamic role policy', () => {
     expect(() => service.validate({ name: 'Example', grants: [{ moduleKey: 'TASKS', actions: ['edit'], scope: 'ALL' }] })).toThrow();
     expect(() => service.validate({ name: 'Example', grants: [{ moduleKey: 'ADMIN_USERS', actions: ['view'], scope: 'ALL' }] })).toThrow();
     expect(() => service.validate({ name: 'Example', grants: [actor().grants[0], actor().grants[0]] })).toThrow();
+    expect(() => service.validate({ name: 'Importer', grants: [{moduleKey:'INDUSTRIAL_LEADS',actions:['view','import','export'],scope:'OWN'}] })).not.toThrow();
   });
   it('rejects non-Admin role management before database access', async () => {
     const service = new RolesService({} as never);

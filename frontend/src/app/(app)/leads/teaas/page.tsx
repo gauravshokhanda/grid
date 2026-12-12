@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
 import { apiRequest } from '@/lib/api';
+import { LeadImportExport } from '@/components/lead-import-export';
 
 type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'SITE_SURVEY' | 'PROPOSAL_SENT' | 'NEGOTIATION' | 'ON_HOLD' | 'WON' | 'LOST';
 type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -75,6 +76,8 @@ export default function TeaasLeadsPage() {
   const [queryInitialized, setQueryInitialized] = useState(false);
   const [priority, setPriority] = useState('');
   const [page, setPage] = useState(1);
+  const [sortBy,setSortBy]=useState('createdAt');
+  const [sortOrder,setSortOrder]=useState<'asc'|'desc'>('desc');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -90,6 +93,7 @@ export default function TeaasLeadsPage() {
     setError('');
     try {
       const params = new URLSearchParams({ page: String(page), limit: '20' });
+      params.set('sortBy',sortBy);params.set('sortOrder',sortOrder);
       if (search) params.set('search', search);
       if (stage) params.set('stage', stage);
       if (priority) params.set('priority', priority);
@@ -102,11 +106,12 @@ export default function TeaasLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [session, page, search, stage, priority]);
+  }, [session, page, search, stage, priority,sortBy,sortOrder]);
 
   useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   const totalPages = data ? Math.ceil(data.total / 20) : 1;
+  const sortHeader=(label:string,key:string)=><th onClick={()=>{setSortOrder(sortBy===key&&sortOrder==='asc'?'desc':'asc');setSortBy(key);setPage(1);}} aria-sort={sortBy===key?(sortOrder==='asc'?'ascending':'descending'):'none'} style={{cursor:'pointer'}}>{label}{sortBy===key?(sortOrder==='asc'?' ▲':' ▼'):''}</th>;
 
   return (
     <div className="page-content">
@@ -117,6 +122,8 @@ export default function TeaasLeadsPage() {
         </div>
         <Permission module="TEAAS_LEADS" action="create"><Link href="/leads/teaas/new" className="btn btn-primary">+ New Lead</Link></Permission>
       </div>
+
+      <LeadImportExport kind="teaas" filters={{search,stage,priority,sortBy,sortOrder}} />
 
       <div className="leads-filters">
         <input
@@ -144,18 +151,18 @@ export default function TeaasLeadsPage() {
             <table className="leads-table">
               <thead>
                 <tr>
-                  <th>Company</th>
-                  <th>City</th>
-                  <th>Industry</th>
-                  <th>Equipment</th>
-                  <th>Heat load (Gcal/mo)</th>
-                  <th>Current fuel</th>
-                  <th>Tariff ₹</th>
-                  <th>Saving ₹/mo</th>
-                  <th>Score</th>
-                  <th>Stage</th>
-                  <th>Follow-up</th>
-                  <th>Owner</th>
+                  {sortHeader('Company','companyName')}
+                  {sortHeader('City','city')}
+                  {sortHeader('Industry','industryType')}
+                  {sortHeader('Equipment','equipmentCount')}
+                  {sortHeader('Heat load (Gcal/mo)','gcalPerMonth')}
+                  {sortHeader('Current fuel','currentFuelType')}
+                  {sortHeader('Tariff ₹','tariffSteam')}
+                  {sortHeader('Saving ₹/mo','savingPerMonth')}
+                  {sortHeader('Score','score')}
+                  {sortHeader('Stage','stage')}
+                  {sortHeader('Follow-up','followUpDue')}
+                  {sortHeader('Owner','owner')}
                 </tr>
               </thead>
               <tbody>

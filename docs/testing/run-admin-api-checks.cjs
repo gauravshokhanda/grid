@@ -45,12 +45,15 @@ async function expectStatus(name, key, route, expected, method, payload) {
 
 (async()=>{
   try {
-    for (const key of ['admin','manager-a','member-a']) await login(key);
+    for (const key of ['admin','manager-a','member-a','member-b']) await login(key);
     check('Admin user list allowed', (await expectStatus('Admin users list', 'admin', '/admin/users', 200)).body instanceof Array, 'Admin receives a user list.');
     await expectStatus('Manager user list denied', 'manager-a', '/admin/users', 403);
     await expectStatus('Member user list denied', 'member-a', '/admin/users', 403);
     const feed = await expectStatus('Admin System Activity allowed', 'admin', '/admin/system-activity?page=1&limit=2', 200);
     check('System Activity page shape and cap', Array.isArray(feed.body?.data) && feed.body.data.length <= 2 && feed.body.pagination?.limit === 2, 'Paginated response is bounded to requested limit.');
+    check('System Activity includes module, actor identity, timestamp and record identity', feed.body?.data.every(row => typeof row.module === 'string' && (row.actorId === null || row.actor?.displayName) && row.createdAt && row.entityType), 'Each returned event identifies its module and audit context; scheduled system events may have no user actor.');
+    await expectStatus('System Activity module filter accepted', 'admin', '/admin/system-activity?module=Tasks', 200);
+    await expectStatus('System Activity is append-only through normal APIs', 'admin', '/admin/system-activity', 404, 'POST', { action: 'TAMPER' });
     check('System Activity details contain no unredacted credential keys', !hasUnredactedSecret(feed.body?.data), 'Credential-like audit keys are recursively redacted.');
     await expectStatus('Manager System Activity denied', 'manager-a', '/admin/system-activity', 403);
     await expectStatus('Member System Activity denied', 'member-a', '/admin/system-activity', 403);
@@ -76,6 +79,10 @@ async function expectStatus(name, key, route, expected, method, payload) {
     await expectStatus('Admin Trash list allowed', 'admin', '/trash', 200);
     const memberTrash = await expectStatus('Member Trash list allowed', 'member-a', '/trash', 200);
     const managerTrash = await expectStatus('Manager Trash list allowed', 'manager-a', '/trash', 200);
+    await expectStatus('Trash date and deleted-by filters accepted', 'admin', '/trash?from=2026-01-01&to=2026-12-31&deletedById=' + encodeURIComponent(accounts['member-a'].id), 200);
+    await expectStatus('Trash rejects reversed deletion dates', 'admin', '/trash?from=2026-12-12&to=2026-12-11', 400);
+    const tamperedTrash = await expectStatus('Member cannot broaden Trash with another deleted-by filter', 'member-a', '/trash?deletedById=' + encodeURIComponent(accounts['manager-a'].id), 200);
+    check('Trash deleted-by query tampering stays scoped', tamperedTrash.body?.data?.every(row => row.deletedById === accounts['member-a'].id), 'Non-Admin deleted-by query input cannot widen the caller’s Trash scope.');
     check('Standard-role Trash results are scoped to deleter',
       memberTrash.body?.data?.every(row => row.deletedById === accounts['member-a'].id)
         && managerTrash.body?.data?.every(row => row.deletedById === accounts['manager-a'].id),
@@ -89,10 +96,34 @@ async function expectStatus(name, key, route, expected, method, payload) {
     syntheticTaskId = taskId || null;
     check('Disposable Trash task has an ID', typeof taskId === 'string' && taskId.length > 0, 'The task was created through the authenticated application API.');
     if (taskId) {
+      await expectStatus('Synthetic task edit succeeds', 'member-a', `/tasks/${taskId}`, 200, 'PATCH', { title: `${syntheticTitle} edited` });
+      await expectStatus('Synthetic task status change succeeds', 'member-a', `/tasks/${taskId}/status`, 201, 'POST', { status: 'IN_PROGRESS' });
+      await expectStatus('Synthetic task assignment succeeds', 'member-a', `/tasks/${taskId}/assign`, 201, 'POST', { userId: accounts['member-b'].id });
+      await expectStatus('Synthetic task unassignment succeeds', 'member-a', `/tasks/${taskId}/assign/${accounts['member-b'].id}`, 200, 'DELETE');
+      await expectStatus('Synthetic task comment creation succeeds', 'member-a', `/tasks/${taskId}/comments`, 201, 'POST', { body: 'Disposable audit coverage comment.' });
+      const attachmentForm = new FormData();
+      attachmentForm.append('file', new Blob([Buffer.from('Synthetic attachment audit regression only.')], { type: 'text/plain' }), 'synthetic-audit.txt');
+      const attachmentUpload = await fetch(`${base}/tasks/${taskId}/attachments`, { method: 'POST', headers: { Authorization: `Bearer ${tokens['member-a']}` }, body: attachmentForm });
+      const attachment = await attachmentUpload.json().catch(() => null);
+      check('Synthetic attachment upload succeeds', attachmentUpload.status === 201 && typeof attachment?.id === 'string', `HTTP ${attachmentUpload.status}; disposable task only.`);
+      if (attachment?.id) {
+        const fileRead = await fetch(`${base}/tasks/attachments/${attachment.id}/download`, { headers: { Authorization: `Bearer ${tokens['member-a']}` } });
+        check('Task attachment download is authorized', fileRead.status === 200 && (await fileRead.text()).includes('Synthetic attachment audit regression only.'), `HTTP ${fileRead.status}; owner scope.`);
+        const foreignRead = await fetch(`${base}/tasks/attachments/${attachment.id}/download`, { headers: { Authorization: `Bearer ${tokens['member-b']}` } });
+        check('Foreign Member cannot download task attachment', foreignRead.status === 404, `HTTP ${foreignRead.status}; cross-user scope.`);
+        await expectStatus('Synthetic task attachment removal succeeds', 'member-a', `/tasks/${taskId}/attachments/${attachment.id}`, 200, 'DELETE');
+      }
+      const reminder = await expectStatus('Synthetic task reminder creation succeeds', 'member-a', `/tasks/${taskId}/reminders`, 201, 'POST', { remindAt: new Date(Date.now() + 60 * 60_000).toISOString(), recipientId: accounts['member-a'].id });
+      if (reminder.body?.id) await expectStatus('Synthetic task reminder deletion succeeds', 'member-a', `/tasks/${taskId}/reminders/${reminder.body.id}`, 200, 'DELETE');
+      const taskAuditActions = await prisma.auditEvent.findMany({ where: { entityType: 'Task', entityId: taskId }, select: { action: true, actorId: true } });
+      for (const action of ['TASK_CREATED', 'TASK_UPDATED', 'TASK_STATUS_CHANGED', 'TASK_ASSIGNEE_ADDED', 'TASK_ASSIGNEE_REMOVED', 'TASK_COMMENT_ADDED', 'TASK_ATTACHMENT_ADDED', 'TASK_ATTACHMENT_REMOVED', 'TASK_REMINDER_CREATED', 'TASK_REMINDER_DELETED']) {
+        check(`Task mutation audit ${action}`, taskAuditActions.some(row => row.action === action && row.actorId === accounts['member-a'].id), `AuditEvent records ${action} for the exact synthetic task and actor.`);
+      }
       await expectStatus('Owner soft-deletes disposable task', 'member-a', `/tasks/${taskId}`, 200, 'DELETE');
       const deletedList = await expectStatus('Owner sees own deleted task in Trash', 'member-a', `/trash?q=${encodeURIComponent(syntheticTitle)}`, 200);
       const trashRow = deletedList.body?.data?.find(row => row.entityId === taskId);
       check('Deleted task is listed for its owner', Boolean(trashRow), 'Soft-deleted task is hidden from active list and visible in its owner Trash scope.');
+      check('Trash dependency impact is visible before Admin delete', Boolean(trashRow?.record?.dependencies && typeof trashRow.record.dependencies.comments === 'number' && typeof trashRow.record.dependencies.assignments === 'number'), 'Trash reports related Task records for confirmation and preflight.');
       if (trashRow) {
         await expectStatus('Manager cannot restore another role Trash entry', 'manager-a', `/trash/${trashRow.id}/restore`, 404, 'POST');
         await expectStatus('Member cannot permanently delete owned Trash entry', 'member-a', `/trash/${trashRow.id}`, 403, 'DELETE');
@@ -105,8 +136,8 @@ async function expectStatus(name, key, route, expected, method, payload) {
         if (freshEntry) {
           const purge = await expectStatus('Admin permanently deletes isolated synthetic task', 'admin', `/trash/${freshEntry.id}`, 200, 'DELETE');
           const remains = await prisma.task.findUnique({ where: { id: taskId }, select: { id: true } });
-          const audit = await prisma.auditEvent.findFirst({ where: { action: 'TRASH_RECORD_PERMANENTLY_DELETED', entityType: 'Task', entityId: taskId }, select: { id: true } });
-          check('Admin purge removes only the disposable task and retains audit', purge.body?.success === true && remains === null && Boolean(audit), 'Selected synthetic task is gone and a deletion audit event remains.');
+          const audit = await prisma.auditEvent.findFirst({ where: { action: 'TRASH_RECORD_PERMANENTLY_DELETED', entityType: 'Task', entityId: taskId }, select: { id: true, details: true } });
+          check('Admin purge removes only the disposable task and retains dependency audit', purge.body?.success === true && remains === null && Boolean(audit) && purge.body?.dependencies?.comments === 1 && audit?.details?.dependencyCounts?.comments === 1, 'Exact disposable Task was removed after dependency counts were captured; the audit row remains with the same summary.');
         }
       }
     }

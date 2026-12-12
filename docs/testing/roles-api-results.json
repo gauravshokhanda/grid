@@ -1,6 +1,6 @@
 {
-  "base": "http://127.0.0.1:5000/api/v1",
-  "executedAt": "2026-12-11T19:23:52.831Z",
+  "base": "http://127.0.0.1:5001/api/v1",
+  "executedAt": "2026-12-12T07:33:50.531Z",
   "results": [
     {
       "name": "Unauthenticated role access denied",
@@ -151,6 +151,14 @@
       "status": "Pass"
     },
     {
+      "name": "Dashboard export requires separate permission",
+      "status": "Pass"
+    },
+    {
+      "name": "Granted Dashboard export succeeds without follow-up or field leakage",
+      "status": "Pass"
+    },
+    {
       "name": "Protected configuration grant rejected",
       "status": "Pass"
     },
@@ -179,6 +187,30 @@
       "status": "Pass"
     },
     {
+      "name": "Protected endpoint /trash",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role with Delete can soft-delete its task",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom TRASH View lists its own deleted record",
+      "status": "Pass"
+    },
+    {
+      "name": "Cross-user custom Trash restore is hidden",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom Trash Restore is independently denied",
+      "status": "Pass"
+    },
+    {
+      "name": "Custom role restores its permitted own record",
+      "status": "Pass"
+    },
+    {
       "name": "Grant revocation affects existing access token",
       "status": "Pass"
     },
@@ -197,8 +229,28 @@
     {
       "name": "Role mutations have audit evidence",
       "status": "Pass"
+    },
+    {
+      "name": "Dashboard Team scope saved independently",
+      "status": "Pass"
+    },
+    {
+      "name": "Dashboard team rows respect custom Dashboard scope",
+      "status": "Pass"
+    },
+    {
+      "name": "Retail margin excluded from custom Dashboard response",
+      "status": "Pass"
+    },
+    {
+      "name": "Inaccessible follow-ups excluded from Dashboard KPIs",
+      "status": "Pass"
+    },
+    {
+      "name": "Dashboard Team rows shrink when hierarchy changes",
+      "status": "Pass"
     }
   ],
-  "passed": 49,
+  "passed": 62,
   "failed": 0
 }

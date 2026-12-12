@@ -6,55 +6,55 @@ User assignments: http://localhost:3000/admin/users
 
 API: http://127.0.0.1:5000/api/v1
 
-Use only synthetic local records in verified grid_v2. Never reset the database or deactivate client accounts. The automated runner reads credentials privately from backend/.env and never writes tokens or passwords to results. Run it from the repository root with node docs/testing/run-roles-api-checks.cjs. It retains synthetic records and disables its users/roles afterward.
+Use synthetic records in verified local grid_v2. Never reset the database or disable client accounts. Run the automated API check with node docs/testing/run-roles-api-checks.cjs. Its synthetic users and roles are disabled after completion; test records are retained.
 
-49 authenticated API assertions passed on 2026-12-12. Automated evidence is in roles-api-results.json. Browser cases below are Pending. The six client levels are unresolved and are not mapped to action permissions. Field Activity retains existing Member-only capture and Admin-only reporting restrictions. Import and general Reports/Analytics are not implemented in this Phase 1 slice.
+62 authenticated API assertions passed on 2026-12-12. Evidence: roles-api-results.json. Browser/manual cases remain Pending. The signed contract does not define its six access-level meanings, so they remain unmapped. Action grants and own/team/all visibility remain separately configurable. No mobile, AWS or Phase 2 work was done.
 
 ## ROLE-UI-01: Role editor controls
 
-Steps: Create a role. Enter its name and description. Navigate module links. Toggle individual actions, Select module, Deselect module, Check All and Uncheck All. Change visibility independently. Save and reload.
+Steps: Create a role. Enter its name and description. Navigate modules. Toggle actions, Select module, Deselect module, Check All and Uncheck All. Change visibility. Save and reload.
 
-Expected: Counts match checked actions. View dependencies are respected. Saved actions and scope persist.
+Expected: Counts match. Grants and scope persist. View dependencies are respected.
 
 Status: Pending
 
 ## ROLE-UI-02: Cancel preserves saved grants
 
-Steps: Edit an existing custom role. Change its name, scope and permissions. Cancel and reopen.
+Steps: Edit a custom role. Change its name, scope and permissions. Cancel and reopen.
 
-Expected: Saved values remain unchanged. No role mutation audit event is added.
+Expected: Saved values remain unchanged. No mutation is saved.
 
 Status: Pending
 
 ## ROLE-UI-03: Duplicate and activation
 
-Steps: Duplicate a custom role. Rename the copy and edit its permissions. Disable it. Assign it using Users, then reactivate it.
+Steps: Duplicate a custom role. Rename and edit the copy. Disable it, attempt assignment, then reactivate.
 
-Expected: Original stays unchanged. Inactive assignment is rejected. Reactivated role is selectable.
-
-Status: Pending
-
-## ROLE-UI-04: Navigation, buttons and direct URLs
-
-Steps: Sign in as a view-only custom role. Inspect sidebar and Tasks/Leads controls. Open /admin/roles, /tasks/new and a lead edit URL directly.
-
-Expected: Unauthorized navigation and actions are absent. Direct URL shows Access restricted. API rejects attempted mutations.
+Expected: Original is unchanged. Inactive assignment is rejected. Reactivated role can be assigned.
 
 Status: Pending
 
-## ROLE-UI-05: Live permission refresh and token renewal
+## ROLE-UI-04: Navigation, controls and direct URLs
 
-Steps: Keep a custom-role browser tab open. Change its grants as Admin in another session. Refocus or wait 15 seconds. Keep the tab open past access-token expiry.
+Steps: Sign in as a view-only custom role. Inspect navigation and buttons. Open /admin/roles, /tasks/new and a lead edit URL directly.
 
-Expected: Sidebar, pages and buttons refresh without login. Valid refresh cookie renews access. Revoked or inactive sessions are denied.
+Expected: Denied navigation and controls are absent. Direct URL shows Access restricted. API rejects mutations.
+
+Status: Pending
+
+## ROLE-UI-05: Live permission refresh
+
+Steps: Keep a custom-role tab open. Change grants as Admin elsewhere. Refocus or wait 15 seconds; keep the tab open past token expiry.
+
+Expected: Permissions refresh without sign-in. Valid refresh renews the access token. Revoked sessions are denied.
 
 Status: Pending
 
 ## ROLE-UI-06: Scoped assignment forms
 
-Steps: Grant Edit without Assign and open Retail and Task edit pages. Then grant Assign with Team visibility and reopen selectors. Change task assignees and save.
+Steps: Grant Edit without Assign. Open Task and Retail editors. Then grant Assign with Team visibility and try reassignment.
 
-Expected: Forms load without Assign. Selectors show only allowed active names. Changes persist and denied operations show errors.
+Expected: Editors load without Assign. Selectors only show scoped active names. Out-of-scope updates are denied.
 
 Status: Pending
 
@@ -62,30 +62,30 @@ Status: Pending
 
 Steps: Open a task with a synthetic attachment under a role with Download, then revoke Download.
 
-Expected: Authorized button downloads with Bearer authentication. Revoked Download button disappears and direct API request is denied.
+Expected: Download uses authenticated API request. The control disappears and direct request is denied after revocation.
 
 Status: Pending
 
 ## ROLE-UI-08: Retail privacy across surfaces
 
-Steps: Give a custom role all allowed Retail actions and All visibility. Inspect list, details, calculation, activities, Today, Dashboard and Trash.
+Steps: Give a custom role all allowed Retail actions and All visibility. Inspect Retail, calculation, activity, Today, Dashboard and Trash.
 
-Expected: No Retail margin field or value is exposed. Configuration and permanent deletion stay Admin-only.
+Expected: Retail margin remains absent. Configuration and permanent deletion stay Admin-only.
 
 Status: Pending
 
 ## ROLE-UI-09: Built-in roles and last Admin
 
-Steps: Use synthetic Admin, Manager and Member sessions to inspect existing workflows. In a dedicated isolated fixture with one active Admin, attempt demotion/deactivation and concurrent demotions.
+Steps: Use synthetic Admin, Manager and Member sessions. In an isolated synthetic fixture with one active Admin, attempt concurrent demotions.
 
-Expected: Built-in role behavior is preserved. At least one active Admin remains. Do not deactivate existing client accounts.
+Expected: Built-in behavior is preserved. At least one active Admin remains. Do not deactivate client accounts.
 
 Status: Pending
 
 ## ROLE-UI-10: Six client access-level definitions
 
-Steps: Obtain written definitions before mapping the six legacy levels. Review action and visibility rules against them.
+Steps: Obtain written client definitions before mapping the six legacy levels.
 
-Expected: No guessed level definitions. Current actions and visibility stay separately configurable.
+Expected: No unconfirmed meaning is assigned. Action and visibility options stay independent.
 
 Status: Pending

@@ -39,7 +39,7 @@ The requested `references/updated-v101/` directory is absent in this checkout. O
 
 | Topic | Evidence found | Current safe behavior / clarification |
 |---|---|---|
-| Manager vs Admin map | Signed Phase 1 contract says map for Managers. V101 Web annotations describe Manager team cards/map. V101 Mobile annotations show Manager Live map. Current Field Activity implementation brief requests an Admin-only web page. | Web page and organization overview endpoint are Admin-only. Personal route API allows a Member their own route, their direct Manager, or Admin. Confirm whether Managers should regain a team web monitor. |
+| Field Activity team scope | Signed Phase 1 contract requires a Manager team map; V101 Web shows Manager team cards/map and V101 Mobile shows Manager Live map. | Resolved from signed scope: Admin sees active field-based Members organization-wide; Manager sees active direct-report field-based Members only. Member remains limited to own record. Map tiles remain unavailable pending provider selection; recorded coordinate routes are shown. Admin-only exports/configuration remain restricted. |
 | Office radius and grace | V101 annotations specify 120 m office radius and late after reporting time plus 30-minute grace; signed contract specifies a 200 m radius for office and site check-ins. | Signed contract takes precedence: office and site check-in use 200 m. New migration updates the Office configuration/default to 200 m and Admin can no longer override it. Grace remains 30 minutes by prototype default; confirm whether it applies to every Member or must be assigned. |
 | Customer radius | V101 lead/check-in annotations and contract specify 200 m. | Site check-in uses 200 m; outside requires a reason. Confirm whether the customer's saved pin must be compulsory for all lead types (current API requires it). |
 | GPS cadence | Contract acceptance says no route gaps over 15 minutes; references do not define a sampling interval. | Configurable development default is 60 seconds. Confirm approved cadence/battery policy before release. |
@@ -65,3 +65,14 @@ The updated V101 directory remains absent. Only the preserved original Web/Mobil
 - V101 names a General Settings tab but the supplied material does not define its editable Phase 1 keys, allowed values or consuming services. The current Settings route links to the confirmed Office and Reporting Timings controls. Provide the exact General settings before additional MySQL configuration is added.
 - V101 Reporting Timings mentions an applies-from date, history and notification. Confirm effective-date, historical-change and notification behavior before extending the current per-user timetable model or dispatching messages.
 - The existing weekday mask uses Monday as bit 0 and the schema default 31 means Monday-Friday. Confirm whether this matches the client's intended assignment and whether unscheduled-day check-ins should remain permitted without a Late label. Current behavior allows check-in and avoids marking it Late; no penalty or overtime is inferred.
+
+## Lead import and export decisions (review 2026-12-12)
+
+- V101 Lead form fields specify a case-insensitive company-name duplicate check on save with an open-existing link. The signed contract also requires Excel import and CSV download for all three Phase 1 Lead types. Import preview and create endpoints reject duplicate company names within the same Lead type and return an existing-record reference only when the actor can view it. V101 does not state whether the duplicate check spans other Lead types; the implementation checks within the selected type pending client confirmation.
+
+## Authentication and remaining access definitions (review 2026-12-12)
+
+- Web sign-in is company Zoho email plus Grid password with forgot-password. The contract assigns mobile OTP to mobile authentication and does not specify a Web OTP flow. The Web login/session flow is implemented; password recovery endpoints and delivery are absent. No email provider or delivery authorization is configured, so recovery remains blocked pending an approved delivery channel and configuration.
+- The signed contract calls for six access levels but does not define their labels or meaning. Keep action permissions separate from OWN/TEAM/ALL record visibility until the client supplies these definitions.
+- General Settings is named in V101, but editable Phase 1 keys and behavior remain undefined; do not add speculative settings.
+- Lead duplicate checks are case-insensitive within each type. Whether duplicates should be detected across Industrial, Retail and TEaaS remains unconfirmed.

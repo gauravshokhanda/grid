@@ -54,6 +54,19 @@ describe('configurable Industrial and TEaaS scoring rubric', () => {
     expect(result.priority).toBe(expected);
   });
 
+  it.each([[44,'LOW'],[45,'MEDIUM'],[69,'MEDIUM'],[70,'HIGH']] as const)('classifies TEaaS score boundary %i correctly', (target, expected) => {
+    const rubric = structuredClone(DEFAULT_TEAAS_RUBRIC);
+    rubric.size.bands[0].points = 30;
+    rubric.saving.bands[0].points = target <= 45 ? target - 30 : 20;
+    rubric.fuelFit.points.FO = target > 45 ? 15 : 0;
+    rubric.contact.basePoints.DECISION_MAKER = target === 70 ? 5 : target === 69 ? 4 : 0;
+    rubric.contact.mobileBonus = 0; rubric.contact.emailBonus = 0;
+    rubric.stage.points.NEGOTIATION = 0;
+    const result = scoreWithRubric({ sizeValue:'3000000', savingValue:'500000', fuelFit:'FO', contactQuality:'DECISION_MAKER', hasMobile:false, hasEmail:false, stage:'NEGOTIATION' }, rubric);
+    expect(result.total).toBe(target);
+    expect(result.priority).toBe(expected);
+  });
+
   it('rejects invalid weights, unsorted thresholds and points above a category cap', () => {
     const wrongWeights = structuredClone(DEFAULT_INDUSTRIAL_RUBRIC); wrongWeights.size.weight = 29;
     expect(() => validateScoreRubric(wrongWeights, 'INDUSTRIAL')).toThrow(BadRequestException);

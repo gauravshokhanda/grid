@@ -3,6 +3,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { SystemActivityQueryDto } from './system-activity.dto';
 
+const MODULE_BY_ENTITY: Record<string, string> = {
+  Lead: 'Leads', LeadFollowUp: 'Follow-ups', Task: 'Tasks', User: 'Users', Role: 'Roles & permissions',
+  Office: 'Offices', ReportingSchedule: 'Reporting timings', PricingParameter: 'Priority parameters',
+  FuelPriceHistory: 'Price basis', RetailPriceList: 'Retail price list', ScoringConfiguration: 'Scoring configuration',
+  PlantType: 'Masters', Equipment: 'Masters', Fuel: 'Masters', IndustryEquipment: 'Masters',
+  FieldSession: 'Field activity', FieldVisit: 'Field activity', PlannedVisit: 'Field activity',
+};
+const ENTITY_TYPES_BY_MODULE: Record<string, string[]> = {
+  Leads: ['Lead'], Tasks: ['Task'], Users: ['User'], 'Roles & permissions': ['Role'],
+  Offices: ['Office'], 'Reporting timings': ['ReportingSchedule'], 'Priority parameters': ['PricingParameter', 'ScoringConfiguration'],
+  'Price basis': ['FuelPriceHistory'], 'Retail price list': ['RetailPriceList'], Masters: ['PlantType', 'Equipment', 'Fuel', 'IndustryEquipment'],
+  'Field activity': ['FieldSession', 'FieldVisit', 'PlannedVisit'],
+};
+
 export function redactAuditDetails(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactAuditDetails);
   if (value && typeof value === 'object') {
@@ -30,7 +44,11 @@ export class SystemActivityService {
     const limit = query.limit ?? 50;
     const where: Prisma.AuditEventWhereInput = {};
     if (query.action) where.action = query.action;
-    if (query.entityType) where.entityType = query.entityType;
+    if (query.module) {
+      const types = ENTITY_TYPES_BY_MODULE[query.module];
+      if (types) where.entityType = { in: types };
+      else where.entityType = query.module;
+    } else if (query.entityType) where.entityType = query.entityType;
     if (query.actorId) where.actorId = query.actorId;
     if (query.from || query.to) {
       const createdAt: Prisma.DateTimeFilter = {};
@@ -55,7 +73,7 @@ export class SystemActivityService {
       select: { id: true, actorId: true, action: true, entityType: true, entityId: true, details: true, createdAt: true, actor: { select: { displayName: true } } },
     });
     const hasMore = rows.length > limit;
-    const data = rows.slice(0, limit).map((row) => ({ ...row, details: redactAuditDetails(row.details) }));
+    const data = rows.slice(0, limit).map((row) => ({ ...row, module: MODULE_BY_ENTITY[row.entityType] ?? row.entityType, details: redactAuditDetails(row.details) }));
     return { data, pagination: { page, limit, hasMore, nextPage: hasMore ? page + 1 : null } };
   }
 }

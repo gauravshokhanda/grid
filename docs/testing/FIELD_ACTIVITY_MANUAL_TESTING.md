@@ -130,18 +130,16 @@ End working day: HTTP 201, expected 201; Active session ended.
 Repeated working-day end: HTTP 404, expected 404; No active session remains.
 - Status: Pass
 - Developer remarks: Executed against the local synthetic API evidence; 45 assertions mapped.
-## FIELD_ACTIVITY-009 · Admin overview permission
+## FIELD_ACTIVITY-009 · Role-scoped team overview
 
 - Role: Admin, Manager, Member
 - Preconditions: Authenticated tokens for all three roles.
 - Test data: Local synthetic accounts.
 - Steps: GET /field-activity/admin/overview with each role.
-- Expected: Admin succeeds; Manager and Member receive 403.
-- Actual: Admin organization overview: HTTP 200, expected 200; Admin-only overview reads saved field activity.
-Manager denied Admin organization overview: HTTP 403, expected 403; Organization overview is Admin-only.
-Member denied Admin organization overview: HTTP 403, expected 403; Organization overview is Admin-only.
+- Expected: Admin sees the organization; Manager sees active direct field-based reports only; Member receives 403.
+- Actual: Admin organization overview HTTP 200; Manager direct-team overview HTTP 200 and matches active direct reports; Member HTTP 403.
 - Status: Pass
-- Developer remarks: Executed against the local synthetic API evidence; 3 assertions mapped.
+- Developer remarks: Authenticated local synthetic API scope assertions passed in the updated 49/49 run. Manager browser presentation remains Pending.
 ## FIELD_ACTIVITY-010 · Admin overview totals cross-check against MySQL
 
 - Role: Admin

@@ -85,10 +85,12 @@ export class AuthController {
   }
 
   @Post('web/logout')
-  @UseGuards(AccessTokenGuard)
   async webLogout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.auth.logout(undefined, request.authUser?.sessionId);
-    this.clearWebRefreshCookie(response);
+    try {
+      await this.auth.logout(this.webRefreshToken(request));
+    } finally {
+      this.clearWebRefreshCookie(response);
+    }
     return { success: true };
   }
 

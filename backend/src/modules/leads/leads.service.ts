@@ -1,6 +1,9 @@
-import { isCustom, requireAction } from '../auth/access-policy';
+import { can, isCustom, requireAction } from '../auth/access-policy';
 import { customLeadFilter, requireAssignment } from '../auth/record-policy';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import ExcelJS = require('exceljs');
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { LeadStage, LeadType, Prisma, ScoringParameter } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
@@ -37,6 +40,7 @@ import {
   UpdateFollowUpParametersDto,
   UpdateRetailLeadDto,
   UpdateTeaasLeadDto,
+  LeadImportBatchDto,
 } from './leads.dto';
 import { parseEffectiveDateRange, resolveEffectiveRecord } from './pricing-date';
 import { createLeadFollowUpIfDue, scheduleNextFollowUpTask } from './follow-up-scheduling';
@@ -97,12 +101,169 @@ export function scrubRetailMarginFields(value: Record<string, unknown>) {
 export class LeadsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly importColumns: Record<'industrial' | 'retail' | 'teaas', Array<[string,string]>> = {
+    industrial: [['companyName','Company name'],['city','City'],['state','State'],['plantTypeId','Plant type ID'],['fuelId','Fuel ID'],['plantMobility','Plant mobility'],['equipmentJson','Equipment JSON'],['dailyMin','Daily consumption minimum'],['dailyMax','Daily consumption maximum'],['dailyUnit','Consumption unit'],['monthlyQuantity','Monthly quantity'],['hoursPerDay','Hours per day'],['workingDays','Working days per month'],['currentFuelPrice','Current fuel price'],['contactTitle','Contact title'],['fuelNotes','Fuel notes'],['primaryContactName','Primary contact name'],['primaryContactPhone','Primary contact phone'],['primaryContactEmail','Primary contact email'],['source','Source'],['remarks','Remarks']],
+    retail: [['companyName','Company name'],['city','City'],['state','State'],['businessType','Business type'],['vendorName','Existing vendor'],['cylinders','Cylinder lines JSON'],['primaryContactName','Primary contact name'],['primaryContactPhone','Primary contact phone'],['primaryContactEmail','Primary contact email'],['source','Source'],['remarks','Remarks']],
+    teaas: [['companyName','Company name'],['city','City'],['state','State'],['industryTypeId','Industry type ID'],['equipment','Equipment JSON'],['currentFuelType','Current fuel type'],['currentFuelQty','Current fuel quantity'],['currentFuelUnit','Current fuel unit'],['currentFuelPrice','Current fuel price'],['currentFuelBill','Current fuel bill'],['tariffSteam','Steam tariff'],['tariffKcal','Kcal tariff'],['suppliesGas','Supplies gas'],['suppliesBio','Supplies bio'],['bioType','Biomass type'],['tenureMonths','Tenure months'],['primaryContactName','Primary contact name'],['primaryContactPhone','Primary contact phone'],['primaryContactEmail','Primary contact email'],['source','Source'],['remarks','Remarks']],
+  };
+
+  private sortAndPage<T extends Record<string,unknown>>(rows:T[],query:{page?:number;limit?:number;sortBy?:string;sortOrder?:'asc'|'desc'},nested:Record<string,string>={}) {
+    const page=query.page??1, limit=query.limit??20, key=query.sortBy??'createdAt', direction=query.sortOrder??(key==='createdAt'?'desc':'asc');
+    const value=(row:T):unknown=>{if(key==='priority'){const band=row.priority;return band==='HIGH'?3:band==='MEDIUM'?2:band==='LOW'?1:null;}const path=nested[key];if(path)return path.split('.').reduce<unknown>((current,part)=>current&&typeof current==='object'?(current as Record<string,unknown>)[part]:null,row);return row[key];};
+    const sorted=[...rows].sort((a,b)=>{const x=value(a),y=value(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;const left=x instanceof Date?x.getTime():typeof x==='string'&&/^\d{4}-\d\d-\d\d/.test(x)?Date.parse(x):x;const right=y instanceof Date?y.getTime():typeof y==='string'&&/^\d{4}-\d\d-\d\d/.test(y)?Date.parse(y):y;let cmp=typeof left==='number'&&typeof right==='number'?left-right:String(left).localeCompare(String(right),undefined,{numeric:true,sensitivity:'base'});return direction==='desc'?-cmp:cmp;});
+    return {data:sorted.slice((page-1)*limit,page*limit),total:rows.length,page,limit};
+  }
+
+  private async findLeadCompanyDuplicate(leadType:LeadType,companyName:string) {
+    return this.prisma.lead.findFirst({where:{leadType,deletedAt:null,companyName:{equals:companyName.trim()}},orderBy:{createdAt:'asc'},select:{id:true,leadType:true,ownerId:true,companyName:true}});
+  }
+  private async duplicateReference(actor:AuthenticatedUser,duplicate:{id:string;leadType:LeadType;ownerId:string|null;companyName:string}) {
+    const module=`${duplicate.leadType}_LEADS`;
+    if(!can(actor,module,'view')) return undefined;
+    try { await this.requireLeadScope(actor,duplicate.id); return {id:duplicate.id,leadType:duplicate.leadType,companyName:duplicate.companyName}; }
+    catch { return undefined; }
+  }
+  private async assertLeadCompanyUnique(actor:AuthenticatedUser,leadType:LeadType,companyName:string) {
+    const duplicate=await this.findLeadCompanyDuplicate(leadType,companyName);
+    if(duplicate) {
+      const reference=await this.duplicateReference(actor,duplicate);
+      throw new ConflictException({message:'A lead with this company name already exists.',...(reference?{existingLeadId:reference.id,leadType:reference.leadType}:{})});
+    }
+  }
+
+  async leadImportTemplate(type: 'industrial' | 'retail' | 'teaas'): Promise<Buffer> {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Lead import');
+    sheet.addRow(this.importColumns[type].map(([,label]) => label));
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF184D3B' } };
+    sheet.views = [{ state: 'frozen', ySplit: 1 }];
+    sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: this.importColumns[type].length } };
+    sheet.addRow([]);
+    sheet.getCell('A2').note = 'Use only the downloaded template columns. Equipment and cylinder line cells accept JSON arrays; lookup fields require active master IDs.';
+    for (let i=1;i<=this.importColumns[type].length;i++) sheet.getColumn(i).width = Math.min(32, Math.max(18, this.importColumns[type][i-1][1].length + 3));
+    return Buffer.from(await workbook.xlsx.writeBuffer() as ArrayBuffer);
+  }
+
+  private importData(type: 'industrial'|'retail'|'teaas', values: unknown[]) {
+    return Object.fromEntries(this.importColumns[type].flatMap(([key],i) => values[i] == null || (typeof values[i] === 'string' && values[i].trim() === '') ? [] : [[key, values[i]]]));
+  }
+
+  async parseLeadWorkbook(type: 'industrial'|'retail'|'teaas', bytes: Buffer) {
+    if (!bytes?.length || bytes.length > 10 * 1024 * 1024) throw new BadRequestException('Upload a valid Excel workbook smaller than 10 MB.');
+    let workbook: ExcelJS.Workbook;
+    try { workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(bytes as unknown as ExcelJS.Buffer); }
+    catch { throw new BadRequestException('The uploaded file is not a valid .xlsx workbook.'); }
+    const sheet = workbook.worksheets[0];
+    if (!sheet) throw new BadRequestException('The workbook must contain a worksheet.');
+    const expected = this.importColumns[type].map(([,label]) => label);
+    const headers = expected.map((_,i) => String(sheet.getRow(1).getCell(i+1).value ?? '').trim());
+    if (headers.some((header,i) => header !== expected[i]) || sheet.getRow(1).cellCount !== expected.length) throw new BadRequestException('Template columns do not match. Download the current template and try again.');
+    if (sheet.rowCount > 502) throw new BadRequestException('A workbook can contain up to 500 lead rows.');
+    const rows: LeadImportBatchDto['rows'] = [];
+    const errors: Array<{ row:number; errors:string[] }> = [];
+    for (let n=2;n<=sheet.rowCount;n++) {
+      const cells = expected.map((_,i) => { const v=sheet.getRow(n).getCell(i+1).value; return v && typeof v === 'object' && 'text' in v ? (v as {text:string}).text : v; });
+      if (cells.every(v => v == null || String(v).trim() === '')) continue;
+      const data = this.importData(type,cells);
+      try {
+        for (const key of ['equipmentJson','equipment','cylinders'] as const) if (typeof data[key] === 'string' && String(data[key]).trim()) data[key] = JSON.parse(String(data[key]));
+        const numericKeys=type==='industrial'?['latitude','longitude','dailyMin','dailyMax','monthlyQuantity','hoursPerDay','workingDays','currentFuelPrice']:type==='retail'?['latitude','longitude']:['latitude','longitude','currentFuelQty','currentFuelPrice','currentFuelBill','tariffSteam','tariffKcal','tenureMonths'];
+        for (const key of numericKeys) if (typeof data[key] === 'string' && String(data[key]).trim() !== '') data[key] = Number(data[key]);
+        for (const key of ['suppliesGas','suppliesBio']) if(typeof data[key]==='string') { const value=String(data[key]).trim().toLowerCase(); if(value==='true'||value==='false') data[key]=value==='true'; }
+        const contactName = data.primaryContactName;
+        delete data.primaryContactName;
+        const phone = data.primaryContactPhone; delete data.primaryContactPhone;
+        const email = data.primaryContactEmail; delete data.primaryContactEmail;
+        if (contactName || phone || email) data.contacts = [{ name: String(contactName ?? '').trim(), ...(phone ? {phone:String(phone).trim()} : {}), ...(email ? {email:String(email).trim()} : {}), isPrimary:true }];
+        const companyName = String(data.companyName ?? '').trim();
+        if (!companyName) throw new Error('Company name is required.');
+        data.companyName = companyName;
+        for (const [key, max] of [['companyName',200],['city',120],['state',120],['source',100]] as const) if (data[key] != null && String(data[key]).length > max) throw new Error(`${key} exceeds ${max} characters.`);
+        if (type === 'retail' && data.cylinders != null && (!Array.isArray(data.cylinders) || data.cylinders.some((line:Record<string,unknown>) => !line || typeof line !== 'object' || !line.cylinderType || typeof line.quantityPerMonth !== 'number' || line.quantityPerMonth < 0))) throw new Error('Cylinder lines must be a JSON array with cylinderType and non-negative quantityPerMonth.');
+        if (type === 'industrial' && data.equipmentJson != null && (!Array.isArray(data.equipmentJson) || data.equipmentJson.some((v:unknown)=>typeof v!=='string'))) throw new Error('Equipment JSON must be an array of equipment names.');
+        if (type === 'teaas' && data.equipment != null && (!Array.isArray(data.equipment) || data.equipment.some((v:unknown)=>!v || typeof v!=='object'))) throw new Error('Equipment must be a JSON array of equipment lines.');
+        rows.push({row:n,data});
+      } catch(e) { errors.push({row:n,errors:[e instanceof Error ? e.message : 'Invalid row.']}); }
+    }
+    return { rows, errors, totalRows: rows.length + errors.length };
+  }
+
+  async previewLeadWorkbook(actor:AuthenticatedUser,type:'industrial'|'retail'|'teaas',bytes:Buffer) {
+    requireAction(actor,`${type.toUpperCase()}_LEADS`,'import');
+    const parsed=await this.parseLeadWorkbook(type,bytes);
+    const valid:LeadImportBatchDto['rows']=[], errors:Array<{row:number;errors:string[];existingLeadId?:string;existingLeadType?:LeadType}>=[...parsed.errors];
+    const seen=new Map<string,number>();
+    for(const item of parsed.rows){
+      const dtoType=type==='industrial'?CreateIndustrialLeadDto:type==='retail'?CreateRetailLeadDto:CreateTeaasLeadDto;
+      const validation=validateSync(plainToInstance(dtoType,item.data),{whitelist:true,forbidNonWhitelisted:true});
+      const messages=validation.flatMap(error=>Object.values(error.constraints??{}));
+      if(messages.length){errors.push({row:item.row,errors:messages});continue;}
+      const normalized=String(item.data.companyName).trim().toLocaleLowerCase();
+      const priorRow=seen.get(normalized);
+      if(priorRow){errors.push({row:item.row,errors:[`Company duplicates row ${priorRow} in this workbook.`]});continue;}
+      seen.set(normalized,item.row);
+      const existing=await this.findLeadCompanyDuplicate(type==='industrial'?'INDUSTRIAL':type==='retail'?'RETAIL':'TEAAS',String(item.data.companyName));
+      if(existing){const reference=await this.duplicateReference(actor,existing);errors.push({row:item.row,errors:['A lead with this company name already exists.'],...(reference?{existingLeadId:reference.id,existingLeadType:reference.leadType}:{})});continue;}
+      valid.push(item);
+    }
+    return {rows:valid,errors,totalRows:parsed.totalRows,validRows:valid.length};
+  }
+
+  async importLeads(actor: AuthenticatedUser, type:'industrial'|'retail'|'teaas', batch:LeadImportBatchDto) {
+    const key = `${type.toUpperCase()}_LEADS`;
+    requireAction(actor,key,'import');
+    const successful: Array<{row:number;id:string}> = [];
+    const rejected: Array<{row:number;errors:string[];existingLeadId?:string;existingLeadType?:LeadType}> = [];
+    for (const item of batch.rows) {
+      const name = String(item.data.companyName??'').trim();
+      try {
+        const existing=await this.findLeadCompanyDuplicate(type==='industrial'?'INDUSTRIAL':type==='retail'?'RETAIL':'TEAAS',name);
+        if(existing){const reference=await this.duplicateReference(actor,existing);rejected.push({row:item.row,errors:['A lead with this company name already exists.'],...(reference?{existingLeadId:reference.id,existingLeadType:reference.leadType}:{})});continue;}
+        const dto = item.data as unknown as CreateIndustrialLeadDto & CreateRetailLeadDto & CreateTeaasLeadDto;
+        const dtoType = type==='industrial'?CreateIndustrialLeadDto:type==='retail'?CreateRetailLeadDto:CreateTeaasLeadDto;
+        const validation = validateSync(plainToInstance(dtoType,item.data),{whitelist:true,forbidNonWhitelisted:true});
+        if(validation.length) throw new Error(validation.flatMap(error=>Object.values(error.constraints??{})).join(' '));
+        const result = type==='industrial' ? await this.createIndustrial(actor,dto,true) : type==='retail' ? await this.createRetail(actor,dto,true) : await this.createTeaas(actor,dto,true);
+        successful.push({row:item.row,id:result.id});
+      } catch(e) { rejected.push({row:item.row,errors:[e instanceof Error ? e.message : 'Lead could not be imported.']}); }
+    }
+    await this.prisma.auditEvent.create({data:{actorId:actor.id,action:`${type.toUpperCase()}_LEADS_IMPORTED`,entityType:'LeadImport',entityId:`${successful.length}`,details:{successful:successful.length,rejected:rejected.length,records:successful.map(r=>r.id)}}});
+    return {successful,rejected,summary:{total:batch.rows.length,imported:successful.length,rejected:rejected.length}};
+  }
+
+  private csvCell(value: unknown) {
+    let text = value == null ? '' : value instanceof Date ? value.toISOString() : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    const formulaCandidate=/^[\s]*[=+@]/.test(text)||(/^[\s]*-/.test(text)&&!Number.isFinite(Number(text.trim())));
+    if (formulaCandidate) text = `'${text}`;
+    return `"${text.replace(/"/g,'""')}"`;
+  }
+  private makeCsv(headers: string[], rows: Array<Record<string,unknown>>) {
+    return `\uFEFF${[headers.map(v=>this.csvCell(v)).join(','),...rows.map(row=>headers.map(key=>this.csvCell(row[key])).join(','))].join('\r\n')}`;
+  }
+  async exportIndustrial(query:ListIndustrialLeadsDto,actor:AuthenticatedUser) {
+    requireAction(actor,'INDUSTRIAL_LEADS','export');
+    const rows=(await this.listIndustrial({...query,page:1,limit:10000},actor)).data as unknown as Array<Record<string,unknown>>;
+    return this.makeCsv(['Company','City','State','Primary contact','Contact phone','Plant type','Fuel','Monthly quantity','Score','Priority','Saving per month','Stage','Follow-up due','Owner','Created at'],rows.map(r=>({Company:r.companyName,City:r.city,State:r.state,'Primary contact':(r.primaryContact as {name?:string}|null)?.name,'Contact phone':(r.primaryContact as {phone?:string}|null)?.phone,'Plant type':(r.plantType as {name?:string}|null)?.name,Fuel:(r.fuel as {name?:string}|null)?.name,'Monthly quantity':r.monthlyQuantity,Score:r.score,Priority:r.priority,'Saving per month':r.savingPerMonth,Stage:r.stageLabel,'Follow-up due':r.followUpDue,Owner:(r.owner as {displayName?:string}|null)?.displayName,'Created at':r.createdAt})));
+  }
+  async exportRetail(query:ListRetailLeadsDto,actor:AuthenticatedUser) {
+    requireAction(actor,'RETAIL_LEADS','export');
+    const rows=(await this.listRetail(actor,{...query,page:1,limit:10000})).data as unknown as Array<Record<string,unknown>>;
+    const headers=['Customer','City','State','Primary contact','Contact phone','Business type','Existing vendor','Cylinders per month','Deal value per year','Score','Priority','Stage','Follow-up due','Owner','Created at'];
+    if(this.isAdmin(actor)) headers.splice(9,0,'Margin per month (Admin only)');
+    return this.makeCsv(headers,rows.map(r=>({Customer:r.companyName,City:r.city,State:r.state,'Primary contact':(r.primaryContact as {name?:string}|null)?.name,'Contact phone':(r.primaryContact as {phone?:string}|null)?.phone,'Business type':r.businessType,'Existing vendor':r.vendorName,'Cylinders per month':r.cylindersPerMonth,'Deal value per year':r.dealValuePerYear,Score:r.score,Priority:r.priority,'Margin per month (Admin only)':r.marginPerMonth,Stage:r.stageLabel,'Follow-up due':r.followUpDue,Owner:(r.owner as {displayName?:string}|null)?.displayName,'Created at':r.createdAt})));
+  }
+  async exportTeaas(query:ListTeaasLeadsDto,actor:AuthenticatedUser) {
+    requireAction(actor,'TEAAS_LEADS','export');
+    const rows=(await this.listTeaas({...query,page:1,limit:10000},actor)).data as unknown as Array<Record<string,unknown>>;
+    return this.makeCsv(['Company','City','State','Industry','Equipment count','Heat load Gcal per month','Current fuel','Steam tariff','Kcal tariff','Saving per month','Score','Priority','Stage','Follow-up due','Owner','Created at'],rows.map(r=>({Company:r.companyName,City:r.city,State:r.state,Industry:(r.industryType as {name?:string}|null)?.name,'Equipment count':r.equipmentCount,'Heat load Gcal per month':r.gcalPerMonth,'Current fuel':r.currentFuelType,'Steam tariff':r.tariffSteam,'Kcal tariff':r.tariffKcal,'Saving per month':r.savingPerMonth,Score:r.score,Priority:r.priority,Stage:r.stageLabel,'Follow-up due':r.followUpDue,Owner:(r.owner as {displayName?:string}|null)?.displayName,'Created at':r.createdAt})));
+  }
+
   // ─── List ───────────────────────────────────────────────────────────────────
 
   async listIndustrial(query: ListIndustrialLeadsDto, actor: AuthenticatedUser) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const skip = (page - 1) * limit;
 
     const where: Prisma.LeadWhereInput = {
       leadType: 'INDUSTRIAL',
@@ -126,15 +287,9 @@ export class LeadsService {
       } else where.ownerId = actor.id;
     }
 
-    const [total, rows] = await Promise.all([
-      this.prisma.lead.count({ where }),
-      this.prisma.lead.findMany({
+    const rows = await this.prisma.lead.findMany({
         where,
-        skip,
-        take: limit,
-        orderBy: query.sortBy === 'company'
-          ? { companyName: (query.sortOrder ?? 'asc') as Prisma.SortOrder }
-          : { createdAt: (query.sortOrder ?? 'desc') as Prisma.SortOrder },
+        orderBy: { createdAt: 'desc' },
         include: {
           owner: { select: { id: true, displayName: true } },
           contacts: { where: { isPrimary: true }, take: 1 },
@@ -142,8 +297,7 @@ export class LeadsService {
           calculations: { orderBy: { calculatedAt: 'desc' }, take: 1 },
           followUps: { where: { completedAt: null }, orderBy: { dueAt: 'asc' }, take: 1 },
         },
-      }),
-    ]);
+      });
 
     const priorityFilter = query.priority;
     const items = rows.map(lead => {
@@ -176,16 +330,17 @@ export class LeadsService {
         createdAt: lead.createdAt,
         updatedAt: lead.updatedAt,
       };
-    }).filter(Boolean);
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return { data: items, total: priorityFilter ? items.length : total, page, limit };
+    return this.sortAndPage(items as unknown as Array<Record<string,unknown>>,query,{primaryContact:'primaryContact.name',plantType:'plantType.name',fuel:'fuel.name',owner:'owner.displayName',stage:'stageLabel'});
   }
 
   // ─── Create ──────────────────────────────────────────────────────────────────
 
-  async createIndustrial(actor: AuthenticatedUser, dto: CreateIndustrialLeadDto) {
-    requireAction(actor, 'INDUSTRIAL_LEADS', 'create');
+  async createIndustrial(actor: AuthenticatedUser, dto: CreateIndustrialLeadDto, fromImport = false) {
+    if (!fromImport) requireAction(actor, 'INDUSTRIAL_LEADS', 'create');
     if (dto.ownerId) await requireAssignment(this.prisma, actor, 'INDUSTRIAL_LEADS', [dto.ownerId]);
+    await this.assertLeadCompanyUnique(actor,'INDUSTRIAL',dto.companyName);
     const leadId = await this.prisma.$transaction(async tx => {
       if (dto.plantTypeId) {
         const plant = await tx.plantType.findFirst({ where: { id: dto.plantTypeId, enabled: true }, select: { id: true } });
@@ -405,6 +560,7 @@ export class LeadsService {
     return this.prisma.$transaction(async tx => {
       const n = await tx.leadNote.create({ data: { leadId: id, body: dto.body.trim(), visibility: dto.visibility ?? 'TEAM', createdBy: actor.id } });
       await tx.leadActivity.create({ data: { leadId: id, kind: 'NOTE_ADDED', summary: `Note added by ${actor.displayName}` } });
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'LEAD_NOTE_ADDED', entityType: 'Lead', entityId: id, details: { noteId: n.id, visibility: n.visibility } } });
       return n;
     });
   }
@@ -843,7 +999,7 @@ export class LeadsService {
     return createLeadFollowUpIfDue(tx, leadId, 'INDUSTRIAL', stage, `Follow up after moving to ${STAGE_LABEL[stage]}`);
   }
 
-  private async runCalculation(leadId: string, _actorId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false, asOf = new Date()) {
+  private async runCalculation(leadId: string, actorId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false, asOf = new Date()) {
     const db = tx ?? this.prisma;
     const basisDate = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()));
     const lead = await db.lead.findFirst({
@@ -962,6 +1118,7 @@ export class LeadsService {
           summary: `Score: ${scored.total} (${scored.priority}), Saving: ₹${estimate.savingPerMonth ?? 'N/A'}/mo`,
         },
       });
+      await client.auditEvent.create({ data: { actorId, action: 'INDUSTRIAL_LEAD_CALCULATED', entityType: 'Lead', entityId: leadId, details: { calculatedAsOf: basisDate.toISOString(), score: scored.total, priority: scored.priority } } });
       return calc;
     };
     return tx ? persist(tx) : this.prisma.$transaction(persist);
@@ -1000,7 +1157,6 @@ export class LeadsService {
   async listRetail(actor: AuthenticatedUser, query: ListRetailLeadsDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const skip = (page - 1) * limit;
 
     const where: Prisma.LeadWhereInput = {
       leadType: 'RETAIL',
@@ -1024,13 +1180,8 @@ export class LeadsService {
       } else where.ownerId = actor.id;
     }
 
-    const [total, rows] = await Promise.all([
-      this.prisma.lead.count({ where }),
-      this.prisma.lead.findMany({
-        where, skip, take: limit,
-        orderBy: query.sortBy === 'company'
-          ? { companyName: (query.sortOrder ?? 'asc') as Prisma.SortOrder }
-          : { createdAt: (query.sortOrder ?? 'desc') as Prisma.SortOrder },
+    const rows = await this.prisma.lead.findMany({
+        where, orderBy: { createdAt: 'desc' },
         include: {
           owner: { select: { id: true, displayName: true } },
           contacts: { where: { isPrimary: true }, take: 1 },
@@ -1038,8 +1189,7 @@ export class LeadsService {
           calculations: { orderBy: { calculatedAt: 'desc' }, take: 1 },
           followUps: { where: { completedAt: null }, orderBy: { dueAt: 'asc' }, take: 1 },
         },
-      }),
-    ]);
+      });
 
     const isAdmin = this.isAdmin(actor);
     const priorityFilter = query.priority;
@@ -1072,14 +1222,17 @@ export class LeadsService {
         createdAt: lead.createdAt,
         updatedAt: lead.updatedAt,
       };
-    }).filter(Boolean);
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return { data: items, total: priorityFilter ? items.length : total, page, limit };
+    const safeItems = items as unknown as Array<Record<string,unknown>>;
+    if (!this.isAdmin(actor) && query.sortBy === 'marginPerMonth') throw new ForbiddenException('Retail margin is restricted to Admin.');
+    return this.sortAndPage(safeItems,query,{primaryContact:'primaryContact.name',owner:'owner.displayName',stage:'stageLabel'});
   }
 
-  async createRetail(actor: AuthenticatedUser, dto: CreateRetailLeadDto) {
-    requireAction(actor, 'RETAIL_LEADS', 'create');
+  async createRetail(actor: AuthenticatedUser, dto: CreateRetailLeadDto, fromImport = false) {
+    if (!fromImport) requireAction(actor, 'RETAIL_LEADS', 'create');
     if (dto.ownerId) await requireAssignment(this.prisma, actor, 'RETAIL_LEADS', [dto.ownerId]);
+    await this.assertLeadCompanyUnique(actor,'RETAIL',dto.companyName);
     const leadId = await this.prisma.$transaction(async tx => {
       const created = await tx.lead.create({
         data: {
@@ -1313,7 +1466,6 @@ export class LeadsService {
   async listTeaas(query: ListTeaasLeadsDto, actor: AuthenticatedUser) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const skip = (page - 1) * limit;
 
     const where: Prisma.LeadWhereInput = {
       leadType: 'TEAAS',
@@ -1337,13 +1489,8 @@ export class LeadsService {
       } else where.ownerId = actor.id;
     }
 
-    const [total, rows] = await Promise.all([
-      this.prisma.lead.count({ where }),
-      this.prisma.lead.findMany({
-        where, skip, take: limit,
-        orderBy: query.sortBy === 'company'
-          ? { companyName: (query.sortOrder ?? 'asc') as Prisma.SortOrder }
-          : { createdAt: (query.sortOrder ?? 'desc') as Prisma.SortOrder },
+    const rows = await this.prisma.lead.findMany({
+        where, orderBy: { createdAt: 'desc' },
         include: {
           owner: { select: { id: true, displayName: true } },
           contacts: { where: { isPrimary: true }, take: 1 },
@@ -1351,8 +1498,7 @@ export class LeadsService {
           calculations: { orderBy: { calculatedAt: 'desc' }, take: 1 },
           followUps: { where: { completedAt: null }, orderBy: { dueAt: 'asc' }, take: 1 },
         },
-      }),
-    ]);
+      });
 
     const priorityFilter = query.priority;
     const items = rows.map(lead => {
@@ -1389,14 +1535,15 @@ export class LeadsService {
         createdAt: lead.createdAt,
         updatedAt: lead.updatedAt,
       };
-    }).filter(Boolean);
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return { data: items, total: priorityFilter ? items.length : total, page, limit };
+    return this.sortAndPage(items as unknown as Array<Record<string,unknown>>,query,{primaryContact:'primaryContact.name',industryType:'industryType.name',owner:'owner.displayName',stage:'stageLabel'});
   }
 
-  async createTeaas(actor: AuthenticatedUser, dto: CreateTeaasLeadDto) {
-    requireAction(actor, 'TEAAS_LEADS', 'create');
+  async createTeaas(actor: AuthenticatedUser, dto: CreateTeaasLeadDto, fromImport = false) {
+    if (!fromImport) requireAction(actor, 'TEAAS_LEADS', 'create');
     if (dto.ownerId) await requireAssignment(this.prisma, actor, 'TEAAS_LEADS', [dto.ownerId]);
+    await this.assertLeadCompanyUnique(actor,'TEAAS',dto.companyName);
     await this.validateTeaasEquipmentMappings(dto.industryTypeId, dto.equipment);
     const leadId = await this.prisma.$transaction(async tx => {
       const created = await tx.lead.create({
@@ -1578,7 +1725,7 @@ export class LeadsService {
     requireAction(actor, 'TEAAS_LEADS', 'calculate');
     await this.requireLeadScope(actor, id);
     await this.requireTeaasLead(id);
-    const result = await this.runTeaasCalculation(id);
+    const result = await this.runTeaasCalculation(id, undefined, undefined, false, actor.id);
     if (!result) throw new BadRequestException('Not enough data to calculate. Add equipment lines and ensure tariff rates are configured.');
     return result;
   }
@@ -1595,7 +1742,7 @@ export class LeadsService {
     return createLeadFollowUpIfDue(tx, leadId, 'TEAAS', stage, `Follow up after moving to ${this.TEAAS_STAGE_LABEL[stage]}`);
   }
 
-  private async runTeaasCalculation(leadId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false) {
+  private async runTeaasCalculation(leadId: string, rubricOverride?: ScoreRubric, tx?: Prisma.TransactionClient, strict = false, actorId?: string) {
     const db = tx ?? this.prisma;
     const lead = await db.lead.findFirst({
       where: { id: leadId },
@@ -1666,6 +1813,7 @@ export class LeadsService {
           summary: `Score: ${estimate.score} (${estimate.priority}), Saving: ₹${estimate.savingPerMonth ?? 'N/A'}/mo`,
         },
       });
+      if (actorId) await client.auditEvent.create({ data: { actorId, action: 'TEAAS_LEAD_CALCULATED', entityType: 'Lead', entityId: leadId, details: { score: estimate.score, priority: estimate.priority } } });
       return calc;
     };
     return tx ? persist(tx) : this.prisma.$transaction(persist);
@@ -1866,6 +2014,7 @@ export class LeadsService {
       await tx.leadFollowUp.update({ where: { id: followUpId }, data: { completedAt: new Date() } });
       if (current.taskId) await tx.task.update({ where: { id: current.taskId }, data: { status: 'COMPLETED' } });
       await scheduleNextFollowUpTask(tx, current.leadId, actor.id);
+      await tx.auditEvent.create({ data: { actorId: actor.id, action: 'FOLLOW_UP_COMPLETED', entityType: 'LeadFollowUp', entityId: followUpId, details: { leadId: current.leadId, taskId: current.taskId } } });
     });
     return { ok: true };
   }

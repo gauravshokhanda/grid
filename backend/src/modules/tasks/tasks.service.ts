@@ -145,22 +145,24 @@ export class TasksService {
     if (caller) { requireAction(caller, 'TASKS', 'create'); }
     if (caller) await requireAssignment(this.prisma, caller, 'TASKS', dto.assigneeIds ?? []);
     if (caller) await this.requireLinkedLead(dto.leadId, caller);
-    const task = await this.prisma.task.create({
-      data: {
-        title: dto.title.trim(),
-        description: dto.description?.trim() || null,
-        priority: (dto.priority as any) ?? 'NORMAL',
-        dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
-        leadId: dto.leadId || null,
-        createdBy: callerId,
-        assignments: dto.assigneeIds?.length
-          ? { create: dto.assigneeIds.map(uid => ({ userId: uid })) }
-          : { create: [{ userId: callerId }] },
-      },
-      select: taskSelect,
+    const assignedUserIds = dto.assigneeIds?.length ? dto.assigneeIds : [callerId];
+    const task = await this.prisma.$transaction(async tx => {
+      const created = await tx.task.create({
+        data: {
+          title: dto.title.trim(),
+          description: dto.description?.trim() || null,
+          priority: (dto.priority as any) ?? 'NORMAL',
+          dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
+          leadId: dto.leadId || null,
+          createdBy: callerId,
+          assignments: { create: assignedUserIds.map(userId => ({ userId })) },
+        },
+        select: taskSelect,
+      });
+      await tx.taskActivity.create({ data: { taskId: created.id, actorId: callerId, action: 'created', details: { title: created.title } } });
+      await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_CREATED', entityType: 'Task', entityId: created.id, details: { title: created.title, assignedUserIds } } });
+      return created;
     });
-
-    await this.logActivity(task.id, callerId, 'created', { title: task.title });
     return { ...(caller ? (await this.safeTasks([task], caller))[0] : task), statusLabel: TASK_STATUS_LABEL[task.status] };
   }
 
@@ -224,18 +226,23 @@ export class TasksService {
     if (caller) { requireAction(caller, 'TASKS', 'edit'); await this.requireTaskScope(id, caller); }
     if (caller) await this.requireLinkedLead(dto.leadId, caller);
     await this.requireTask(id);
-    const task = await this.prisma.task.update({
-      where: { id },
-      data: {
-        title: dto.title?.trim(),
-        description: dto.description !== undefined ? (dto.description?.trim() || null) : undefined,
-        priority: dto.priority as any,
-        dueAt: dto.dueAt !== undefined ? (dto.dueAt ? new Date(dto.dueAt) : null) : undefined,
-        leadId: dto.leadId !== undefined ? (dto.leadId || null) : undefined,
-      },
-      select: taskSelect,
+    const task = await this.prisma.$transaction(async tx => {
+      const updated = await tx.task.update({
+        where: { id },
+        data: {
+          title: dto.title?.trim(),
+          description: dto.description !== undefined ? (dto.description?.trim() || null) : undefined,
+          priority: dto.priority as any,
+          dueAt: dto.dueAt !== undefined ? (dto.dueAt ? new Date(dto.dueAt) : null) : undefined,
+          leadId: dto.leadId !== undefined ? (dto.leadId || null) : undefined,
+        },
+        select: taskSelect,
+      });
+      const details = { changedFields: Object.keys(dto) };
+      await tx.taskActivity.create({ data: { taskId: id, actorId: callerId, action: 'updated', details } });
+      await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_UPDATED', entityType: 'Task', entityId: id, details } });
+      return updated;
     });
-    await this.logActivity(id, callerId, 'updated', { fields: Object.keys(dto) });
     return { ...(caller ? (await this.safeTasks([task], caller))[0] : task), statusLabel: TASK_STATUS_LABEL[task.status] };
   }
 
@@ -261,10 +268,10 @@ export class TasksService {
         await tx.leadFollowUp.update({ where: { id: existing.followUp.id }, data: { completedAt: new Date() } });
         await scheduleNextFollowUpTask(tx, existing.followUp.leadId, caller.id);
       }
+      await tx.taskActivity.create({ data: { taskId: id, actorId: caller.id, action: 'status_changed', details: { from: existing.status, to: dto.status } } });
+      await tx.auditEvent.create({ data: { actorId: caller.id, action: 'TASK_STATUS_CHANGED', entityType: 'Task', entityId: id, details: { from: existing.status, to: dto.status } } });
       return updated;
     });
-
-    await this.logActivity(id, caller.id, 'status_changed', { from: existing.status, to: dto.status });
     return { ...(caller ? (await this.safeTasks([task], caller))[0] : task), statusLabel: TASK_STATUS_LABEL[task.status] };
   }
 
@@ -287,20 +294,26 @@ export class TasksService {
     if (caller) { requireAction(caller, 'TASKS', 'assign'); await this.requireTaskScope(id, caller); }
     if (caller) await requireAssignment(this.prisma, caller, 'TASKS', [dto.userId]);
     await this.requireTask(id);
-    await this.prisma.taskAssignment.upsert({
-      where: { taskId_userId: { taskId: id, userId: dto.userId } },
-      create: { taskId: id, userId: dto.userId },
-      update: {},
+    await this.prisma.$transaction(async tx => {
+      const existing = await tx.taskAssignment.findUnique({ where: { taskId_userId: { taskId: id, userId: dto.userId } }, select: { id: true } });
+      await tx.taskAssignment.upsert({ where: { taskId_userId: { taskId: id, userId: dto.userId } }, create: { taskId: id, userId: dto.userId }, update: {} });
+      if (existing) return;
+      await tx.taskActivity.create({ data: { taskId: id, actorId: callerId, action: 'assignee_added', details: { userId: dto.userId } } });
+      await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_ASSIGNEE_ADDED', entityType: 'Task', entityId: id, details: { assigneeId: dto.userId } } });
     });
-    await this.logActivity(id, callerId, 'assignee_added', { userId: dto.userId });
     return { ok: true };
   }
 
   async removeAssignee(id: string, userId: string, callerId: string, caller?: AuthenticatedUser) {
     if (caller) { requireAction(caller, 'TASKS', 'assign'); await this.requireTaskScope(id, caller); }
     await this.requireTask(id);
-    await this.prisma.taskAssignment.deleteMany({ where: { taskId: id, userId } });
-    await this.logActivity(id, callerId, 'assignee_removed', { userId });
+    await this.prisma.$transaction(async tx => {
+      const result = await tx.taskAssignment.deleteMany({ where: { taskId: id, userId } });
+      if (result.count) {
+        await tx.taskActivity.create({ data: { taskId: id, actorId: callerId, action: 'assignee_removed', details: { userId } } });
+        await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_ASSIGNEE_REMOVED', entityType: 'Task', entityId: id, details: { assigneeId: userId } } });
+      }
+    });
     return { ok: true };
   }
 
@@ -308,9 +321,14 @@ export class TasksService {
   async addComment(id: string, dto: AddCommentDto, callerId: string, caller?: AuthenticatedUser) {
     if (caller) { requireAction(caller, 'TASKS', 'comment'); await this.requireTaskScope(id, caller); }
     await this.requireTask(id);
-    const comment = await this.prisma.taskComment.create({
-      data: { taskId: id, authorId: callerId, body: dto.body.trim() },
-      select: { id: true, body: true, createdAt: true, author: { select: { id: true, displayName: true } } },
+    const comment = await this.prisma.$transaction(async tx => {
+      const created = await tx.taskComment.create({
+        data: { taskId: id, authorId: callerId, body: dto.body.trim() },
+        select: { id: true, body: true, createdAt: true, author: { select: { id: true, displayName: true } } },
+      });
+      await tx.taskActivity.create({ data: { taskId: id, actorId: callerId, action: 'comment_added', details: { commentId: created.id } } });
+      await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_COMMENT_ADDED', entityType: 'Task', entityId: id, details: { commentId: created.id } } });
+      return created;
     });
     return comment;
   }
@@ -330,14 +348,22 @@ export class TasksService {
     if (caller) { requireAction(caller, 'TASKS', 'reminder'); await this.requireTaskScope(id, caller); }
     if (caller && dto.recipientId && dto.recipientId !== caller.id) await requireAssignment(this.prisma, caller, 'TASKS', [dto.recipientId]);
     await this.requireTask(id);
-    const result = await this.prisma.$transaction(tx => createTaskReminderIfMissing(tx, {
+    const result = await this.prisma.$transaction(async tx => {
+      const created = await createTaskReminderIfMissing(tx, {
         taskId: id,
         remindAt: new Date(dto.remindAt),
         channel: dto.channel ?? 'APP',
         recipientId: dto.recipientId || callerId,
         createdBy: callerId,
         recurDays: dto.recurDays || null,
-      }));
+      });
+      if (created.created) {
+        const details = { reminderId: created.reminder.id, recipientId: created.reminder.recipientId };
+        await tx.taskActivity.create({ data: { taskId: id, actorId: callerId, action: 'reminder_added', details } });
+        await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_REMINDER_CREATED', entityType: 'Task', entityId: id, details } });
+      }
+      return created;
+    });
     return result.reminder;
   }
 
@@ -354,7 +380,13 @@ export class TasksService {
   async removeReminder(taskId: string, reminderId: string, caller?: AuthenticatedUser) {
     if (caller) { requireAction(caller, 'TASKS', 'reminder'); await this.requireTaskScope(taskId, caller); }
     await this.requireTask(taskId);
-    await this.prisma.taskReminder.deleteMany({ where: { id: reminderId, taskId } });
+    await this.prisma.$transaction(async tx => {
+      const removed = await tx.taskReminder.deleteMany({ where: { id: reminderId, taskId } });
+      if (removed.count) {
+        await tx.taskActivity.create({ data: { taskId, actorId: caller?.id ?? null, action: 'reminder_removed', details: { reminderId } } });
+        await tx.auditEvent.create({ data: { actorId: caller?.id ?? null, action: 'TASK_REMINDER_DELETED', entityType: 'Task', entityId: taskId, details: { reminderId } } });
+      }
+    });
     return { ok: true };
   }
 
@@ -366,11 +398,22 @@ export class TasksService {
     const storageKey = `${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
     const dest = path.join(UPLOADS_DIR, storageKey);
     fs.writeFileSync(dest, file.buffer);
-    const att = await this.prisma.taskAttachment.create({
-      data: { taskId, fileName: file.originalname, storageKey, mimeType: file.mimetype, sizeBytes: BigInt(file.size) },
-      select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
-    });
-    await this.logActivity(taskId, callerId, 'attachment_added', { fileName: file.originalname });
+    let att;
+    try {
+      att = await this.prisma.$transaction(async tx => {
+        const created = await tx.taskAttachment.create({
+          data: { taskId, fileName: file.originalname, storageKey, mimeType: file.mimetype, sizeBytes: BigInt(file.size) },
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+        });
+        const details = { attachmentId: created.id, mimeType: created.mimeType, sizeBytes: created.sizeBytes.toString() };
+        await tx.taskActivity.create({ data: { taskId, actorId: callerId, action: 'attachment_added', details: { fileName: file.originalname } } });
+        await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_ATTACHMENT_ADDED', entityType: 'Task', entityId: taskId, details } });
+        return created;
+      });
+    } catch (error) {
+      try { fs.unlinkSync(dest); } catch { /* Keep the database failure as the primary error. */ }
+      throw error;
+    }
     return { ...att, sizeBytes: att.sizeBytes.toString() };
   }
 
@@ -400,9 +443,12 @@ export class TasksService {
     const att = await this.prisma.taskAttachment.findFirst({ where: { id: attachmentId, taskId } });
     if (!att) throw new NotFoundException('Attachment not found');
     const filePath = path.join(UPLOADS_DIR, att.storageKey);
+    await this.prisma.$transaction(async tx => {
+      await tx.taskAttachment.delete({ where: { id: attachmentId } });
+      await tx.taskActivity.create({ data: { taskId, actorId: callerId, action: 'attachment_removed', details: { fileName: att.fileName } } });
+      await tx.auditEvent.create({ data: { actorId: callerId, action: 'TASK_ATTACHMENT_REMOVED', entityType: 'Task', entityId: taskId, details: { attachmentId, fileName: att.fileName } } });
+    });
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-    await this.prisma.taskAttachment.delete({ where: { id: attachmentId } });
-    await this.logActivity(taskId, callerId, 'attachment_removed', { fileName: att.fileName });
     return { ok: true };
   }
 
@@ -417,9 +463,4 @@ export class TasksService {
     return t;
   }
 
-  private async logActivity(taskId: string, actorId: string | null, action: string, details: object) {
-    await this.prisma.taskActivity.create({
-      data: { taskId, actorId, action, details },
-    });
-  }
 }

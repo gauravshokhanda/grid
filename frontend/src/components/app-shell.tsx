@@ -82,14 +82,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const visibleGroups = useMemo(() => navGroups.map((group) => ({
     ...group,
-    links: group.links.filter((link) => link.adminOnly ? session?.user.role.key === 'ADMIN' : (link.href !== '/field-activity' && canAction(session?.user, link.permission) || session?.user.role.key === 'ADMIN')),
+    links: group.links.filter((link) => link.adminOnly ? session?.user.role.key === 'ADMIN' : (link.href === '/field-activity' ? ['ADMIN', 'MANAGER'].includes(session?.user.role.key ?? '') : canAction(session?.user, link.permission))),
   })).filter((group) => group.links.length), [session]);
   const currentLink = navGroups.flatMap((group) => group.links).find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
-  const canOpenPage = !currentLink ? false : (currentLink.adminOnly ? session?.user.role.key === 'ADMIN' : canAction(session?.user, currentLink.permission, pathname.endsWith('/new') ? 'create' : pathname.endsWith('/edit') ? 'edit' : 'view'));
+  const canOpenPage = !currentLink ? false : (currentLink.href === '/field-activity' ? ['ADMIN', 'MANAGER'].includes(session?.user.role.key ?? '') : currentLink.adminOnly ? session?.user.role.key === 'ADMIN' : canAction(session?.user, currentLink.permission, pathname.endsWith('/new') ? 'create' : pathname.endsWith('/edit') ? 'edit' : 'view'));
 
   async function signOut() {
     if (!session) return;
-    try { await apiRequest('/auth/web/logout', { method: 'POST', headers: { Authorization: `Bearer ${session.accessToken}` } }); }
+    try { await apiRequest('/auth/web/logout', { method: 'POST' }); }
     finally { router.replace('/login'); }
   }
 

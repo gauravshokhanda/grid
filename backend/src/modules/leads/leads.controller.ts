@@ -1,11 +1,12 @@
 import {
-  Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, UseGuards,
+  Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, UseGuards, UploadedFile, UseInterceptors, Res, BadRequestException,
 } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import {
   AddFuelPriceDto, AddNoteDto, AddPricingParameterDto, AddRetailPriceDto, CreateIndustrialLeadDto, CreateRetailLeadDto,
-  CreateTeaasLeadDto, ListIndustrialLeadsDto, ListRetailLeadsDto, ListTeaasLeadsDto,
+  CreateTeaasLeadDto, ListIndustrialLeadsDto, ListRetailLeadsDto, ListTeaasLeadsDto, LeadImportBatchDto,
   StageChangeDto, UpdateFuelPriceDto, UpdateIndustrialLeadDto, UpdatePricingParameterDto, UpdateRetailLeadDto, UpdateRetailPriceDto, UpdateScoringConfigurationDto, UpdateTeaasLeadDto, UpdateFollowUpParametersDto,
 } from './leads.dto';
 import { LeadsService } from './leads.service';
@@ -14,6 +15,46 @@ import { LeadsService } from './leads.service';
 @UseGuards(AccessTokenGuard)
 export class LeadsController {
   constructor(private readonly leads: LeadsService) {}
+
+  private async downloadTemplate(type:'industrial'|'retail'|'teaas', res:Response) {
+    const buffer = await this.leads.leadImportTemplate(type);
+    res.set({'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="${type}-lead-import-template.xlsx"`,'Content-Length':String(buffer.length),'X-Content-Type-Options':'nosniff'});
+    res.send(buffer);
+  }
+  private async importWorkbook(type:'industrial'|'retail'|'teaas', file:Express.Multer.File|undefined, batch:LeadImportBatchDto|undefined, req:Request) {
+    if(file) {
+      const parsed=await this.leads.parseLeadWorkbook(type,file.buffer);
+      const result=await this.leads.importLeads(req.authUser!,type,{rows:parsed.rows});
+      return {...result,rejected:[...parsed.errors,...result.rejected].sort((a,b)=>a.row-b.row),summary:{total:parsed.totalRows,imported:result.successful.length,rejected:parsed.errors.length+result.rejected.length}};
+    }
+    if(!batch?.rows) throw new BadRequestException('Upload an Excel workbook.');
+    return this.leads.importLeads(req.authUser!,type,batch);
+  }
+  private previewWorkbook(type:'industrial'|'retail'|'teaas',file:Express.Multer.File|undefined,req:Request) {
+    if(!file) throw new BadRequestException('Upload an Excel workbook.');
+    return this.leads.previewLeadWorkbook(req.authUser!,type,file.buffer);
+  }
+
+  @Get('industrial/import/template') industrialImportTemplate(@Res() res:Response) { return this.downloadTemplate('industrial',res); }
+  @Post('industrial/import/preview') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  previewIndustrialImport(@Req() req:Request,@UploadedFile() file:Express.Multer.File) { return this.previewWorkbook('industrial',file,req); }
+  @Post('industrial/import') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  importIndustrial(@Req() req:Request,@UploadedFile() file:Express.Multer.File,@Body() batch:LeadImportBatchDto) { return this.importWorkbook('industrial',file,batch,req); }
+  @Get('industrial/export') async exportIndustrial(@Req() req:Request,@Query() query:ListIndustrialLeadsDto,@Res() res:Response) { const csv=await this.leads.exportIndustrial(query,req.authUser!); res.set({'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="industrial-leads.csv"','X-Content-Type-Options':'nosniff'}); res.send(csv); }
+
+  @Get('retail/import/template') retailImportTemplate(@Res() res:Response) { return this.downloadTemplate('retail',res); }
+  @Post('retail/import/preview') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  previewRetailImport(@Req() req:Request,@UploadedFile() file:Express.Multer.File) { return this.previewWorkbook('retail',file,req); }
+  @Post('retail/import') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  importRetail(@Req() req:Request,@UploadedFile() file:Express.Multer.File,@Body() batch:LeadImportBatchDto) { return this.importWorkbook('retail',file,batch,req); }
+  @Get('retail/export') async exportRetail(@Req() req:Request,@Query() query:ListRetailLeadsDto,@Res() res:Response) { const csv=await this.leads.exportRetail(query,req.authUser!); res.set({'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="retail-leads.csv"','X-Content-Type-Options':'nosniff'}); res.send(csv); }
+
+  @Get('teaas/import/template') teaasImportTemplate(@Res() res:Response) { return this.downloadTemplate('teaas',res); }
+  @Post('teaas/import/preview') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  previewTeaasImport(@Req() req:Request,@UploadedFile() file:Express.Multer.File) { return this.previewWorkbook('teaas',file,req); }
+  @Post('teaas/import') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}}))
+  importTeaas(@Req() req:Request,@UploadedFile() file:Express.Multer.File,@Body() batch:LeadImportBatchDto) { return this.importWorkbook('teaas',file,batch,req); }
+  @Get('teaas/export') async exportTeaas(@Req() req:Request,@Query() query:ListTeaasLeadsDto,@Res() res:Response) { const csv=await this.leads.exportTeaas(query,req.authUser!); res.set({'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="teaas-leads.csv"','X-Content-Type-Options':'nosniff'}); res.send(csv); }
 
   // ─── Industrial Leads ────────────────────────────────────────────────────────
 

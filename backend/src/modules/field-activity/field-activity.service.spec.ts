@@ -41,6 +41,20 @@ describe('FieldActivityService working-day lifecycle', () => {
     expect(result.members).toEqual([]);
   });
 
+  it('limits a Manager overview query to active direct reports', async () => {
+    prisma.user.findMany.mockResolvedValue([]);
+    const manager = { ...actor, id: 'manager-1', role: { key: 'MANAGER', name: 'Manager' } };
+    await service.adminOverview(manager as any, '2026-12-11');
+    expect(prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: 'ACTIVE', isFieldBased: true, managerId: 'manager-1' }),
+    }));
+  });
+
+  it('denies Members the team overview', async () => {
+    await expect(service.adminOverview(actor as any, '2026-12-11')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
+  });
+
   it('uses the saved office time and grace at the 200 m check-in boundary', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: actor.id, status: 'ACTIVE', office: { id: 'office-1', active: true, latitude: 0, longitude: 0, checkInRadiusMeters: 200 }, reportingSchedule: { officeCheckIn: '09:00', reportDue: '10:00', graceMinutes: 30, activeDaysMask: 31 } });
     prisma.attendance.findUnique.mockResolvedValue(null);

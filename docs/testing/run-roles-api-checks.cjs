@@ -3,11 +3,11 @@ const { randomBytes } = require('node:crypto');
 require('dotenv').config({ path: 'backend/.env', quiet: true });
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-const base = 'http://127.0.0.1:5000/api/v1';
-const results = [];
+const base = process.env.ROLES_TEST_API_URL || 'http://127.0.0.1:5000/api/v1';
+const results = []; let completed = false;
 const stamp = Date.now();
 const createdUsers = [], createdRoles = [];
-let admin;
+let admin, existingRuns = [], dashboardMemberId, previousDashboardManager, dashboardManagerCaptured = false;
 function check(name, ok) { results.push({ name, status: ok ? 'Pass' : 'Fail' }); if (!ok) throw Error(name); }
 async function api(token, route, method = 'GET', body) {
   const r = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -83,7 +83,19 @@ const grants = (scope = 'OWN', actions = ['view']) => [{ moduleKey: 'TASKS', sco
   check('Unknown action rejected', (await api(admin, `/admin/roles/${role.id}`, 'PATCH', { ...payload, grants: grants('OWN', ['view', 'invented']) })).status === 400);
   const system = await prisma.role.findUnique({ where: { key: 'ADMIN' } });
   check('System Admin cannot be deactivated or edited', (await api(admin, `/admin/roles/${system.id}`, 'PATCH', { ...payload, active: false })).status === 400);
-  for (const route of ['/leads/pricing-parameters', '/field-activity/admin/report.xlsx', '/admin/offices', '/admin/system-activity']) check(`Protected endpoint ${route}`, (await api(token, route)).status === 403);
+  for (const route of ['/leads/pricing-parameters', '/field-activity/admin/report.xlsx', '/admin/offices', '/admin/system-activity', '/trash']) check(`Protected endpoint ${route}`, (await api(token, route)).status === 403);
+  const trashPayload = { ...payload, grants: [{ moduleKey: 'TASKS', scope: 'OWN', actions: ['view', 'delete'] }, { moduleKey: 'TRASH', scope: 'OWN', actions: ['view', 'restore'] }] };
+  await api(admin, `/admin/roles/${role.id}`, 'PATCH', trashPayload);
+  const softDelete = await api(token, `/tasks/${validTask.body.id}`, 'DELETE');
+  check('Custom role with Delete can soft-delete its task', softDelete.status === 200);
+  const ownTrash = await api(token, `/trash?q=${encodeURIComponent(validTask.body.title)}`);
+  const customEntry = ownTrash.body?.data?.find(row => row.entityId === validTask.body.id);
+  check('Custom TRASH View lists its own deleted record', ownTrash.status === 200 && !!customEntry);
+  if (customEntry) check('Cross-user custom Trash restore is hidden', (await api(users[1].token, `/trash/${customEntry.id}/restore`, 'POST')).status === 404);
+  await api(admin, `/admin/roles/${role.id}`, 'PATCH', { ...trashPayload, grants: trashPayload.grants.map(g => g.moduleKey === 'TRASH' ? { ...g, actions: ['view'] } : g) });
+  if (customEntry) check('Custom Trash Restore is independently denied', (await api(token, `/trash/${customEntry.id}/restore`, 'POST')).status === 403);
+  await api(admin, `/admin/roles/${role.id}`, 'PATCH', trashPayload);
+  if (customEntry) check('Custom role restores its permitted own record', (await api(token, `/trash/${customEntry.id}/restore`, 'POST')).status === 201);
   await api(admin, `/admin/roles/${role.id}`, 'PATCH', { ...payload, grants: [] });
   check('Grant revocation affects existing access token', (await api(token, '/tasks')).status === 403);
   await api(admin, `/admin/roles/${role.id}`, 'PATCH', { ...payload, active: false });
@@ -92,11 +104,31 @@ const grants = (scope = 'OWN', actions = ['view']) => [{ moduleKey: 'TASKS', sco
   await api(admin, `/admin/roles/${role.id}`, 'PATCH', payload);
   check('Role reactivation restores current grants', (await api(token, '/tasks')).status === 200);
   check('Role mutations have audit evidence', await prisma.auditEvent.count({ where: { entityType: 'Role', entityId: role.id } }) >= 7);
+  const dashboardScope = await api(admin, `/admin/roles/${role.id}`, 'PATCH', { ...payload, grants: [
+    { moduleKey: 'DASHBOARD', scope: 'TEAM', actions: ['view'] },
+    { moduleKey: 'RETAIL_LEADS', scope: 'OWN', actions: ['view'] },
+  ] });
+  check('Dashboard Team scope saved independently', dashboardScope.status === 200);
+  const dashboardView = await api(token, '/dashboard/summary?range=6');
+  check('Dashboard team rows respect custom Dashboard scope', dashboardView.status === 200 && dashboardView.body.scope === 'TEAM' && dashboardView.body.teamPerformance.length === 2);
+  check('Retail margin excluded from custom Dashboard response', dashboardView.status === 200 && dashboardView.body.leads.byType.RETAIL.pipelineMarginPerMonth === undefined);
+  check('Inaccessible follow-ups excluded from Dashboard KPIs', dashboardView.status === 200 && dashboardView.body.followUps.pending === 0);
+  const dashboardUsers = await prisma.user.findMany({ where: { managerId: users[0].id, status: 'ACTIVE' }, select: { id: true } });
+  if (dashboardUsers[0]) { dashboardMemberId = dashboardUsers[0].id; previousDashboardManager = (await prisma.user.findUnique({ where: { id: dashboardMemberId }, select: { managerId: true } }))?.managerId; dashboardManagerCaptured = true; await api(admin, `/admin/users/${dashboardMemberId}`, 'PATCH', { managerId: users[2].id }); }
+  if (dashboardUsers[0]) {
+    const adjusted = await api(token, '/dashboard/summary?range=6');
+    check('Dashboard Team rows shrink when hierarchy changes', adjusted.status === 200 && adjusted.body.teamPerformance.length === 1);
+  }
+  completed = true;
 })().catch(e => { results.push({ name: 'Runner stopped: ' + e.message, status: 'Fail' }); process.exitCode = 1; }).finally(async () => {
   // Retain synthetic rows for inspection; disable accounts and roles without deleting data.
+  if (dashboardMemberId && dashboardManagerCaptured && admin) {
+    const restored = await api(admin, `/admin/users/${dashboardMemberId}`, 'PATCH', { managerId: previousDashboardManager });
+    if (restored.status !== 200) results.push({ name: 'Restore synthetic dashboard Manager assignment', status: 'Fail' });
+  }
   for (const id of createdUsers) if (admin) await api(admin, `/admin/users/${id}/status`, 'PATCH', { status: 'INACTIVE' });
   for (const id of createdRoles) await prisma.role.update({ where: { id }, data: { active: false } }).catch(() => {});
   await prisma.$disconnect();
-  fs.writeFileSync('docs/testing/roles-api-results.json', JSON.stringify({ base, executedAt: new Date().toISOString(), results, passed: results.filter(r => r.status === 'Pass').length, failed: results.filter(r => r.status === 'Fail').length }, null, 2));
+  fs.writeFileSync('docs/testing/roles-api-results.json', JSON.stringify({ base, executedAt: new Date().toISOString(), results: completed ? results : [...existingRuns.filter(r => !/^Runner stopped:/.test(r.name)), ...results], passed: (completed ? results : [...existingRuns.filter(r => !/^Runner stopped:/.test(r.name)), ...results]).filter(r => r.status === 'Pass').length, failed: (completed ? results : [...existingRuns.filter(r => !/^Runner stopped:/.test(r.name)), ...results]).filter(r => r.status === 'Fail').length }, null, 2));
   console.log(JSON.stringify({ passed: results.filter(r => r.status === 'Pass').length, failed: results.filter(r => r.status === 'Fail').length, failures: results.filter(r => r.status === 'Fail') }));
 });

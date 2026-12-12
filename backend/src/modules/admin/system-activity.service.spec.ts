@@ -16,7 +16,16 @@ describe('SystemActivityService', () => {
       where: expect.objectContaining({ actorId: 'admin-1', createdAt: expect.any(Object), OR: expect.any(Array) }),
     }));
     expect(result.pagination).toEqual({ page: 2, limit: 20, hasMore: false, nextPage: null });
+    expect(result.data[0].module).toBe('Users');
     expect(result.data[0].details).toEqual({ changedFields: ['displayName'], passwordHash: '[REDACTED]', nested: { refreshToken: '[REDACTED]' } });
+  });
+
+  it('filters activities by module and maps unlisted record types without losing their module key', async () => {
+    const findMany = jest.fn().mockResolvedValue([{ id: 'event-1', entityType: 'Task', details: {}, createdAt: new Date(), actor: null }]);
+    const service = new SystemActivityService({ auditEvent: { findMany } } as never);
+    const result = await service.list({ module: 'Tasks' });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { entityType: { in: ['Task'] } } }));
+    expect(result.data[0].module).toBe('Tasks');
   });
 
   it('rejects invalid or reversed date filters', async () => {

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useAppSession } from '@/components/app-shell';
 import { apiRequest } from '@/lib/api';
+import { LeadImportExport } from '@/components/lead-import-export';
 
 type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'SITE_SURVEY' | 'PROPOSAL_SENT' | 'NEGOTIATION' | 'ON_HOLD' | 'WON' | 'LOST';
 type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -77,6 +78,8 @@ export default function IndustrialLeadsPage() {
   const [queryInitialized, setQueryInitialized] = useState(false);
   const [priority, setPriority] = useState('');
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc'|'desc'>('desc');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -91,6 +94,7 @@ export default function IndustrialLeadsPage() {
     setLoading(true); setError('');
     try {
       const params = new URLSearchParams({ page: String(p), limit: '20' });
+      params.set('sortBy',sortBy);params.set('sortOrder',sortOrder);
       if (search.trim()) params.set('search', search.trim());
       if (stage) params.set('stage', stage);
       if (priority) params.set('priority', priority);
@@ -98,13 +102,14 @@ export default function IndustrialLeadsPage() {
       setData(result);
     } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load leads.'); }
     finally { setLoading(false); }
-  }, [session, search, stage, priority, page]);
+  }, [session, search, stage, priority, page, sortBy, sortOrder]);
 
   useEffect(() => { if (queryInitialized) void load(); }, [load, queryInitialized]);
 
   function applyFilters() { setPage(1); void load(1); }
 
   const totalPages = data ? Math.ceil(data.total / data.limit) : 1;
+  const sortHeader=(label:string,key:string)=><th onClick={()=>{setSortOrder(sortBy===key&&sortOrder==='asc'?'desc':'asc');setSortBy(key);setPage(1);}} aria-sort={sortBy===key?(sortOrder==='asc'?'ascending':'descending'):'none'} style={{cursor:'pointer'}}>{label}{sortBy===key?(sortOrder==='asc'?' ▲':' ▼'):''}</th>;
 
   return (
     <div className="page-content">
@@ -116,6 +121,8 @@ export default function IndustrialLeadsPage() {
         </div>
         <Permission module="INDUSTRIAL_LEADS" action="create"><Link href="/leads/industrial/new" className="primary-action-btn">+ New lead</Link></Permission>
       </header>
+
+      <LeadImportExport kind="industrial" filters={{search,stage,priority,sortBy,sortOrder}} />
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
 
@@ -148,16 +155,16 @@ export default function IndustrialLeadsPage() {
               <table className="leads-table">
                 <thead>
                   <tr>
-                    <th>Company</th>
-                    <th>Contact</th>
-                    <th>Plant type</th>
-                    <th>Fuel</th>
-                    <th>Monthly qty</th>
-                    <th>Saving / mo</th>
-                    <th>Score</th>
-                    <th>Stage</th>
-                    <th>Follow-up</th>
-                    <th>Owner</th>
+                    {sortHeader('Company','companyName')}
+                    {sortHeader('Contact','primaryContact')}
+                    {sortHeader('Plant type','plantType')}
+                    {sortHeader('Fuel','fuel')}
+                    {sortHeader('Monthly qty','monthlyQuantity')}
+                    {sortHeader('Saving / mo','savingPerMonth')}
+                    {sortHeader('Score','score')}
+                    {sortHeader('Stage','stage')}
+                    {sortHeader('Follow-up','followUpDue')}
+                    {sortHeader('Owner','owner')}
                   </tr>
                 </thead>
                 <tbody>

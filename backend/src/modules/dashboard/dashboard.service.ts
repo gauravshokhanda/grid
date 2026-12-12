@@ -332,7 +332,7 @@ export class DashboardService {
     const taskCounts = { OPEN: 0, IN_PROGRESS: 0, COMPLETED: 0, CANCELLED: 0 };
     for (const group of taskGroups) taskCounts[group.status] = group._count._all;
 
-    const visiblePerformanceUsers = (this.isAdmin(actor) || this.isManager(actor))
+    const visiblePerformanceUsers = (this.isAdmin(actor) || this.isManager(actor) || isCustom(actor) && recordScope(actor, 'DASHBOARD') !== 'OWN')
       ? teamUsers.filter((user) => user.role.key !== 'ADMIN' && user.role.key !== 'MANAGER')
       : teamUsers.filter((user) => user.id === actor.id);
     const teamPerformance = visiblePerformanceUsers.map((user) => {
@@ -365,7 +365,7 @@ export class DashboardService {
     }));
 
     return {
-      scope: this.isAdmin(actor) ? 'ORGANIZATION' : this.isManager(actor) ? 'TEAM' : 'OWN',
+      scope: this.isAdmin(actor) ? 'ORGANIZATION' : isCustom(actor) ? recordScope(actor, 'DASHBOARD') : this.isManager(actor) ? 'TEAM' : 'OWN',
       dateRange: {
         from: dateRange.from.toISOString(), to: dateRange.to.toISOString(), label: dateRange.label,
         preset: range, previousFrom: previousRange.from.toISOString(), previousTo: previousRange.to.toISOString(),

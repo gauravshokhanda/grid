@@ -1,6 +1,6 @@
 import { LeadStage, LeadType } from '@prisma/client';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsIn,
   Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -87,8 +87,8 @@ export class ListIndustrialLeadsDto {
   @IsOptional() @IsEnum(LeadStage) stage?: LeadStage;
   @IsOptional() @IsString() priority?: string;
   @IsOptional() @IsString() @MaxLength(30) ownerId?: string;
-  @IsOptional() @IsString() sortBy?: string;
-  @IsOptional() @IsString() sortOrder?: 'asc' | 'desc';
+  @IsOptional() @IsString() @IsIn(['companyName','city','state','primaryContact','plantType','fuel','monthlyQuantity','savingPerMonth','score','priority','stage','followUpDue','owner','createdAt']) sortBy?: string;
+  @IsOptional() @IsString() @IsIn(['asc','desc']) sortOrder?: 'asc' | 'desc';
 }
 
 export class StageChangeDto {
@@ -200,8 +200,8 @@ export class ListRetailLeadsDto {
   @IsOptional() @IsEnum(LeadStage) stage?: LeadStage;
   @IsOptional() @IsString() priority?: string;
   @IsOptional() @IsString() @MaxLength(30) ownerId?: string;
-  @IsOptional() @IsString() sortBy?: string;
-  @IsOptional() @IsString() sortOrder?: 'asc' | 'desc';
+  @IsOptional() @IsString() @IsIn(['companyName','city','state','primaryContact','businessType','vendorName','cylindersPerMonth','dealValuePerYear','marginPerMonth','score','priority','stage','followUpDue','owner','createdAt']) sortBy?: string;
+  @IsOptional() @IsString() @IsIn(['asc','desc']) sortOrder?: 'asc' | 'desc';
 }
 
 // ─── TEaaS Leads ──────────────────────────────────────────────────────────────
@@ -275,8 +275,16 @@ export class ListTeaasLeadsDto {
   @IsOptional() @IsEnum(LeadStage) stage?: LeadStage;
   @IsOptional() @IsString() priority?: string;
   @IsOptional() @IsString() @MaxLength(30) ownerId?: string;
-  @IsOptional() @IsString() sortBy?: string;
-  @IsOptional() @IsString() sortOrder?: 'asc' | 'desc';
+  @IsOptional() @IsString() @IsIn(['companyName','city','state','primaryContact','industryType','equipmentCount','gcalPerMonth','currentFuelType','tariffSteam','tariffKcal','savingPerMonth','score','priority','stage','followUpDue','owner','createdAt']) sortBy?: string;
+  @IsOptional() @IsString() @IsIn(['asc','desc']) sortOrder?: 'asc' | 'desc';
+}
+
+export class LeadImportRowDto {
+  @IsInt() @Min(2) row!: number;
+  @IsObject() data!: Record<string, unknown>;
+}
+export class LeadImportBatchDto {
+  @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => LeadImportRowDto) rows!: LeadImportRowDto[];
 }
 
 export class FollowUpParameterEntryDto {

@@ -11,6 +11,7 @@ type Overview = { date: string; summary: { fieldMembers: number; activeSessions:
 
 export default function FieldActivityPage() {
   const session = useAppSession();
+  const isAdmin = session?.user.role.key === 'ADMIN';
   const [data, setData] = useState<Overview | null>(null);
   const [date, setDate] = useState(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const [officeId, setOfficeId] = useState('');
@@ -45,7 +46,7 @@ export default function FieldActivityPage() {
   }
 
   return <div className={`page-content ${styles.page}`}>
-    <header className="page-header"><div><p className="eyebrow">FIELD OPERATIONS · ADMIN</p><h1>Field Activity</h1><p className="page-subtitle">Recorded attendance, customer visits and GPS points for field-based Members.</p></div><div className={styles.actions}><label>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label><label>Office<select value={officeId} onChange={e => setOfficeId(e.target.value)}><option value="">All offices</option>{offices.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label><button className="btn btn-secondary" disabled={loading} onClick={() => void load()}>{loading ? 'Loading…' : 'Refresh'}</button><button className="btn btn-secondary" disabled={!data} onClick={() => void downloadReport('xlsx')}>Download Excel</button><button className="btn btn-primary" disabled={!data} onClick={() => void downloadReport('pdf')}>Download PDF</button></div></header>
+    <header className="page-header"><div><p className="eyebrow">FIELD OPERATIONS · {isAdmin ? 'ADMIN' : 'TEAM'}</p><h1>Field Activity</h1><p className="page-subtitle">Recorded attendance, customer visits and GPS points for field-based Members.</p></div><div className={styles.actions}><label>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label><label>Office<select value={officeId} onChange={e => setOfficeId(e.target.value)}><option value="">{isAdmin ? 'All offices' : 'My team offices'}</option>{offices.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label><button className="btn btn-secondary" disabled={loading} onClick={() => void load()}>{loading ? 'Loading…' : 'Refresh'}</button>{isAdmin && <><button className="btn btn-secondary" disabled={!data} onClick={() => void downloadReport('xlsx')}>Download Excel</button><button className="btn btn-primary" disabled={!data} onClick={() => void downloadReport('pdf')}>Download PDF</button></>}</div></header>
     {error && <div className="notice error-notice" role="alert">{error}</div>}
     <section className={styles.tiles} aria-label="Field team summary">
       {[['Field Members',data?.summary.fieldMembers ?? 0],['On duty',data?.summary.activeSessions ?? 0],['On a visit',data?.summary.onVisit ?? 0],['Travelling',data?.summary.travelling ?? 0],['Unplanned stops',data?.summary.unplannedStops ?? 0],['No signal',data?.summary.noSignal ?? 0],['Visits',data?.summary.visits ?? 0],['Recorded path',`${((data?.summary.distanceMeters ?? 0)/1000).toFixed(2)} km`]].map(([label,value]) => <article className="stat-card" key={String(label)}><span>{label}</span><strong>{value}</strong></article>)}

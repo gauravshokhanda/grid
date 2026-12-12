@@ -83,7 +83,7 @@ function csvCell(value: unknown): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-function downloadCsv(data: DashboardData, isAdmin: boolean) {
+function downloadCsv(data: DashboardData) {
   const rows: unknown[][] = [
     ['Grid · Workspace pulse', data.dateRange.label, `Scope: ${data.scope}`],
     ['Metric', 'Value', 'Previous period'],
@@ -103,15 +103,17 @@ function downloadCsv(data: DashboardData, isAdmin: boolean) {
     rows.push([TYPE_LABEL[key], stat.open, stat.createdInPeriod, stat.proposalsSentInPeriod, stat.wonInPeriod,
       stat.priorities.HIGH ?? 0, stat.priorities.MEDIUM ?? 0, stat.priorities.LOW ?? 0, stat.priorities.UNRATED ?? 0]);
   }
-  if (isAdmin) rows.push([], ['Retail margin / month', data.leads.byType.RETAIL.pipelineMarginPerMonth ?? '', '']);
+  if (data.leads.byType.RETAIL.pipelineMarginPerMonth !== undefined) rows.push([], ['Retail margin / month', data.leads.byType.RETAIL.pipelineMarginPerMonth ?? '', '']);
   rows.push([], ['Pipeline by stage', 'Lead type', 'Count']);
   data.leads.stageDistribution.forEach((row) => rows.push([STAGE_LABEL[row.stage] ?? row.stage, TYPE_LABEL[row.leadType] ?? row.leadType, row.count]));
   rows.push([], ['Task status', 'Count']);
   Object.entries(data.tasks.byStatus).forEach(([status, count]) => rows.push([status, count]));
   rows.push([], ['Follow-up status', 'Count']);
   rows.push(['Pending', data.followUps.pending], ['Due today', data.followUps.dueToday], ['Overdue', data.followUps.overdue], ['Due in selected period', data.followUps.dueInPeriod], ['Completed in selected period', data.followUps.completedInPeriod]);
-  rows.push([], ['Team member', 'Office', 'Leads created', 'Proposals sent', 'Won', 'Win rate %', 'Visits']);
-  data.teamPerformance.forEach((row) => rows.push([row.displayName, row.office ?? '', row.leadsCreated, row.proposalsSent, row.won, row.winRatePercent, row.visits]));
+  if (data.scope !== 'OWN') {
+    rows.push([], ['Team member', 'Office', 'Leads created', 'Proposals sent', 'Won', 'Win rate %', 'Visits']);
+    data.teamPerformance.forEach((row) => rows.push([row.displayName, row.office ?? '', row.leadsCreated, row.proposalsSent, row.won, row.winRatePercent, row.visits]));
+  }
   const blob = new Blob(['\uFEFF', rows.map((row) => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -214,7 +216,7 @@ function DashboardPage() {
     if (applied.range === 'custom') { params.set('from', applied.from); params.set('to', applied.to); }
     try {
       const result = await apiRequest<DashboardData>(`/dashboard/export?${params}`, { headers: { Authorization: `Bearer ${session.accessToken}` } });
-      downloadCsv(result, Boolean(isAdmin));
+      downloadCsv(result);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Export failed.'); }
   }
 

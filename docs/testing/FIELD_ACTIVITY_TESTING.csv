@@ -1,59 +1,13 @@
 Test Case ID,Module,Feature,User Role,Preconditions,Test Data,Testing Steps,Expected Result,Actual Result,Status,Severity,Bug Description,Developer Remarks
 FIELD_ACTIVITY-001,FIELD ACTIVITY,Admin monitor rendering and filters,Admin,Admin signed in; API available.,Synthetic team and recorded day.,Open /field-activity; change date and office filters; refresh.,"Team, statuses, date and office filters reflect the authenticated Admin API.",,Pending,High,,Not executed. Keep Pending until performed.
-FIELD_ACTIVITY-002,FIELD ACTIVITY,Role-specific monitor visibility,"Member, Manager",Signed in as each role.,Member/Manager tokens.,Open /field-activity directly and from navigation.,Only Admin sees the organization monitor; unauthorized direct route is denied.,,Pending,High,,Not executed. Keep Pending until performed.
+FIELD_ACTIVITY-002,FIELD ACTIVITY,Role-specific monitor visibility,"Member, Manager",Signed in as each role.,Member/Manager tokens.,Open /field-activity directly and from navigation.,Manager sees active direct-report field Members; Member direct URL and API access are denied.,,Pending,High,,Manager UI/browser acceptance not executed; API scope covered by automated regression.
 FIELD_ACTIVITY-003,FIELD ACTIVITY,Native Member attendance and site-visit lifecycle,Field-based Member,"Expo development build, local API and synthetic account.","Office check-in/out, one planned visit and one customer-site visit.","On a device, load Field Activity, save office attendance, schedule a lead, check in at the site, enter outcome/next step and check out.",Saved day entries reload from API; location is requested only on the explicit attendance/site action; no foreign lead/visit is changed.,,Pending,High,,Not executed. Keep Pending until performed.
 FIELD_ACTIVITY-004,FIELD ACTIVITY,Working-session Start and duplicate start,Field-based Member,Active field-based Member; no active session or existing active session.,Synthetic field Member.,Tap Start my day twice and compare session IDs.,One active session is created; repeat returns the same session.,Unit test passed: FieldActivityService start and repeated-start case.,Pass,High,,Automated/unit evidence passed; this does not imply manual UI or device acceptance.
 FIELD_ACTIVITY-005,FIELD ACTIVITY,End working day and repeated end,Field-based Member,Member has active session.,Synthetic session.,End the session; repeat the request.,First request ends it; repeated request reports no active session.,,Pending,High,,Not executed. Keep Pending until performed.
 FIELD_ACTIVITY-006,FIELD ACTIVITY,GPS session ownership and batch validation,Member,Authenticated Member and active session.,Valid/foreign session IDs.,"Post a point batch as owner, then alter sessionId to another Member.",Owner batch is accepted; foreign session is not found or forbidden.,,Pending,High,,Not executed. Keep Pending until performed.
 FIELD_ACTIVITY-007,FIELD ACTIVITY,Conflicting GPS sequence rejection,Field-based Member,Session has a persisted GPS sequence number.,Different event ID reusing a persisted sequence.,Send a new event ID with an existing session sequence number.,API rejects the conflict and does not acknowledge an unpersisted point.,GPS conflicting sequence is rejected: HTTP 409; different event cannot reuse sequence 1.,Pass,High,,Executed against the local synthetic API evidence; 1 assertions mapped.
-FIELD_ACTIVITY-008,FIELD ACTIVITY,Live authenticated Field Activity API suite,"Admin, Manager, Member",Local API and synthetic `.test` accounts.,26 authenticated assertions.,Run `node docs/testing/run-field-activity-api-checks.cjs`.,"Session, attendance, visit, GPS, duplicate and route-scope assertions pass.","Member current session: HTTP 200, expected 200; Personal working-session lookup.
-Start working day: HTTP 201, expected 201; Creates or returns the active synthetic session.
-Active session payload: Session ID and active state are present.
-Repeated start is idempotent: Same active session returned.
-Non-field Member start denied: HTTP 403, expected 403; Field-based account flag enforced.
-Office radius rejects outside point: HTTP 400, expected 400; Outside the signed 200 m office radius.
-Office check-in: HTTP 201, expected 201; Synthetic member is within saved office radius.
-Office check-out: HTTP 201, expected 201; Saved check-in is closed.
-Repeated office checkout: First checkout timestamp preserved.
-Attendance history personal and date-filtered: One synthetic row returned.
-Planned visit creation: HTTP 201, expected 201; Owned lead and Member scope accepted.
-Customer site check-in in 200 m: HTTP 201, expected 201; Visit linked to active session.
-Repeated site check-in: Existing open visit returned.
-Foreign Member checkout denied: HTTP 404, expected 404; Foreign visit hidden.
-GPS batch ingestion with out-of-order delivery: HTTP 201, expected 201; Session, location and client IDs validated.
-GPS batch acknowledges two inserts: Both events persisted; inserted=2; acknowledgements=2.
-GPS conflicting sequence is rejected: HTTP 409; different event cannot reuse sequence 1.
-GPS duplicate batch: Replay created no duplicates.
-Member cannot access foreign route: HTTP 404, expected 404; Other Member route hidden.
-Other Manager route denied: HTTP 404, expected 404; No cross-team access.
-Direct Manager route permitted: HTTP 200, expected 200; Direct-report route access.
-Admin route permitted: HTTP 200, expected 200; Organization route access.
-Route reads persisted points and labels distance: Both new points are present alongside any previously saved route history.
-Admin field Member total matches MySQL: API=1; MySQL=1.
-Admin visit total matches MySQL: API=8; MySQL=8.
-Admin unplanned-stop total matches MySQL: API=0; MySQL=0.
-Admin recorded path KPI matches saved GPS rows: API=15; independently calculated from MySQL=15 m.
-Overview discloses map provider limitation: Only recorded coordinates are returned without a configured map provider.
-Admin office configuration list: HTTP 200, expected 200; Admin configuration access.
-Manager denied office configuration: HTTP 403, expected 403; Office configuration is Admin-only.
-Member denied office configuration: HTTP 403, expected 403; Office configuration is Admin-only.
-Admin XLSX report signature: HTTP 200; valid XLSX file signature.
-Manager denied XLSX report: HTTP 403; reports are Admin-only.
-Member denied XLSX report: HTTP 403; reports are Admin-only.
-Admin PDF report signature: HTTP 200; valid PDF file signature.
-Manager denied PDF report: HTTP 403; reports are Admin-only.
-Member denied PDF report: HTTP 403; reports are Admin-only.
-Site checkout creates activity/follow-up: HTTP 201, expected 201; Visit, lead activity and follow-up persisted.
-Repeated site checkout: No duplicate follow-up.
-Visit media valid upload: HTTP 201; supported JPEG accepted.
-Visit media attachment listed: HTTP 200; uploaded attachment is listed for the visit owner.
-Visit media authorized download: HTTP 200; stored bytes stream to owner.
-Foreign Member media download denied: HTTP 404; visit access is rechecked.
-End working day: HTTP 201, expected 201; Active session ended.
-Repeated working-day end: HTTP 404, expected 404; No active session remains.",Pass,High,,Executed against the local synthetic API evidence; 45 assertions mapped.
-FIELD_ACTIVITY-009,FIELD ACTIVITY,Admin overview permission,"Admin, Manager, Member",Authenticated tokens for all three roles.,Local synthetic accounts.,GET /field-activity/admin/overview with each role.,Admin succeeds; Manager and Member receive 403.,"Admin organization overview: HTTP 200, expected 200; Admin-only overview reads saved field activity.
-Manager denied Admin organization overview: HTTP 403, expected 403; Organization overview is Admin-only.
-Member denied Admin organization overview: HTTP 403, expected 403; Organization overview is Admin-only.",Pass,High,,Executed against the local synthetic API evidence; 3 assertions mapped.
+FIELD_ACTIVITY-008,FIELD ACTIVITY,Live authenticated Field Activity API suite,"Admin, Manager, Member",Local API and synthetic `.test` accounts.,49 authenticated API assertions.,Run `node docs/testing/run-field-activity-api-checks.cjs`.,"Session, attendance, visit, GPS, duplicate and route-scope assertions pass.","Updated local API run passed 49/49 assertions, including Manager direct-team scope, Admin org scope, Member denial, reports, route scope, attendance, visits, GPS, media, and MySQL KPI checks.",Pass,High,,Evidence: .tmp/field-activity-api-evidence.json; run against local synthetic accounts on port 5001.
+FIELD_ACTIVITY-009,FIELD ACTIVITY,Role-scoped team overview,"Admin, Manager, Member",Authenticated tokens for all three roles.,Local synthetic accounts.,GET /field-activity/admin/overview with each role.,Admin sees organization; Manager sees active direct reports; Member receives 403.,Admin organization overview HTTP 200; Manager direct-team overview HTTP 200 and matches active direct field reports; Member HTTP 403.,Pass,High,,Authenticated API scope assertions passed in the 49/49 run.
 FIELD_ACTIVITY-010,FIELD ACTIVITY,Admin overview totals cross-check against MySQL,Admin,Local API and verified grid_v2 synthetic fixtures.,"Field Member count, visits, unplanned stops and GPS route distance.",Run the authenticated Field Activity API checker and compare overview KPIs to independent Prisma queries.,"Member, visit, stop and recorded-path totals match persisted MySQL rows.","Admin field Member total matches MySQL: API=1; MySQL=1.
 Admin visit total matches MySQL: API=8; MySQL=8.
 Admin unplanned-stop total matches MySQL: API=0; MySQL=0.

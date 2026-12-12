@@ -4,7 +4,7 @@ import { AuthenticatedUser } from './auth.types';
 export const ROLE_MODULES = [
   { key: 'TODAY', name: 'Today', actions: ['view'], scopes: ['OWN'] },
   { key: 'DASHBOARD', name: 'Dashboard', actions: ['view', 'export'], scopes: ['OWN', 'TEAM', 'ALL'] },
-  ...['INDUSTRIAL', 'RETAIL', 'TEAAS'].map(type => ({ key: `${type}_LEADS`, name: `${type === 'TEAAS' ? 'TEaaS' : type[0] + type.slice(1).toLowerCase()} leads`, actions: ['view', 'create', 'edit', 'delete', 'assign', 'calculate', 'stage', 'note'], scopes: ['OWN', 'TEAM', 'ALL'] })),
+  ...['INDUSTRIAL', 'RETAIL', 'TEAAS'].map(type => ({ key: `${type}_LEADS`, name: `${type === 'TEAAS' ? 'TEaaS' : type[0] + type.slice(1).toLowerCase()} leads`, actions: ['view', 'create', 'edit', 'delete', 'assign', 'calculate', 'stage', 'note', 'import', 'export'], scopes: ['OWN', 'TEAM', 'ALL'] })),
   { key: 'FOLLOW_UPS', name: 'Follow-ups', actions: ['view', 'complete'], scopes: ['OWN', 'TEAM', 'ALL'] },
   { key: 'TASKS', name: 'Tasks', actions: ['view', 'create', 'edit', 'delete', 'assign', 'status', 'comment', 'reminder', 'attachment', 'download'], scopes: ['OWN', 'TEAM', 'ALL'] },
   { key: 'FIELD_ACTIVITY', name: 'Field activity', actions: ['view', 'create', 'edit', 'upload', 'download', 'sync', 'export'], scopes: ['OWN'], adminActions: ['export'] },
@@ -38,7 +38,8 @@ export function routePermission(controller: string, route: string, method: strin
     module = ({ industrial: 'INDUSTRIAL_LEADS', retail: 'RETAIL_LEADS', teaas: 'TEAAS_LEADS', 'follow-ups': 'FOLLOW_UPS' } as Record<string, string>)[first] ?? 'PRIORITY_PARAMETERS';
   } else module = ({ tasks: 'TASKS', today: 'TODAY', dashboard: 'DASHBOARD', 'field-activity': 'FIELD_ACTIVITY', trash: 'TRASH', 'admin/roles': 'ADMIN_ROLES', 'admin/users': 'ADMIN_USERS', 'admin/masters': 'ADMIN_MASTERS', 'admin/offices': 'ADMIN_OFFICES', 'admin/reporting-timings': 'REPORTING_TIMINGS', 'admin/settings': 'ADMIN_SETTINGS', 'admin/system-activity': 'SYSTEM_ACTIVITY' } as Record<string, string>)[controller] ?? 'ADMIN_SETTINGS';
   let action = method === 'GET' ? 'view' : method === 'DELETE' ? 'delete' : method === 'POST' ? 'create' : 'edit';
-  if (/report\.|export/.test(route)) action = 'export';
+  if (/import/.test(route)) action = 'import';
+  else if (/report\.|export/.test(route)) action = 'export';
   else if (module === 'TRASH' && method === 'DELETE') action = 'permanent_delete';
   else if (/download/.test(route)) action = 'download';
   else if (/permanent/.test(route)) action = 'permanent_delete';

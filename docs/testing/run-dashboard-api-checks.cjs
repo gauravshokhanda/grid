@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 require('dotenv').config({path:'backend/.env'});
 const {PrismaClient}=require('@prisma/client');
+const Decimal=require('decimal.js');
 const prisma=new PrismaClient();
 const accounts=JSON.parse(fs.readFileSync('.tmp/dashboard-test-accounts.json','utf8')).accounts;
 const fixture=JSON.parse(fs.readFileSync('.tmp/dashboard-test-fixture.json','utf8'));
@@ -21,15 +22,31 @@ async function main(){
       call('/dashboard/summary?range=today',token),call('/dashboard/operations',token),call('/tasks?limit=100',token),
     ]);
     results.push(check(`${key} summary and operations`,summary.status===200&&operations.status===200&&summary.body.scope===(role==='ADMIN'?'ORGANIZATION':role==='MANAGER'?'TEAM':'OWN'),`summary=${summary.status}/${summary.body?.scope}; operations=${operations.status}`));
-    const expectedLeads={admin:8,'manager-a':6,'manager-b':2,'member-a':3,'member-c':2}[key];
-    const expectedTasks={admin:4,'manager-a':3,'manager-b':1,'member-a':3,'member-c':1}[key];
-    const scopedCounts=summary.body?.sales?.current?.leadsCreated===expectedLeads&&summary.body?.tasks?.total===expectedTasks;
-    results.push(check(`${key} scoped KPI counts`,scopedCounts,`leads=${summary.body?.sales?.current?.leadsCreated}; tasks=${summary.body?.tasks?.total}; expected leads=${expectedLeads}, tasks=${expectedTasks}`));
+    const teamIds=role==='ADMIN'
+      ? (await prisma.user.findMany({where:{status:'ACTIVE'},select:{id:true}})).map(user=>user.id)
+      : role==='MANAGER'
+        ? [accounts[key].id,...(await prisma.user.findMany({where:{managerId:accounts[key].id,status:'ACTIVE'},select:{id:true}})).map(user=>user.id)]
+        : [accounts[key].id];
+    const from=new Date(summary.body.dateRange.from),to=new Date(summary.body.dateRange.to);
+    const ownerFilter=role==='ADMIN'?{}:{ownerId:{in:teamIds}};
+    const taskWhere={deletedAt:null,assignments:{some:{userId:{in:teamIds}}}};
+    const [mysqlLeads,mysqlTaskGroups]=await Promise.all([
+      prisma.lead.count({where:{deletedAt:null,createdAt:{gte:from,lt:to},...ownerFilter}}),
+      prisma.task.groupBy({by:['status'],where:taskWhere,_count:{_all:true}}),
+    ]);
+    const mysqlTaskCounts={OPEN:0,IN_PROGRESS:0,COMPLETED:0,CANCELLED:0};
+    for(const group of mysqlTaskGroups)mysqlTaskCounts[group.status]=group._count._all;
+    const mysqlTaskTotal=Object.values(mysqlTaskCounts).reduce((sum,count)=>sum+count,0);
+    const scopedCounts=summary.body?.sales?.current?.leadsCreated===mysqlLeads&&summary.body?.tasks?.total===mysqlTaskTotal&&Object.entries(mysqlTaskCounts).every(([status,count])=>summary.body?.tasks?.byStatus?.[status]===count);
+    results.push(check(`${key} scoped KPI counts match MySQL`,scopedCounts,`leads API/DB=${summary.body?.sales?.current?.leadsCreated}/${mysqlLeads}; tasks API/DB=${summary.body?.tasks?.total}/${mysqlTaskTotal}`));
     const marginAbsent=role==='ADMIN'||!JSON.stringify(summary.body?.leads?.byType?.RETAIL||{}).includes('pipelineMarginPerMonth');
     results.push(check(`${key} retail margin response`,marginAbsent,role==='ADMIN'?'Admin-only field is available to Admin':`margin field ${marginAbsent?'absent':'present'}`));
     results.push(check(`${key} task drilldown API`,tasks.status===200,`HTTP ${tasks.status}; task rows=${tasks.body?.total??'n/a'}`));
     const retailDetail=await call(`/leads/retail/${fixture.ids['Retail New']}`,token);
     const retailList=await call('/leads/retail?limit=100',token);
+    const retailExportResponse=await fetch(`${api}/leads/retail/export?search=${encodeURIComponent('GRIDV2-DASHBOARD-UAT')}`,{headers:{Authorization:`Bearer ${token}`}});
+    const retailExport=await retailExportResponse.text();
+    results.push(check(`${key} Retail CSV margin visibility`,role==='ADMIN'?retailExportResponse.ok&&/Margin per month \(Admin only\)/.test(retailExport):retailExportResponse.ok&&!/margin/i.test(retailExport),`HTTP ${retailExportResponse.status}; margin ${/margin/i.test(retailExport)?'present':'absent'}`));
     const retailText=JSON.stringify({detail:retailDetail.body,list:retailList.body});
     const allowedRetail=key==='admin'||key==='manager-a'||key==='member-a';
     const retailDetailSafe=allowedRetail
@@ -58,8 +75,13 @@ async function main(){
       const nowIst=new Date(Date.now()+330*60000);const tomorrow=new Date(Date.UTC(nowIst.getUTCFullYear(),nowIst.getUTCMonth(),nowIst.getUTCDate()+1)).toISOString().slice(0,10);
       const reversed=await call(`/dashboard/summary?range=custom&from=${tomorrow}&to=${date}`,token);
       const future=await call(`/dashboard/summary?range=custom&from=${tomorrow}&to=${tomorrow}`,token);
-      results.push(check('Admin custom inclusive IST date filter',custom.status===200&&custom.body.sales.current.leadsCreated===8&&custom.body.dateRange.from===summary.body.dateRange.from&&custom.body.dateRange.to===summary.body.dateRange.to,`custom=${custom.status}; leads=${custom.body?.sales?.current?.leadsCreated}; date=${date}`));
-      results.push(check('Admin yesterday date filter',yesterday.status===200&&yesterday.body.sales.current.leadsCreated===0,`yesterday=${yesterday.status}; leads=${yesterday.body?.sales?.current?.leadsCreated}`));
+      const expectedCustomFrom=new Date(`${date}T00:00:00+05:30`),expectedCustomTo=new Date(expectedCustomFrom.getTime()+86400000);
+      const [customDb,yesterdayDb]=await Promise.all([
+        prisma.lead.count({where:{deletedAt:null,createdAt:{gte:new Date(custom.body?.dateRange?.from),lt:new Date(custom.body?.dateRange?.to)}}}),
+        prisma.lead.count({where:{deletedAt:null,createdAt:{gte:new Date(yesterday.body?.dateRange?.from),lt:new Date(yesterday.body?.dateRange?.to)}}}),
+      ]);
+      results.push(check('Admin custom inclusive IST date filter',custom.status===200&&custom.body.sales.current.leadsCreated===customDb&&new Date(custom.body.dateRange.from).getTime()===expectedCustomFrom.getTime()&&new Date(custom.body.dateRange.to).getTime()===expectedCustomTo.getTime(),`custom=${custom.status}; leads API/DB=${custom.body?.sales?.current?.leadsCreated}/${customDb}; date=${date}`));
+      results.push(check('Admin yesterday date filter',yesterday.status===200&&yesterday.body.sales.current.leadsCreated===yesterdayDb,`yesterday=${yesterday.status}; leads API/DB=${yesterday.body?.sales?.current?.leadsCreated}/${yesterdayDb}`));
       results.push(check('Admin invalid custom date bounds',reversed.status===400&&future.status===400,`reversed=${reversed.status}; future=${future.status}`));
     }
     if(role==='MANAGER'||role==='MEMBER'){
@@ -104,9 +126,31 @@ async function main(){
     visits:visitRows.length,
     checkedIn:attendanceRows.length,
   };
-  const exact=adminSummary?.sales?.current?.leadsCreated===8&&adminSummary?.sales?.current?.proposalsSent===1&&adminSummary?.sales?.current?.won===2&&adminSummary?.sales?.current?.pipelineCustomerSavingPerYear==='2164.6357'&&adminSummary?.tasks?.total===4&&adminSummary?.tasks?.byStatus?.OPEN===2&&adminSummary?.tasks?.byStatus?.IN_PROGRESS===1&&adminSummary?.tasks?.byStatus?.COMPLETED===1&&adminSummary?.tasks?.overdue===2&&adminSummary?.leads?.byType?.INDUSTRIAL?.pipelineFuelKgPerMonth==='150.3333'&&adminSummary?.leads?.byType?.INDUSTRIAL?.customerSavingPerYear==='1800.1357'&&adminSummary?.leads?.byType?.TEAAS?.pipelineGcalPerMonth==='3.7500'&&adminSummary?.leads?.byType?.TEAAS?.customerSavingPerMonth==='30.3750'&&adminSummary?.leads?.byType?.RETAIL?.pipelineMarginPerMonth==='321.4567'&&adminSummary?.operations?.attendance?.checkedIn===3;
   results.push(check('Admin activity KPIs match independent MySQL counts',adminSummary?.followUps?.pending===databaseActivity.pending&&adminSummary?.followUps?.dueToday===databaseActivity.dueToday&&adminSummary?.followUps?.overdue===databaseActivity.overdue&&adminSummary?.fieldActivity?.visitsInPeriod===databaseActivity.visits&&adminSummary?.operations?.attendance?.checkedIn===databaseActivity.checkedIn,`DB pending=${databaseActivity.pending}; dueToday=${databaseActivity.dueToday}; overdue=${databaseActivity.overdue}; visits=${databaseActivity.visits}; checkedIn=${databaseActivity.checkedIn}`));
-  results.push(check('Admin fixture KPI totals',exact,`created=${adminSummary?.sales?.current?.leadsCreated}; saving/year=${adminSummary?.sales?.current?.pipelineCustomerSavingPerYear}; tasks=${adminSummary?.tasks?.total}; Industrial kg=${adminSummary?.leads?.byType?.INDUSTRIAL?.pipelineFuelKgPerMonth}; Retail margin=${adminSummary?.leads?.byType?.RETAIL?.pipelineMarginPerMonth}`));
+  const bounds={from:new Date(adminSummary.dateRange.from),to:new Date(adminSummary.dateRange.to)};
+  const openStages=['NEW','CONTACTED','QUALIFIED','SITE_SURVEY','PROPOSAL_SENT','NEGOTIATION','ON_HOLD'];
+  const openLeads=await prisma.lead.findMany({where:{deletedAt:null,stage:{in:openStages}},select:{leadType:true,calculations:{orderBy:{calculatedAt:'desc'},take:1,select:{fuelKgPerMonth:true,savingPerMonth:true,savingPerYear:true,retailMarginAmount:true}},teaas:{select:{estimateJson:true}}}});
+  const amount=value=>value==null?new Decimal(0):new Decimal(value.toString());
+  let industrialKg=new Decimal(0),industrialYear=new Decimal(0),retailMargin=new Decimal(0),teaasGcal=new Decimal(0),teaasSaving=new Decimal(0);
+  for(const lead of openLeads){
+    const calc=lead.calculations[0];
+    if(lead.leadType==='INDUSTRIAL'&&calc){industrialKg=industrialKg.add(amount(calc.fuelKgPerMonth));industrialYear=industrialYear.add(calc.savingPerYear!=null?amount(calc.savingPerYear):amount(calc.savingPerMonth).mul(12));}
+    if(lead.leadType==='RETAIL'&&calc)retailMargin=retailMargin.add(amount(calc.retailMarginAmount));
+    if(lead.leadType==='TEAAS'){
+      const estimate=lead.teaas?.estimateJson||{};
+      teaasGcal=teaasGcal.add(amount(estimate.gcalPerMonth));
+      teaasSaving=teaasSaving.add(calc?.savingPerMonth!=null?amount(calc.savingPerMonth):amount(estimate.savingPerMonth));
+    }
+  }
+  const money=value=>value.toDecimalPlaces(4,Decimal.ROUND_HALF_UP).toFixed(4);
+  const [proposals,wins]=await Promise.all([
+    prisma.leadStageHistory.findMany({where:{toStage:'PROPOSAL_SENT',changedAt:{gte:bounds.from,lt:bounds.to},lead:{deletedAt:null}},select:{leadId:true}}),
+    prisma.leadStageHistory.findMany({where:{toStage:'WON',changedAt:{gte:bounds.from,lt:bounds.to},lead:{deletedAt:null}},select:{leadId:true}}),
+  ]);
+  const mysqlSales={proposalsSent:new Set(proposals.map(row=>row.leadId)).size,won:new Set(wins.map(row=>row.leadId)).size,pipelineCustomerSavingPerYear:money(industrialYear.add(teaasSaving.mul(12)))};
+  const mysqlPipeline={industrialKg:money(industrialKg),industrialYear:money(industrialYear),retailMargin:money(retailMargin),teaasGcal:money(teaasGcal),teaasSaving:money(teaasSaving)};
+  const aggregateMatch=adminSummary?.sales?.current?.proposalsSent===mysqlSales.proposalsSent&&adminSummary?.sales?.current?.won===mysqlSales.won&&adminSummary?.sales?.current?.pipelineCustomerSavingPerYear===mysqlSales.pipelineCustomerSavingPerYear&&adminSummary?.leads?.byType?.INDUSTRIAL?.pipelineFuelKgPerMonth===mysqlPipeline.industrialKg&&adminSummary?.leads?.byType?.INDUSTRIAL?.customerSavingPerYear===mysqlPipeline.industrialYear&&adminSummary?.leads?.byType?.RETAIL?.pipelineMarginPerMonth===mysqlPipeline.retailMargin&&adminSummary?.leads?.byType?.TEAAS?.pipelineGcalPerMonth===mysqlPipeline.teaasGcal&&adminSummary?.leads?.byType?.TEAAS?.customerSavingPerMonth===mysqlPipeline.teaasSaving;
+  results.push(check('Admin sales and pipeline aggregates match MySQL',aggregateMatch,JSON.stringify({api:{sales:adminSummary?.sales?.current,pipeline:{industrialKg:adminSummary?.leads?.byType?.INDUSTRIAL?.pipelineFuelKgPerMonth,industrialYear:adminSummary?.leads?.byType?.INDUSTRIAL?.customerSavingPerYear,retailMargin:adminSummary?.leads?.byType?.RETAIL?.pipelineMarginPerMonth,teaasGcal:adminSummary?.leads?.byType?.TEAAS?.pipelineGcalPerMonth,teaasSaving:adminSummary?.leads?.byType?.TEAAS?.customerSavingPerMonth}},mysql:{sales:mysqlSales,pipeline:mysqlPipeline}})));
   fs.writeFileSync('.tmp/dashboard-api-results.json',JSON.stringify({generatedAt:new Date().toISOString(),results,summary:adminSummary,databaseActivity},null,2));
   console.log(JSON.stringify({total:results.length,passed:results.filter(x=>x.status==='Pass').length,failed:results.filter(x=>x.status==='Fail').length,results},null,2));
   if(results.some(x=>x.status==='Fail'))process.exitCode=1;

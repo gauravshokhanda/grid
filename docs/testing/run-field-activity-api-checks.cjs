@@ -123,7 +123,10 @@ async function main() {
   }
   check('Admin recorded path KPI matches saved GPS rows', routeDistanceMatches && overview.body.summary.distanceMeters === routeDistanceExpected, `API=${overview.body.summary.distanceMeters}; independently calculated from MySQL=${routeDistanceExpected} m.`);
   check('Overview discloses map provider limitation', overview.body.map?.available === false && overview.body.map.message.includes('fabricated'), 'Only recorded coordinates are returned without a configured map provider.');
-  status('Manager denied Admin organization overview', await api('manager-a', '/field-activity/admin/overview'), 403, 'Organization overview is Admin-only.');
+  const managerOverview = await api('manager-a', '/field-activity/admin/overview');
+  status('Manager direct-team overview', managerOverview, 200, 'Manager sees the team monitor for direct reports only.');
+  const managerExpected = await prisma.user.count({ where: { status: 'ACTIVE', isFieldBased: true, role: { key: 'MEMBER' }, managerId: accounts['manager-a'].id } });
+  check('Manager overview excludes other teams', managerOverview.body.summary.fieldMembers === managerExpected && managerOverview.body.members.every(item => item.member.manager?.id === accounts['manager-a'].id), `API=${managerOverview.body.summary.fieldMembers}; direct active field Members=${managerExpected}.`);
   status('Member denied Admin organization overview', await api('member-a', '/field-activity/admin/overview'), 403, 'Organization overview is Admin-only.');
   status('Admin office configuration list', await api('admin', '/admin/offices'), 200, 'Admin configuration access.');
   status('Manager denied office configuration', await api('manager-a', '/admin/offices'), 403, 'Office configuration is Admin-only.');

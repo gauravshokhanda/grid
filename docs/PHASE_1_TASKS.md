@@ -43,14 +43,14 @@ The Today route remains short of full acceptance until the Pending browser/manua
 - [x] Planned visit and customer visit API lifecycle, owner/Manager/Admin route scope, visit activities/follow-ups, and date-filtered attendance/visit history.
 - [x] GPS batch idempotency, persisted acknowledgement IDs, sequence conflict rejection, recorded route distance, no-signal status and configurable unplanned-stop detection.
 - [x] Private local visit media upload/list/download with signature and size checks; Admin overview and XLSX/PDF day reports.
-- [x] Admin-only Web monitor and role-scoped route/config APIs; Expo explicit Start/End day, background task, SQLite retry queue, office attendance, planned visits and customer site check-in/out/outcomes.
-- [x] 58 backend tests and 48 authenticated API assertions passed, including four overview KPI comparisons against MySQL; backend build, frontend typecheck/build, mobile typecheck and Prisma validation/migration status passed.
+- [x] Admin organization-wide and Manager direct-report Web monitor; role-scoped route/config APIs; Expo explicit Start/End day, background task, SQLite retry queue, office attendance, planned visits and customer site check-in/out/outcomes.
+- [x] Field Activity coverage: 60 backend tests across the related feature suites and 49 authenticated API assertions passed, including Manager direct-team overview and four Admin overview KPI comparisons against MySQL; backend build, frontend typecheck/build, and Prisma validation passed.
 - [x] Generated Field Activity, Attendance, Site Visit and Mobile GPS workbooks, CSV alternatives, detailed manual guides and synthetic test-data instructions.
-- [x] Authenticated Admin overview and report permissions pass for Admin/Manager/Member; XLSX/PDF signatures and private media owner/foreign-Member access were verified.
+- [x] Authenticated Admin and Manager overview scope; Admin-only report permissions, XLSX/PDF signatures and private media owner/foreign-Member access were verified.
 - [ ] Browser visual/responsive/console/network/download testing is blocked because the browser access host and native pipe are unavailable.
 - [x] Native camera/photo capture, voice recording/upload and authorized playback UI added to the Member Field Activity screen.
 - [ ] Device-level camera/microphone/media, attendance, visit and offline GPS tests remain outstanding on Android and iOS.
-- [ ] Confirm 50 m stationary-radius and 60-second cadence development defaults; select/configure a map provider and clarify whether Manager gets the team web monitor.
+- [ ] Confirm 50 m stationary-radius and 60-second cadence development defaults; select/configure a map provider.
 - [ ] Road-network distance/travel duration and automatic geofence visit transitions remain unimplemented; confirm if these require additional approved scope/data.
 
 Field Activity remains IN PROGRESS until the Pending acceptance cases are run and client clarifications are resolved. See `docs/testing/FIELD_ACTIVITY_MANUAL_TESTING.md`, `docs/testing/FIELD_ACTIVITY_TEST_DATA.md`, and the four Field Activity workbooks.
